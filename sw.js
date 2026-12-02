@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v45-loan-floating-status-filter';
+const CACHE_NAME = 'budget-pwa-v46-move-sweep-to-loans';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

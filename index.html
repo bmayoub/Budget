@@ -449,6 +449,42 @@
 
     <!-- ==================== القسم 3: استلاف الأظرفة ==================== -->
     <div id="view-loans" class="hidden space-y-4">
+      <!-- مربع تصفية أظرفة الصرف الدوري لنهاية الشهر وتحويل الفائض للإدخار -->
+      <div
+        class="bg-gradient-to-l from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 border border-indigo-800/40 relative overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-8 h-8 rounded-xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+                <i class="fa-solid fa-piggy-bank text-base"></i>
+              </span>
+              <h2 class="font-extrabold text-base sm:text-lg text-white">تصفية أظرفة الصرف الدوري لنهاية الشهر</h2>
+              <span
+                class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold px-2 py-0.5 rounded-full">
+                تحويل الفائض للإدخار 🎯
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+              سحب ما تبقى من فوائض ومبالغ غير مستهلكة في أظرفة <b>"الصرف الدوري"</b> في نهاية الشهر وتحويلها تلقائياً
+              إلى <b>ظرف الإدخار</b>، وتسجيل كافة العمليات في صفحة <b>"استلاف الأظرفة"</b>.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="text-left hidden sm:block bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-xl">
+              <div class="text-[10px] text-slate-400">إجمالي الفائض المتاح للتصفية</div>
+              <div id="sweepAvailableSummary" class="text-base font-black text-emerald-400">0 دج</div>
+            </div>
+            <button onclick="openSweepModal()"
+              class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-95 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 sm:py-3 rounded-xl flex items-center gap-2 shadow-lg shadow-emerald-950/40 transition shrink-0">
+              <i class="fa-solid fa-broom"></i>
+              <span>تصفية الأظرفة الآن</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -717,42 +753,6 @@
               </thead>
               <tbody id="sheet1ReferenceTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- مربع تصفية أظرفة الصرف الدوري لنهاية الشهر وتحويل الفائض للإدخار -->
-      <div
-        class="bg-gradient-to-l from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 border border-indigo-800/40 relative overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span
-                class="w-8 h-8 rounded-xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
-                <i class="fa-solid fa-piggy-bank text-base"></i>
-              </span>
-              <h2 class="font-extrabold text-base sm:text-lg text-white">تصفية أظرفة الصرف الدوري لنهاية الشهر</h2>
-              <span
-                class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold px-2 py-0.5 rounded-full">
-                تحويل الفائض للإدخار 🎯
-              </span>
-            </div>
-            <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
-              سحب ما تبقى من فوائض ومبالغ غير مستهلكة في أظرفة <b>"الصرف الدوري"</b> في نهاية الشهر وتحويلها تلقائياً
-              إلى <b>ظرف الإدخار</b>، وتسجيل كافة العمليات في صفحة <b>"استلاف الأظرفة"</b>.
-            </p>
-          </div>
-
-          <div class="flex items-center gap-3">
-            <div class="text-left hidden sm:block bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-xl">
-              <div class="text-[10px] text-slate-400">إجمالي الفائض المتاح للتصفية</div>
-              <div id="sweepAvailableSummary" class="text-base font-black text-emerald-400">0 دج</div>
-            </div>
-            <button onclick="openSweepModal()"
-              class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-95 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 sm:py-3 rounded-xl flex items-center gap-2 shadow-lg shadow-emerald-950/40 transition shrink-0">
-              <i class="fa-solid fa-broom"></i>
-              <span>تصفية الأظرفة الآن</span>
-            </button>
           </div>
         </div>
       </div>
@@ -1375,7 +1375,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=45"></script>
+  <script src="app.js?v=46"></script>
 </body>
 
 </html>
