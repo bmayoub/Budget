@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v43-envelope-loans-in-log';
+const CACHE_NAME = 'budget-pwa-v44-loans-filters-stats';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

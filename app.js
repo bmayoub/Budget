@@ -119,32 +119,32 @@ let charts = {
 function getInitialSheetSnapshot() {
   const envelopesMeta = [
     // أساسيات (14 ظرفاً)
-    { colIndex: 8,  name: 'ريفيطيمة',         majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 20000, bonusRef: 5100,  novAlloc: 20000, accumulationMonths: 0 },
-    { colIndex: 9,  name: 'خضر وفواكه',       majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 10000, bonusRef: 2430,  novAlloc: 10000, accumulationMonths: 0 },
-    { colIndex: 10, name: 'لحوم ودجاج وبيض',  majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 10000, bonusRef: 2460,  novAlloc: 10000, accumulationMonths: 0 },
-    { colIndex: 11, name: 'خبز وحليب وإضافات', majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 4000,  bonusRef: 960,   novAlloc: 4000,  accumulationMonths: 0 },
-    { colIndex: 12, name: 'فواتير اتصالات',   majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'حساب جاري', salaryRef: 3900,  bonusRef: 0,     novAlloc: 3900,  accumulationMonths: 0 },
-    { colIndex: 13, name: 'ليسانس وحضري',     majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 1600,  bonusRef: 0,     novAlloc: 1600,  accumulationMonths: 0 },
-    { colIndex: 14, name: 'التنظيف',          majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 1500,  bonusRef: 0,     novAlloc: 1500,  accumulationMonths: 0 },
-    { colIndex: 15, name: 'دروس خصوصية',      majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 5000,  bonusRef: 0,     novAlloc: 5000,  accumulationMonths: 0 },
-    { colIndex: 16, name: 'ملابس',            majorCategory: 'أساسيات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 4000,  bonusRef: 0,     novAlloc: 4000,  accumulationMonths: 0 },
-    { colIndex: 20, name: 'كهرباء',           majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 2000,  bonusRef: 0,     novAlloc: 2000, accumulationMonths: 3 },
-    { colIndex: 21, name: 'أدوات مدرسية',     majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'كاش',       salaryRef: 1400,  bonusRef: 0,     novAlloc: 1400, accumulationMonths: 12 },
-    { colIndex: 22, name: 'صيانة منزلية',     majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'كاش',       salaryRef: 3000,  bonusRef: 0,     novAlloc: 3000, accumulationMonths: 12 },
-    { colIndex: 23, name: 'أثاث منزلي',       majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 1800,  bonusRef: 0,     novAlloc: 1800, accumulationMonths: 12 },
-    { colIndex: 24, name: 'فاتورة الهاتف',     majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 300,   bonusRef: 0,     novAlloc: 300,  accumulationMonths: 2 },
+    { colIndex: 8, name: 'ريفيطيمة', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 20000, bonusRef: 5100, novAlloc: 20000, accumulationMonths: 0 },
+    { colIndex: 9, name: 'خضر وفواكه', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 10000, bonusRef: 2430, novAlloc: 10000, accumulationMonths: 0 },
+    { colIndex: 10, name: 'لحوم ودجاج وبيض', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 10000, bonusRef: 2460, novAlloc: 10000, accumulationMonths: 0 },
+    { colIndex: 11, name: 'خبز وحليب وإضافات', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 4000, bonusRef: 960, novAlloc: 4000, accumulationMonths: 0 },
+    { colIndex: 12, name: 'فواتير اتصالات', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'حساب جاري', salaryRef: 3900, bonusRef: 0, novAlloc: 3900, accumulationMonths: 0 },
+    { colIndex: 13, name: 'ليسانس وحضري', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 1600, bonusRef: 0, novAlloc: 1600, accumulationMonths: 0 },
+    { colIndex: 14, name: 'التنظيف', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 1500, bonusRef: 0, novAlloc: 1500, accumulationMonths: 0 },
+    { colIndex: 15, name: 'دروس خصوصية', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 5000, bonusRef: 0, novAlloc: 5000, accumulationMonths: 0 },
+    { colIndex: 16, name: 'ملابس', majorCategory: 'أساسيات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 4000, bonusRef: 0, novAlloc: 4000, accumulationMonths: 0 },
+    { colIndex: 20, name: 'كهرباء', majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 2000, bonusRef: 0, novAlloc: 2000, accumulationMonths: 3 },
+    { colIndex: 21, name: 'أدوات مدرسية', majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'كاش', salaryRef: 1400, bonusRef: 0, novAlloc: 1400, accumulationMonths: 12 },
+    { colIndex: 22, name: 'صيانة منزلية', majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'كاش', salaryRef: 3000, bonusRef: 0, novAlloc: 3000, accumulationMonths: 12 },
+    { colIndex: 23, name: 'أثاث منزلي', majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 1800, bonusRef: 0, novAlloc: 1800, accumulationMonths: 12 },
+    { colIndex: 24, name: 'فاتورة الهاتف', majorCategory: 'أساسيات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 300, bonusRef: 0, novAlloc: 300, accumulationMonths: 2 },
     // كماليات (5 أظرفة)
-    { colIndex: 17, name: 'عناية جسدية',      majorCategory: 'كماليات', group: 'الصرف الدوري',     accountType: 'كاش',       salaryRef: 5000,  bonusRef: 0,     novAlloc: 5000,  accumulationMonths: 0 },
-    { colIndex: 25, name: 'كتب',              majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 1000,  bonusRef: 0,     novAlloc: 1000, accumulationMonths: 6 },
-    { colIndex: 26, name: 'إلكترونيات',       majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 5000,  bonusRef: 0,     novAlloc: 5000, accumulationMonths: 12 },
-    { colIndex: 27, name: 'سفر',              majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 0,     bonusRef: 27000, novAlloc: 0,    accumulationMonths: 12 },
-    { colIndex: 28, name: 'ملابس موسمية',     majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 5000,  bonusRef: 0,     novAlloc: 5000, accumulationMonths: 6 },
+    { colIndex: 17, name: 'عناية جسدية', majorCategory: 'كماليات', group: 'الصرف الدوري', accountType: 'كاش', salaryRef: 5000, bonusRef: 0, novAlloc: 5000, accumulationMonths: 0 },
+    { colIndex: 25, name: 'كتب', majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 1000, bonusRef: 0, novAlloc: 1000, accumulationMonths: 6 },
+    { colIndex: 26, name: 'إلكترونيات', majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 5000, bonusRef: 0, novAlloc: 5000, accumulationMonths: 12 },
+    { colIndex: 27, name: 'سفر', majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 0, bonusRef: 27000, novAlloc: 0, accumulationMonths: 12 },
+    { colIndex: 28, name: 'ملابس موسمية', majorCategory: 'كماليات', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 5000, bonusRef: 0, novAlloc: 5000, accumulationMonths: 6 },
     // استثمار وادخار (3 أظرفة)
-    { colIndex: 18, name: 'بشير',             majorCategory: 'استثمار وادخار', group: 'الصرف الدوري',     accountType: 'حساب جاري', salaryRef: 5000,  bonusRef: 0,     novAlloc: 5000,  accumulationMonths: 0 },
-    { colIndex: 19, name: 'موطو',             majorCategory: 'استثمار وادخار', group: 'الصرف الدوري',     accountType: 'حساب جاري', salaryRef: 6900,  bonusRef: 0,     novAlloc: 6900,  accumulationMonths: 0 },
-    { colIndex: 29, name: 'إدخار',            majorCategory: 'استثمار وادخار', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 7800,  bonusRef: 14400, novAlloc: 7800, accumulationMonths: 12 },
+    { colIndex: 18, name: 'بشير', majorCategory: 'استثمار وادخار', group: 'الصرف الدوري', accountType: 'حساب جاري', salaryRef: 5000, bonusRef: 0, novAlloc: 5000, accumulationMonths: 0 },
+    { colIndex: 19, name: 'موطو', majorCategory: 'استثمار وادخار', group: 'الصرف الدوري', accountType: 'حساب جاري', salaryRef: 6900, bonusRef: 0, novAlloc: 6900, accumulationMonths: 0 },
+    { colIndex: 29, name: 'إدخار', majorCategory: 'استثمار وادخار', group: 'الإدخار والتراكم', accountType: 'حساب جاري', salaryRef: 7800, bonusRef: 14400, novAlloc: 7800, accumulationMonths: 12 },
     // احتياطي وتدوير (ظرف 1)
-    { colIndex: 30, name: 'فائض / طوارئ',     majorCategory: 'احتياطي وتدوير', group: 'احتياطي وتدوير',   accountType: 'حساب جاري', salaryRef: 0,     bonusRef: 0,     novAlloc: 0,    accumulationMonths: 12 }
+    { colIndex: 30, name: 'فائض / طوارئ', majorCategory: 'احتياطي وتدوير', group: 'احتياطي وتدوير', accountType: 'حساب جاري', salaryRef: 0, bonusRef: 0, novAlloc: 0, accumulationMonths: 12 }
   ];
 
   const novAllocations = {};
@@ -156,21 +156,21 @@ function getInitialSheetSnapshot() {
 
   const cycleDefs = [
     { rowIndex: 12, monthName: 'نوفمبر', year: 2026, incomeType: 'راتب شهري', receivedAmount: 104200, allocations: { ...novAllocations } },
-    { rowIndex: 13, monthName: 'ديسمبر', year: 2026, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 14, monthName: 'ديسمبر', year: 2026, incomeType: 'مردودية',   receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 15, monthName: 'جانفي',  year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 16, monthName: 'فيفري',  year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 17, monthName: 'مارس',   year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 18, monthName: 'مارس',   year: 2027, incomeType: 'مردودية',   receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 19, monthName: 'أفريل',  year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 20, monthName: 'ماي',    year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 21, monthName: 'جوان',   year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 22, monthName: 'جوان',   year: 2027, incomeType: 'مردودية',   receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 23, monthName: 'جويلية', year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 24, monthName: 'أوت',    year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 25, monthName: 'سبتمبر', year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 26, monthName: 'سبتمبر', year: 2027, incomeType: 'مردودية',   receivedAmount: '',     allocations: { ...emptyAllocations } },
-    { rowIndex: 27, monthName: 'أكتوبر', year: 2027, incomeType: 'راتب شهري', receivedAmount: '',     allocations: { ...emptyAllocations } }
+    { rowIndex: 13, monthName: 'ديسمبر', year: 2026, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 14, monthName: 'ديسمبر', year: 2026, incomeType: 'مردودية', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 15, monthName: 'جانفي', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 16, monthName: 'فيفري', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 17, monthName: 'مارس', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 18, monthName: 'مارس', year: 2027, incomeType: 'مردودية', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 19, monthName: 'أفريل', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 20, monthName: 'ماي', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 21, monthName: 'جوان', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 22, monthName: 'جوان', year: 2027, incomeType: 'مردودية', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 23, monthName: 'جويلية', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 24, monthName: 'أوت', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 25, monthName: 'سبتمبر', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 26, monthName: 'سبتمبر', year: 2027, incomeType: 'مردودية', receivedAmount: '', allocations: { ...emptyAllocations } },
+    { rowIndex: 27, monthName: 'أكتوبر', year: 2027, incomeType: 'راتب شهري', receivedAmount: '', allocations: { ...emptyAllocations } }
   ];
 
   const snapshot = {
@@ -257,7 +257,7 @@ function getInitialSheetSnapshot() {
 // نسخة معطيات تجريبية واقعية غنية لمحاكاة التطبيق وقت العمل الفعلي بكافة تفاصيله
 function getDemoWorkingSnapshot() {
   const base = getInitialSheetSnapshot();
-  
+
   // 1. تغذية دورتين واقعيتين: راتب نوفمبر 2026 + راتب ومنحة مردودية ديسمبر 2026
   const decSalaryAlloc = {};
   const decBonusAlloc = {};
@@ -724,12 +724,12 @@ function recalculateSheetFormulasLocally(data) {
 document.addEventListener('DOMContentLoaded', () => {
   // مسح أي كاش قديم في المتصفح لضمان عمل أحدث إصدار من الكود دائماً
   if ('caches' in window) {
-    caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
+    caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => { });
   }
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(regs => {
       regs.forEach(reg => reg.update());
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   const saved = localStorage.getItem(STORAGE_KEYS.DATA);
@@ -842,7 +842,29 @@ function cycleLoanTypeFilter() {
   }
   const nextFilter = sequence[nextIdx];
   state.loanTypeFilter = nextFilter;
+  const typeSelect = document.getElementById('filterLoanTypeSelect');
+  if (typeSelect) typeSelect.value = nextFilter;
   updateFloatingLoanFilterBtnUI(nextFilter, true);
+  renderLoansList();
+}
+
+function onLoanTypeFilterChange(val) {
+  state.loanTypeFilter = val || 'ALL';
+  updateFloatingLoanFilterBtnUI(state.loanTypeFilter, false);
+  renderLoansList();
+}
+
+function resetLoansFilters() {
+  state.loanTypeFilter = 'ALL';
+  const searchEl = document.getElementById('searchLoanInput');
+  const typeEl = document.getElementById('filterLoanTypeSelect');
+  const envEl = document.getElementById('filterLoanEnvelopeSelect');
+  const statusEl = document.getElementById('filterLoanStatusSelect');
+  if (searchEl) searchEl.value = '';
+  if (typeEl) typeEl.value = 'ALL';
+  if (envEl) envEl.value = 'ALL';
+  if (statusEl) statusEl.value = 'ALL';
+  updateFloatingLoanFilterBtnUI('ALL', false);
   renderLoansList();
 }
 
@@ -959,9 +981,9 @@ function getPeriodEnvelopeStats() {
   const matchingCycles = period === 'ALL'
     ? state.data.feedingCycles
     : state.data.feedingCycles.filter(c => {
-        const mNum = MONTH_NAME_TO_NUM[c.monthName] || '';
-        return `${c.year}-${mNum}` === period;
-      });
+      const mNum = MONTH_NAME_TO_NUM[c.monthName] || '';
+      return `${c.year}-${mNum}` === period;
+    });
 
   // المصاريف المطابقة للشهر المحدد
   const matchingExpenses = period === 'ALL'
@@ -1153,6 +1175,14 @@ function populateEnvelopeSelects() {
       state.data.envelopes.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join('');
     filterEnv.value = prev;
   }
+
+  const filterLoanEnv = document.getElementById('filterLoanEnvelopeSelect');
+  if (filterLoanEnv) {
+    const prevLoanEnv = filterLoanEnv.value || 'ALL';
+    filterLoanEnv.innerHTML = `<option value="ALL">كل الأظرفة (${state.data.envelopes.length})</option>` +
+      state.data.envelopes.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join('');
+    filterLoanEnv.value = prevLoanEnv;
+  }
 }
 
 function renderSummaryCards() {
@@ -1263,12 +1293,12 @@ function renderDashboardEnvelopesGrid() {
   const filtered = filterVal === 'ALL'
     ? envStats
     : ['أساسيات', 'كماليات', 'إدخار', 'استثمار وادخار', 'احتياطي وتدوير'].includes(filterVal)
-    ? envStats.filter(e => isCategoryMatch(e.majorCategory || MAJOR_CATEGORY_MAP[e.name], filterVal))
-    : filterVal === 'الصرف الدوري'
-    ? envStats.filter(e => Number(e.accumulationMonths) <= 0 || e.group === 'الصرف الدوري')
-    : filterVal === 'الإدخار والتراكم'
-    ? envStats.filter(e => Number(e.accumulationMonths) > 0)
-    : envStats.filter(e => e.group === filterVal);
+      ? envStats.filter(e => isCategoryMatch(e.majorCategory || MAJOR_CATEGORY_MAP[e.name], filterVal))
+      : filterVal === 'الصرف الدوري'
+        ? envStats.filter(e => Number(e.accumulationMonths) <= 0 || e.group === 'الصرف الدوري')
+        : filterVal === 'الإدخار والتراكم'
+          ? envStats.filter(e => Number(e.accumulationMonths) > 0)
+          : envStats.filter(e => e.group === filterVal);
 
   container.className = 'space-y-5';
   const majorCats = ['أساسيات', 'كماليات', 'استثمار وادخار', 'احتياطي وتدوير'];
@@ -1290,10 +1320,10 @@ function renderDashboardEnvelopesGrid() {
     const headerStyle = majorCat === 'أساسيات'
       ? 'bg-emerald-900 text-white'
       : majorCat === 'كماليات'
-      ? 'bg-amber-800 text-white'
-      : majorCat === 'استثمار وادخار'
-      ? 'bg-indigo-900 text-white'
-      : 'bg-purple-900 text-white';
+        ? 'bg-amber-800 text-white'
+        : majorCat === 'استثمار وادخار'
+          ? 'bg-indigo-900 text-white'
+          : 'bg-purple-900 text-white';
 
     const icon = majorCat === 'أساسيات' ? '🟢' : majorCat === 'كماليات' ? '🟠' : majorCat === 'استثمار وادخار' ? '🔵' : '🟣';
     const isCatCollapsed = state.collapsedCategories && state.collapsedCategories.has(majorCat);
@@ -1322,29 +1352,29 @@ function renderDashboardEnvelopesGrid() {
         <!-- شبكة أظرفة هذا التصنيف -->
         <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 ${isCatCollapsed ? 'hidden' : ''}">
           ${catEnvs.map(env => {
-            // الأظرفة التي أشهر تراكمها 0 هي أظرفة صرف دوري وليس لها هدف (فقط الأظرفة ذات التراكم > 0 تعتبر حصالات تراكمية)
-            const isSavingsGoal = Number(env.accumulationMonths) > 0;
-            const isExpanded = state.expandedEnvelopes && state.expandedEnvelopes.has(env.name);
-            const accType = env.accountType || ENVELOPE_ACCOUNT_MAP[env.name] || 'كاش';
-            const accBadge = accType === 'كاش'
-              ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">💵 كاش</span>'
-              : (accType.includes('USDT') || accType.includes('$'))
-              ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 shrink-0">🌐 USDT</span>'
-              : (accType.includes('أورو') || accType.includes('يورو') || accType.includes('€'))
-              ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 shrink-0">💶 يورو</span>'
-              : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 shrink-0">🏦 حساب CCP</span>';
+      // الأظرفة التي أشهر تراكمها 0 هي أظرفة صرف دوري وليس لها هدف (فقط الأظرفة ذات التراكم > 0 تعتبر حصالات تراكمية)
+      const isSavingsGoal = Number(env.accumulationMonths) > 0;
+      const isExpanded = state.expandedEnvelopes && state.expandedEnvelopes.has(env.name);
+      const accType = env.accountType || ENVELOPE_ACCOUNT_MAP[env.name] || 'كاش';
+      const accBadge = accType === 'كاش'
+        ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">💵 كاش</span>'
+        : (accType.includes('USDT') || accType.includes('$'))
+          ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 shrink-0">🌐 USDT</span>'
+          : (accType.includes('أورو') || accType.includes('يورو') || accType.includes('€'))
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 shrink-0">💶 يورو</span>'
+            : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 shrink-0">🏦 حساب CCP</span>';
 
-            // إذا كان الظرف من نوع حصالة ادخار وتراكم موسمي (شهور التراكم من شيت الأظرفة الموحدة)
-            if (isSavingsGoal) {
-              const accMonths = Number(env.accumulationMonths);
-              const target = env.targetAmount || (env.totalMonthlyAllocated * accMonths);
-              const currentSaved = Math.max(0, Number(env.netBalance) || 0);
-              const goalPct = target > 0 ? Math.round((currentSaved / target) * 100) : 0;
-              const remainingDZD = Math.max(0, target - currentSaved);
-              const remainingMonths = env.totalMonthlyAllocated > 0 ? Math.ceil(remainingDZD / env.totalMonthlyAllocated) : 0;
-              const isGoalMet = currentSaved >= target && target > 0;
+      // إذا كان الظرف من نوع حصالة ادخار وتراكم موسمي (شهور التراكم من شيت الأظرفة الموحدة)
+      if (isSavingsGoal) {
+        const accMonths = Number(env.accumulationMonths);
+        const target = env.targetAmount || (env.totalMonthlyAllocated * accMonths);
+        const currentSaved = Math.max(0, Number(env.netBalance) || 0);
+        const goalPct = target > 0 ? Math.round((currentSaved / target) * 100) : 0;
+        const remainingDZD = Math.max(0, target - currentSaved);
+        const remainingMonths = env.totalMonthlyAllocated > 0 ? Math.ceil(remainingDZD / env.totalMonthlyAllocated) : 0;
+        const isGoalMet = currentSaved >= target && target > 0;
 
-              return `
+        return `
                 <div
                   onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)"
                   class="bg-white p-3 rounded-xl border border-indigo-200/90 hover:border-indigo-400 cursor-pointer transition shadow-2xs space-y-2 select-none group"
@@ -1368,8 +1398,8 @@ function renderDashboardEnvelopesGrid() {
                     <div class="flex justify-between items-center text-[10px]">
                       <span class="text-slate-600 font-medium truncate">
                         ${isGoalMet
-                          ? '<span class="text-emerald-700 font-extrabold">🎉 تم بلوغ الهدف!</span>'
-                          : `باقي: <b class="text-slate-800">${formatDZD(remainingDZD)}</b> <span class="text-slate-400 text-[9px]">(${remainingMonths} ${remainingMonths === 1 ? 'شهر' : 'أشهر'})</span>`}
+            ? '<span class="text-emerald-700 font-extrabold">🎉 تم بلوغ الهدف!</span>'
+            : `باقي: <b class="text-slate-800">${formatDZD(remainingDZD)}</b> <span class="text-slate-400 text-[9px]">(${remainingMonths} ${remainingMonths === 1 ? 'شهر' : 'أشهر'})</span>`}
                       </span>
                       <span class="font-black ${isGoalMet ? 'text-emerald-600' : 'text-indigo-700'} shrink-0">${goalPct}%</span>
                     </div>
@@ -1433,23 +1463,23 @@ function renderDashboardEnvelopesGrid() {
                   ` : ''}
                 </div>
               `;
-            }
+      }
 
-            // التصميم القياسي لأظرفة الصرف الدوري: شريط الرصيد المتبقي (يبدأ ممتلئ 100% ويتناقص عند الصرف حتى ينعدم)
-            const alloc = env.totalMonthlyAllocated || 0;
-            const currentBal = Math.max(0, Number(env.netBalance) || 0);
-            const remPct = alloc > 0 ? Math.min(100, Math.round((currentBal / alloc) * 100)) : (currentBal > 0 ? 100 : 0);
-            const barColor = remPct > 50
-              ? 'bg-emerald-500'
-              : remPct > 20
-              ? 'bg-amber-500'
-              : 'bg-rose-500';
+      // التصميم القياسي لأظرفة الصرف الدوري: شريط الرصيد المتبقي (يبدأ ممتلئ 100% ويتناقص عند الصرف حتى ينعدم)
+      const alloc = env.totalMonthlyAllocated || 0;
+      const currentBal = Math.max(0, Number(env.netBalance) || 0);
+      const remPct = alloc > 0 ? Math.min(100, Math.round((currentBal / alloc) * 100)) : (currentBal > 0 ? 100 : 0);
+      const barColor = remPct > 50
+        ? 'bg-emerald-500'
+        : remPct > 20
+          ? 'bg-amber-500'
+          : 'bg-rose-500';
 
-            const groupBadge = env.group === 'الصرف الدوري'
-              ? 'bg-blue-50 text-blue-700'
-              : 'bg-slate-100 text-slate-600';
+      const groupBadge = env.group === 'الصرف الدوري'
+        ? 'bg-blue-50 text-blue-700'
+        : 'bg-slate-100 text-slate-600';
 
-            return `
+      return `
               <div
                 onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)"
                 class="bg-white p-3 rounded-xl border border-slate-200/90 hover:border-emerald-400 cursor-pointer transition shadow-2xs space-y-2 select-none group"
@@ -1528,7 +1558,7 @@ function renderDashboardEnvelopesGrid() {
                 ` : ''}
               </div>
             `;
-          }).join('')}
+    }).join('')}
         </div>
       </div>
     `;
@@ -1544,8 +1574,8 @@ function renderCharts() {
   const filteredEnvs = filterVal === 'ALL'
     ? envStats
     : ['أساسيات', 'كماليات', 'إدخار'].includes(filterVal)
-    ? envStats.filter(e => (e.majorCategory || MAJOR_CATEGORY_MAP[e.name]) === filterVal)
-    : envStats.filter(e => e.group === filterVal);
+      ? envStats.filter(e => (e.majorCategory || MAJOR_CATEGORY_MAP[e.name]) === filterVal)
+      : envStats.filter(e => e.group === filterVal);
 
   // 1. مخطط الأعمدة: الميزانية المخصصة (الراتب + المردودية) مقابل مصاريف الشهر لكل ظرف
   const labels = filteredEnvs.map(e => e.name);
@@ -1602,8 +1632,8 @@ function renderCharts() {
     pieTitle.textContent = metric === 'ALLOCATED'
       ? 'توزيع الميزانية المخصصة حسب الظرف'
       : metric === 'NET_BALANCE'
-      ? 'توزيع الرصيد المتاح حسب الظرف'
-      : 'توزيع المصاريف حسب الظرف';
+        ? 'توزيع الرصيد المتاح حسب الظرف'
+        : 'توزيع المصاريف حسب الظرف';
   }
 
   let filteredForPie = envStats;
@@ -1655,7 +1685,7 @@ function renderCharts() {
         legend: { position: 'bottom' },
         tooltip: {
           callbacks: {
-            label: function(ctx) {
+            label: function (ctx) {
               if (!chartEnvs.length) return ' لا توجد بيانات';
               const val = ctx.raw || 0;
               const pct = totalPieSum > 0 ? Math.round((val / totalPieSum) * 100) : 0;
@@ -2279,19 +2309,186 @@ async function handleDeleteExpense(rowIndex) {
 // ==================== عرض وإدارة "استلاف الأظرفة" ====================
 function renderLoansList() {
   const container = document.getElementById('loansListContainer');
-  const filter = state.loanTypeFilter || 'ALL';
+  const statsContainer = document.getElementById('loansFilteredStats');
+  const typeSelect = document.getElementById('filterLoanTypeSelect');
+  const filter = (typeSelect ? typeSelect.value : null) || state.loanTypeFilter || 'ALL';
+  state.loanTypeFilter = filter;
+  if (typeSelect && typeSelect.value !== filter) {
+    typeSelect.value = filter;
+  }
+
+  const query = (document.getElementById('searchLoanInput')?.value || '').trim().toLowerCase();
+  const envFilter = document.getElementById('filterLoanEnvelopeSelect')?.value || 'ALL';
+  const statusFilter = document.getElementById('filterLoanStatusSelect')?.value || 'ALL';
+
+  const resetBtn = document.getElementById('btnResetLoanFilters');
+  if (resetBtn) {
+    const hasActiveFilter = Boolean(query || filter !== 'ALL' || envFilter !== 'ALL' || statusFilter !== 'ALL');
+    resetBtn.classList.toggle('hidden', !hasActiveFilter);
+  }
+
   const allLoans = state.data && state.data.loans ? state.data.loans : [];
 
   const loans = allLoans
-    .filter(l => filter === 'ALL' || l.type === filter)
+    .filter(l => {
+      if (filter !== 'ALL' && l.type !== filter) return false;
+      if (envFilter !== 'ALL' && l.fromEnvelope !== envFilter && l.toEnvelope !== envFilter) return false;
+      if (statusFilter === 'UNPAID') {
+        if (l.type !== 'سلفة مؤقتة' || (Number(l.remainingAmount) || 0) <= 0) return false;
+      } else if (statusFilter !== 'ALL' && l.status !== statusFilter) {
+        return false;
+      }
+      if (query) {
+        const hay = `${l.reason || ''} ${l.note || ''} ${l.fromEnvelope || ''} ${l.toEnvelope || ''} ${l.type || ''} ${l.status || ''}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    })
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
+  const opWord = (n) => (n === 1 ? 'عملية' : n === 2 ? 'عمليتين' : `${n} عمليات`);
+  const countWord = (n) => (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : `${n} مرات`);
+
+  if (statsContainer) {
+    if (loans.length === 0) {
+      statsContainer.innerHTML = '';
+    } else {
+      const totalAmount = loans.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+      const tempLoans = loans.filter(l => l.type === 'سلفة مؤقتة');
+      const permTransfers = loans.filter(l => l.type === 'تحويل للادخار');
+
+      const totalTempAmount = tempLoans.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+      const totalPermAmount = permTransfers.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+      const totalRepaid = tempLoans.reduce((s, l) => s + (Number(l.repaidAmount) || 0), 0);
+      const totalRemaining = tempLoans.reduce((s, l) => s + Math.max(0, Number(l.remainingAmount) || 0), 0);
+      const pendingCount = tempLoans.filter(l => (Number(l.remainingAmount) || 0) > 0).length;
+      const repayPct = totalTempAmount > 0 ? Math.min(100, Math.round((totalRepaid / totalTempAmount) * 100)) : 0;
+
+      let thirdAndFourthCards = '';
+      if (envFilter !== 'ALL') {
+        const incoming = loans.filter(l => l.toEnvelope === envFilter);
+        const outgoing = loans.filter(l => l.fromEnvelope === envFilter);
+
+        const inOrig = incoming.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+        const inNet = incoming.reduce((s, l) => s + (l.type === 'تحويل للادخار' ? (Number(l.amount) || 0) : (Number(l.remainingAmount) || 0)), 0);
+
+        const outOrig = outgoing.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+        const outNet = outgoing.reduce((s, l) => s + (l.type === 'تحويل للادخار' ? (Number(l.amount) || 0) : (Number(l.remainingAmount) || 0)), 0);
+
+        thirdAndFourthCards = `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-emerald-700">📥 استلاف وارد لـ "${escapeHtml(envFilter)}"</div>
+              <div class="text-base sm:text-lg font-extrabold text-emerald-600 mt-0.5 truncate">+ ${formatDZD(inOrig)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5 truncate">${opWord(incoming.length)} • الأثر الحالي: +${formatDZD(inNet)}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-arrow-down-long text-sm"></i>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-rose-700">📤 أُخذ من "${escapeHtml(envFilter)}"</div>
+              <div class="text-base sm:text-lg font-extrabold text-rose-600 mt-0.5 truncate">- ${formatDZD(outOrig)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5 truncate">${opWord(outgoing.length)} • الأثر الحالي: -${formatDZD(outNet)}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-arrow-up-long text-sm"></i>
+            </div>
+          </div>
+        `;
+      } else {
+        // أكثر ظرف أُخذ منه (المُقرض) وأكثر ظرف مستفيد (المستلف)
+        const fromMap = {};
+        const toMap = {};
+        loans.forEach(l => {
+          const amt = Number(l.amount) || 0;
+          if (l.fromEnvelope) {
+            if (!fromMap[l.fromEnvelope]) fromMap[l.fromEnvelope] = { name: l.fromEnvelope, count: 0, total: 0 };
+            fromMap[l.fromEnvelope].count += 1;
+            fromMap[l.fromEnvelope].total += amt;
+          }
+          if (l.toEnvelope) {
+            if (!toMap[l.toEnvelope]) toMap[l.toEnvelope] = { name: l.toEnvelope, count: 0, total: 0 };
+            toMap[l.toEnvelope].count += 1;
+            toMap[l.toEnvelope].total += amt;
+          }
+        });
+        const topFrom = Object.values(fromMap).sort((a, b) => (b.total - a.total) || (b.count - a.count))[0];
+        const topTo = Object.values(toMap).sort((a, b) => (b.total - a.total) || (b.count - a.count))[0];
+
+        thirdAndFourthCards = `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-rose-700">📤 أكثر ظرف أُخذ منه</div>
+              <div class="text-sm sm:text-base font-extrabold text-slate-800 mt-0.5 truncate" title="${escapeHtml(topFrom ? topFrom.name : '-')}">
+                ${escapeHtml(topFrom ? topFrom.name : '—')}
+              </div>
+              <div class="text-[11px] font-bold text-rose-600 mt-0.5 truncate">
+                ${topFrom ? `${formatDZD(topFrom.total)} • (${countWord(topFrom.count)})` : 'لا توجد بيانات'}
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-extrabold text-xs shrink-0 border border-rose-200">
+              ${topFrom ? `×${topFrom.count}` : '0'}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-emerald-700">📥 أكثر ظرف مستفيد</div>
+              <div class="text-sm sm:text-base font-extrabold text-slate-800 mt-0.5 truncate" title="${escapeHtml(topTo ? topTo.name : '-')}">
+                ${escapeHtml(topTo ? topTo.name : '—')}
+              </div>
+              <div class="text-[11px] font-bold text-emerald-600 mt-0.5 truncate">
+                ${topTo ? `${formatDZD(topTo.total)} • (${countWord(topTo.count)})` : 'لا توجد بيانات'}
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-extrabold text-xs shrink-0 border border-emerald-200">
+              ${topTo ? `×${topTo.count}` : '0'}
+            </div>
+          </div>
+        `;
+      }
+
+      statsContainer.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <!-- 1. إجمالي العمليات والمبالغ -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-slate-400">إجمالي القائمة (${opWord(loans.length)})</div>
+              <div class="text-base sm:text-lg font-extrabold text-slate-800 mt-0.5 truncate">${formatDZD(totalAmount)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5 truncate">سلف: ${formatDZD(totalTempAmount)} | ادخار: ${formatDZD(totalPermAmount)}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-right-left text-sm"></i>
+            </div>
+          </div>
+
+          <!-- 2. السلف المعلقة (المتبقي غير المسدد) -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-amber-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-amber-700">⏳ سلف معلقة (${opWord(pendingCount)})</div>
+              <div class="text-base sm:text-lg font-extrabold text-amber-600 mt-0.5 truncate">${formatDZD(totalRemaining)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5 truncate">تم إرجاع: ${formatDZD(totalRepaid)} (${repayPct}%)</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
+              <i class="fa-solid fa-hourglass-half text-sm"></i>
+            </div>
+          </div>
+
+          ${thirdAndFourthCards}
+        </div>
+      `;
+    }
+  }
+
   if (loans.length === 0) {
-    const filterLabel = filter === 'سلفة مؤقتة' ? 'استلاف مؤقت' : filter === 'تحويل للادخار' ? 'تصفية دائمة (تحويل للادخار)' : '';
     container.innerHTML = `
       <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/70">
         <i class="fa-solid fa-right-left text-3xl text-slate-300 mb-2"></i>
-        <p class="text-sm text-slate-600 font-bold">لا توجد عمليات مسجلة ${filterLabel ? `ضمن فئة "${filterLabel}"` : ''}</p>
+        <p class="text-sm text-slate-600 font-bold">لا توجد عمليات مطابقة للفلتر المحدد</p>
+        <p class="text-xs text-slate-400 mt-1">جرّب تغيير خيارات البحث أو الفلترة أعلاه لعرض باقي العمليات</p>
       </div>
     `;
     return;
@@ -2887,10 +3084,10 @@ function renderFeedingView() {
       const headerBg = majorCat === 'أساسيات'
         ? 'bg-emerald-50/90 text-emerald-900 border-y border-emerald-200'
         : majorCat === 'كماليات'
-        ? 'bg-amber-50/90 text-amber-900 border-y border-amber-200'
-        : majorCat === 'استثمار وادخار'
-        ? 'bg-indigo-50/90 text-indigo-900 border-y border-indigo-200'
-        : 'bg-purple-50/90 text-purple-900 border-y border-purple-200';
+          ? 'bg-amber-50/90 text-amber-900 border-y border-amber-200'
+          : majorCat === 'استثمار وادخار'
+            ? 'bg-indigo-50/90 text-indigo-900 border-y border-indigo-200'
+            : 'bg-purple-50/90 text-purple-900 border-y border-purple-200';
 
       const rowsHtml = catEnvs.map(env => {
         const hasBonus = (Number(env.bonusMonthlyRef) || 0) > 0;
@@ -2951,8 +3148,8 @@ function renderFeedingView() {
     const typeBadgeClass = isBonus
       ? 'bg-purple-100 text-purple-700'
       : isSalary
-      ? 'bg-blue-100 text-blue-700'
-      : 'bg-amber-100 text-amber-800';
+        ? 'bg-blue-100 text-blue-700'
+        : 'bg-amber-100 text-amber-800';
 
     return `
       <div class="p-4 rounded-2xl border ${isFed ? 'bg-white border-emerald-200 shadow-xs' : 'bg-slate-50/70 border-slate-200/70'} flex items-center justify-between gap-3">
@@ -3064,8 +3261,8 @@ function onFeedingHeaderChange() {
     const catHeaderStyle = majorCat === 'أساسيات'
       ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
       : majorCat === 'كماليات'
-      ? 'text-amber-800 bg-amber-50 border-amber-200'
-      : 'text-indigo-800 bg-indigo-50 border-indigo-200';
+        ? 'text-amber-800 bg-amber-50 border-amber-200'
+        : 'text-indigo-800 bg-indigo-50 border-indigo-200';
     const catIcon = majorCat === 'أساسيات' ? '🟢' : majorCat === 'كماليات' ? '🟠' : '🔵';
 
     return `
@@ -3075,22 +3272,22 @@ function onFeedingHeaderChange() {
         </h4>
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
           ${envs.map(env => {
-            const val = cycle && cycle.allocations && cycle.allocations[env.name] !== undefined
-              ? cycle.allocations[env.name]
-              : '';
+      const val = cycle && cycle.allocations && cycle.allocations[env.name] !== undefined
+        ? cycle.allocations[env.name]
+        : '';
 
-            // تحديد ما يظهر بجانب الظرف حسب نوع المدخول المختار:
-            // 1. راتب -> المبلغ المرصود من الراتب
-            // 2. مردودية -> المبلغ المرصود من المردودية
-            // 3. مدخول آخر -> بدون ظهور أي مبلغ مرصود
-            let refHtml = '';
-            if (incomeCat === 'راتب') {
-              refHtml = `<div class="text-[11px] font-bold text-blue-600 mt-0.5">المبلغ المرصود من الراتب: ${formatDZD(env.salaryRef)}</div>`;
-            } else if (incomeCat === 'مردودية') {
-              refHtml = `<div class="text-[11px] font-bold text-purple-600 mt-0.5">المبلغ المرصود من المردودية: ${formatDZD(env.bonusRef)}</div>`;
-            }
+      // تحديد ما يظهر بجانب الظرف حسب نوع المدخول المختار:
+      // 1. راتب -> المبلغ المرصود من الراتب
+      // 2. مردودية -> المبلغ المرصود من المردودية
+      // 3. مدخول آخر -> بدون ظهور أي مبلغ مرصود
+      let refHtml = '';
+      if (incomeCat === 'راتب') {
+        refHtml = `<div class="text-[11px] font-bold text-blue-600 mt-0.5">المبلغ المرصود من الراتب: ${formatDZD(env.salaryRef)}</div>`;
+      } else if (incomeCat === 'مردودية') {
+        refHtml = `<div class="text-[11px] font-bold text-purple-600 mt-0.5">المبلغ المرصود من المردودية: ${formatDZD(env.bonusRef)}</div>`;
+      }
 
-            return `
+      return `
               <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
@@ -3109,7 +3306,7 @@ function onFeedingHeaderChange() {
                 />
               </div>
             `;
-          }).join('')}
+    }).join('')}
         </div>
       </div>
     `;
@@ -3200,8 +3397,8 @@ async function handleSaveFeedingCycle() {
   const finalIncomeType = incomeCat === 'راتب'
     ? 'راتب شهري'
     : incomeCat === 'مردودية'
-    ? 'مردودية'
-    : customName;
+      ? 'مردودية'
+      : customName;
 
   const recStr = document.getElementById('feedReceivedInput').value;
   const receivedAmount = recStr === '' ? '' : Number(recStr);
@@ -3218,16 +3415,16 @@ async function handleSaveFeedingCycle() {
   const updatedCycleObj = cycle
     ? { ...cycle, monthName, year, incomeType: finalIncomeType, receivedAmount, allocations: newAllocations }
     : {
-        rowIndex: maxRow + 1,
-        monthName,
-        year,
-        incomeType: finalIncomeType,
-        receivedAmount,
-        distributedTotal: 0,
-        remainingBalance: 0,
-        status: '⚪ غير مسجل',
-        allocations: newAllocations
-      };
+      rowIndex: maxRow + 1,
+      monthName,
+      year,
+      incomeType: finalIncomeType,
+      receivedAmount,
+      distributedTotal: 0,
+      remainingBalance: 0,
+      status: '⚪ غير مسجل',
+      allocations: newAllocations
+    };
 
   // محاكاة للتأكد من عدم تحول أي ظرف إلى رصيد سالب
   const simData = JSON.parse(JSON.stringify(state.data));
@@ -3756,5 +3953,7 @@ window.toggleCategoryCollapse = toggleCategoryCollapse;
 window.quickRepayLoan = quickRepayLoan;
 window.cycleEnvelopeCategoryFilter = cycleEnvelopeCategoryFilter;
 window.cycleLoanTypeFilter = cycleLoanTypeFilter;
+window.onLoanTypeFilterChange = onLoanTypeFilterChange;
+window.resetLoansFilters = resetLoansFilters;
 window.handleFloatingAddClick = handleFloatingAddClick;
 window.updateFloatingButtonsVisibility = updateFloatingButtonsVisibility;

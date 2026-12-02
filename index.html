@@ -429,23 +429,88 @@
 
     <!-- ==================== القسم 3: استلاف الأظرفة ==================== -->
     <div id="view-loans" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
-            <i class="fa-solid fa-right-left text-amber-500"></i>
-            سجل استلاف الأظرفة والتحويل للادخار
-          </h2>
-          <p class="text-xs text-slate-500 mt-0.5">
-            يسجل السلف المؤقتة والتحويلات بين الأظرفة مع الحفاظ التام على معادلات العمودين <code>H (الحالة)</code> و<code>J (المتبقي)</code> في الشيت
-          </p>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+              <i class="fa-solid fa-right-left text-amber-500"></i>
+              سجل استلاف الأظرفة والتحويل للادخار
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              يسجل السلف المؤقتة والتحويلات بين الأظرفة مع الحفاظ التام على معادلات العمودين <code>H (الحالة)</code> و<code>J (المتبقي)</code> في الشيت
+            </p>
+          </div>
+          <button
+            onclick="openLoanModal()"
+            class="bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm transition"
+          >
+            <i class="fa-solid fa-plus"></i> تسجيل سلفة / تحويل جديد
+          </button>
         </div>
-        <button
-          onclick="openLoanModal()"
-          class="bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm transition"
-        >
-          <i class="fa-solid fa-plus"></i> تسجيل سلفة / تحويل جديد
-        </button>
+
+        <!-- شريط الفلترة والبحث لسجل الاستلاف -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+          <!-- بحث نصي -->
+          <div class="relative flex-1 min-w-[180px]">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute right-3 top-3 text-sm"></i>
+            <input
+              type="text"
+              id="searchLoanInput"
+              oninput="renderLoansList()"
+              placeholder="ابحث في السبب أو الملاحظات أو الظرف..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-sm focus:outline-none focus:border-amber-500"
+            />
+          </div>
+
+          <!-- فلتر النوع -->
+          <select
+            id="filterLoanTypeSelect"
+            onchange="onLoanTypeFilterChange(this.value)"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500"
+          >
+            <option value="ALL">كل الأنواع</option>
+            <option value="سلفة مؤقتة">سلفة مؤقتة</option>
+            <option value="تحويل للادخار">تحويل للادخار</option>
+          </select>
+
+          <!-- فلتر الظرف -->
+          <select
+            id="filterLoanEnvelopeSelect"
+            onchange="renderLoansList()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500"
+          >
+            <option value="ALL">كل الأظرفة</option>
+          </select>
+
+          <!-- فلتر الحالة -->
+          <select
+            id="filterLoanStatusSelect"
+            onchange="renderLoansList()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500"
+          >
+            <option value="ALL">كل الحالات</option>
+            <option value="UNPAID">غير مسددة (معلق / جزئي)</option>
+            <option value="معلق">معلق</option>
+            <option value="مسترجع جزئياً">مسترجع جزئياً</option>
+            <option value="تم الإرجاع">تم الإرجاع</option>
+            <option value="تم التحويل">تم التحويل</option>
+          </select>
+
+          <!-- زر إعادة ضبط الفلاتر -->
+          <button
+            type="button"
+            id="btnResetLoanFilters"
+            onclick="resetLoansFilters()"
+            class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition"
+            title="إعادة ضبط جميع الفلاتر"
+          >
+            <i class="fa-solid fa-rotate-left"></i> مسح الفلاتر
+          </button>
+        </div>
       </div>
+
+      <!-- إحصائيات الاستلافات المفلترة -->
+      <div id="loansFilteredStats"></div>
 
       <div id="loansListContainer" class="space-y-3"></div>
     </div>
@@ -1426,6 +1491,6 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=43"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>
