@@ -99,6 +99,7 @@ let state = {
   envelopeDesign: localStorage.getItem('family_budget_env_design') || 'cards', // 'cards' | 'circular' | 'grouped' | 'wallet' | 'table'
   feedingRefCategoryFilter: 'ALL', // 'ALL' | 'أساسيات' | 'كماليات' | 'إدخار'
   loanTypeFilter: 'ALL', // 'ALL' | 'سلفة مؤقتة' | 'تحويل للادخار'
+  loanStatusFilter: 'ALL', // 'ALL' | 'UNPAID' | 'معلق' | 'مسترجع جزئياً' | 'تم الإرجاع' | 'تم التحويل'
   pieChartFilter: 'ALL', // 'ALL' | 'CAT_ESSENTIALS' | 'CAT_LUXURIES' | 'CAT_SAVINGS' | 'GRP_SPENDING' | 'GRP_SAVINGS'
   pieChartMetric: 'SPENT', // 'SPENT' | 'ALLOCATED' | 'NET_BALANCE'
   editingCycleRowIndex: null,
@@ -831,31 +832,37 @@ function updateFloatingFilterBtnUI(filterVal, showToastNotification = false) {
   }
 }
 
-// تصفية عمليات التحويل والاستلاف في صفحة الاستلاف (سلفة مؤقتة / تحويل للادخار / الجميع)
+// تصفية عمليات التحويل والاستلاف في صفحة الاستلاف حسب الحالة
 function cycleLoanTypeFilter() {
-  const current = state.loanTypeFilter || 'ALL';
-  const sequence = ['سلفة مؤقتة', 'تحويل للادخار', 'ALL'];
+  const statusSelect = document.getElementById('filterLoanStatusSelect');
+  const current = (statusSelect ? statusSelect.value : null) || state.loanStatusFilter || 'ALL';
+  const sequence = ['UNPAID', 'معلق', 'مسترجع جزئياً', 'تم الإرجاع', 'تم التحويل', 'ALL'];
   let currentIdx = sequence.indexOf(current);
   let nextIdx = currentIdx + 1;
   if (nextIdx >= sequence.length || nextIdx < 0) {
     nextIdx = 0;
   }
   const nextFilter = sequence[nextIdx];
-  state.loanTypeFilter = nextFilter;
-  const typeSelect = document.getElementById('filterLoanTypeSelect');
-  if (typeSelect) typeSelect.value = nextFilter;
+  state.loanStatusFilter = nextFilter;
+  if (statusSelect) statusSelect.value = nextFilter;
   updateFloatingLoanFilterBtnUI(nextFilter, true);
   renderLoansList();
 }
 
 function onLoanTypeFilterChange(val) {
   state.loanTypeFilter = val || 'ALL';
-  updateFloatingLoanFilterBtnUI(state.loanTypeFilter, false);
+  renderLoansList();
+}
+
+function onLoanStatusFilterChange(val) {
+  state.loanStatusFilter = val || 'ALL';
+  updateFloatingLoanFilterBtnUI(state.loanStatusFilter, false);
   renderLoansList();
 }
 
 function resetLoansFilters() {
   state.loanTypeFilter = 'ALL';
+  state.loanStatusFilter = 'ALL';
   const searchEl = document.getElementById('searchLoanInput');
   const typeEl = document.getElementById('filterLoanTypeSelect');
   const envEl = document.getElementById('filterLoanEnvelopeSelect');
@@ -868,16 +875,19 @@ function resetLoansFilters() {
   renderLoansList();
 }
 
-// تحديث مظهر زر تصفية الاستلاف (أيقونة فقط بدون نصوص)
+// تحديث مظهر زر تصفية الاستلاف حسب الحالة (أيقونة فقط بدون نصوص)
 function updateFloatingLoanFilterBtnUI(filterVal, showToastNotification = false) {
   const btn = document.getElementById('floatingLoanFilterBtn');
   const icon = document.getElementById('floatingLoanFilterIcon');
   if (!btn || !icon) return;
 
   const config = {
-    'سلفة مؤقتة': { icon: 'fa-hand-holding-dollar', bg: 'bg-blue-600', text: 'text-white', msg: '🔄 عرض: الإستلاف المؤقت فقط' },
-    'تحويل للادخار': { icon: 'fa-vault', bg: 'bg-purple-600', text: 'text-white', msg: '🏦 عرض: التصفية الدائمة (تحويل للادخار) فقط' },
-    'ALL': { icon: 'fa-arrows-rotate', bg: 'bg-slate-800', text: 'text-blue-400', msg: '📊 عرض: جميع التحويلات والاستلافات' }
+    'UNPAID': { icon: 'fa-hourglass-half', bg: 'bg-amber-600', text: 'text-white', msg: '⏳ عرض: غير مسددة (معلق / جزئي)' },
+    'معلق': { icon: 'fa-clock', bg: 'bg-rose-600', text: 'text-white', msg: '🔴 عرض: المعلق فقط' },
+    'مسترجع جزئياً': { icon: 'fa-circle-half-stroke', bg: 'bg-orange-500', text: 'text-white', msg: '🟠 عرض: المسترجع جزئياً فقط' },
+    'تم الإرجاع': { icon: 'fa-circle-check', bg: 'bg-emerald-600', text: 'text-white', msg: '✅ عرض: تم الإرجاع فقط' },
+    'تم التحويل': { icon: 'fa-vault', bg: 'bg-purple-600', text: 'text-white', msg: '🏦 عرض: تم التحويل فقط' },
+    'ALL': { icon: 'fa-filter', bg: 'bg-slate-800', text: 'text-amber-400', msg: '📊 عرض: كل الحالات' }
   };
 
   const item = config[filterVal] || config['ALL'];
@@ -1096,7 +1106,7 @@ function renderAll() {
   updateSweepCardSummary();
   updateFloatingButtonsVisibility(state.currentTab || 'dashboard');
   updateFloatingFilterBtnUI(state.envelopeGroupFilter || 'ALL', false);
-  updateFloatingLoanFilterBtnUI(state.loanTypeFilter || 'ALL', false);
+  updateFloatingLoanFilterBtnUI(state.loanStatusFilter || 'ALL', false);
 }
 
 // عرض أرصدة الحسابات الأربعة ومحافظ السيولة (CCP، كاش، أورو، USDT)
@@ -2319,7 +2329,12 @@ function renderLoansList() {
 
   const query = (document.getElementById('searchLoanInput')?.value || '').trim().toLowerCase();
   const envFilter = document.getElementById('filterLoanEnvelopeSelect')?.value || 'ALL';
-  const statusFilter = document.getElementById('filterLoanStatusSelect')?.value || 'ALL';
+  const statusSelect = document.getElementById('filterLoanStatusSelect');
+  const statusFilter = (statusSelect ? statusSelect.value : null) || state.loanStatusFilter || 'ALL';
+  state.loanStatusFilter = statusFilter;
+  if (statusSelect && statusSelect.value !== statusFilter) {
+    statusSelect.value = statusFilter;
+  }
 
   const resetBtn = document.getElementById('btnResetLoanFilters');
   if (resetBtn) {
@@ -3954,6 +3969,7 @@ window.quickRepayLoan = quickRepayLoan;
 window.cycleEnvelopeCategoryFilter = cycleEnvelopeCategoryFilter;
 window.cycleLoanTypeFilter = cycleLoanTypeFilter;
 window.onLoanTypeFilterChange = onLoanTypeFilterChange;
+window.onLoanStatusFilterChange = onLoanStatusFilterChange;
 window.resetLoansFilters = resetLoansFilters;
 window.handleFloatingAddClick = handleFloatingAddClick;
 window.updateFloatingButtonsVisibility = updateFloatingButtonsVisibility;
