@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v46-move-sweep-to-loans';
+const CACHE_NAME = 'budget-pwa-v47-fix-feeding-modal-savings';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

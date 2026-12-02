@@ -3271,14 +3271,23 @@ function onFeedingHeaderChange() {
   document.getElementById('feedReceivedInput').value = cycle && cycle.receivedAmount !== '' ? cycle.receivedAmount : '';
 
   const listEl = document.getElementById('feedingModalEnvelopesList');
-  listEl.innerHTML = ['أساسيات', 'كماليات', 'إدخار'].map(majorCat => {
-    const envs = state.data.envelopes.filter(e => (e.majorCategory || MAJOR_CATEGORY_MAP[e.name]) === majorCat);
+  listEl.innerHTML = ['أساسيات', 'كماليات', 'استثمار وادخار', 'احتياطي وتدوير'].map(majorCat => {
+    const envs = state.data.envelopes.filter(e => {
+      const cat = e.majorCategory || MAJOR_CATEGORY_MAP[e.name] || 'أساسيات';
+      if (majorCat === 'استثمار وادخار') {
+        return cat === 'استثمار وادخار' || cat === 'إدخار' || cat === 'ادخار';
+      }
+      return cat === majorCat;
+    });
+    if (envs.length === 0) return '';
     const catHeaderStyle = majorCat === 'أساسيات'
       ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
       : majorCat === 'كماليات'
         ? 'text-amber-800 bg-amber-50 border-amber-200'
-        : 'text-indigo-800 bg-indigo-50 border-indigo-200';
-    const catIcon = majorCat === 'أساسيات' ? '🟢' : majorCat === 'كماليات' ? '🟠' : '🔵';
+        : majorCat === 'استثمار وادخار'
+          ? 'text-indigo-800 bg-indigo-50 border-indigo-200'
+          : 'text-purple-800 bg-purple-50 border-purple-200';
+    const catIcon = majorCat === 'أساسيات' ? '🟢' : majorCat === 'كماليات' ? '🟠' : majorCat === 'استثمار وادخار' ? '🔵' : '🟣';
 
     return `
       <div class="space-y-2.5">
