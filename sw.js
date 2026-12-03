@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v47-fix-feeding-modal-savings';
+const CACHE_NAME = 'budget-pwa-v48-fix-feeding-modal-mobile-scroll';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
