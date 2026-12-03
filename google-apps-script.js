@@ -518,7 +518,7 @@ function doPost(e) {
       const hFormula = loanSheet.getRange(targetRow, 8).getFormula();
       if (!hFormula) {
         loanSheet.getRange(targetRow, 8).setFormula(
-          `=IF(E${targetRow}="","", IF(B${targetRow}="تحويل للادخار", "تم التحويل", IF(I${targetRow}>E${targetRow}, "خطأ", IF(N(I${targetRow})=0, "معلق", IF(J${targetRow}<=0, "تم التسديد", "تسديد جزئي")))))`
+          `=IF(E${targetRow}="","", IF(B${targetRow}="تحويل للادخار", "تم التحويل", IF(I${targetRow}>E${targetRow}, "خطأ", IF(N(I${targetRow})=0, "معلق", IF(J${targetRow}<=0, "تم الإرجاع", "مسترجع جزئيا")))))`
         );
       }
       const jFormula = loanSheet.getRange(targetRow, 10).getFormula();
@@ -561,7 +561,7 @@ function doPost(e) {
           const hFormula = loanSheet.getRange(r, 8).getFormula();
           if (!hFormula) {
             loanSheet.getRange(r, 8).setFormula(
-              `=IF(E${r}="","", IF(B${r}="تحويل للادخار", "تم التحويل", IF(I${r}>E${r}, "خطأ", IF(N(I${r})=0, "معلق", IF(J${r}<=0, "تم التسديد", "تسديد جزئي")))))`
+              `=IF(E${r}="","", IF(B${r}="تحويل للادخار", "تم التحويل", IF(I${r}>E${r}, "خطأ", IF(N(I${r})=0, "معلق", IF(J${r}<=0, "تم الإرجاع", "مسترجع جزئيا")))))`
             );
           }
           const jFormula = loanSheet.getRange(r, 10).getFormula();

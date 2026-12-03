@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v51-add-favicon';
+const CACHE_NAME = 'budget-pwa-v52-unify-loan-status-labels';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

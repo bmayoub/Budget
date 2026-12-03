@@ -99,7 +99,7 @@ let state = {
   envelopeDesign: localStorage.getItem('family_budget_env_design') || 'cards', // 'cards' | 'circular' | 'grouped' | 'wallet' | 'table'
   feedingRefCategoryFilter: 'ALL', // 'ALL' | 'أساسيات' | 'كماليات' | 'إدخار'
   loanTypeFilter: 'ALL', // 'ALL' | 'سلفة مؤقتة' | 'تحويل للادخار'
-  loanStatusFilter: 'ALL', // 'ALL' | 'UNPAID' | 'معلق' | 'مسترجع جزئياً' | 'تم الإرجاع' | 'تم التحويل'
+  loanStatusFilter: 'ALL', // 'ALL' | 'UNPAID' | 'معلق' | 'مسترجع جزئيا' | 'تم الإرجاع' | 'تم التحويل'
   pieChartFilter: 'ALL', // 'ALL' | 'CAT_ESSENTIALS' | 'CAT_LUXURIES' | 'CAT_SAVINGS' | 'GRP_SPENDING' | 'GRP_SAVINGS'
   pieChartMetric: 'SPENT', // 'SPENT' | 'ALLOCATED' | 'NET_BALANCE'
   editingCycleRowIndex: null,
@@ -571,7 +571,7 @@ function getDemoWorkingSnapshot() {
     }
   ];
 
-  // 3. عمليات استلاف وتحويل واقعية بين الأظرفة (تم الإرجاع، مسترجع جزئياً، وتحويل للادخار)
+  // 3. عمليات استلاف وتحويل واقعية بين الأظرفة (تم الإرجاع، مسترجع جزئيا، وتحويل للادخار)
   base.loans = [
     {
       rowIndex: 2,
@@ -596,7 +596,7 @@ function getDemoWorkingSnapshot() {
       amount: 1500,
       reason: 'استكمال ثمن معطف شتوي',
       dueDate: '2026-12-10',
-      status: 'مسترجع جزئياً',
+      status: 'مسترجع جزئيا',
       repaidAmount: 500,
       remainingAmount: 1000,
       note: 'أرجع 500 دج ومتبقي 1000 دج'
@@ -639,7 +639,7 @@ function recalculateSheetFormulasLocally(data) {
       if (I > E) loan.status = 'خطأ';
       else if (I === 0) loan.status = 'معلق';
       else if (loan.remainingAmount <= 0) loan.status = 'تم الإرجاع';
-      else loan.status = 'مسترجع جزئياً';
+      else loan.status = 'مسترجع جزئيا';
     }
   });
 
@@ -836,7 +836,7 @@ function updateFloatingFilterBtnUI(filterVal, showToastNotification = false) {
 function cycleLoanTypeFilter() {
   const statusSelect = document.getElementById('filterLoanStatusSelect');
   const current = (statusSelect ? statusSelect.value : null) || state.loanStatusFilter || 'ALL';
-  const sequence = ['UNPAID', 'معلق', 'مسترجع جزئياً', 'تم الإرجاع', 'تم التحويل', 'ALL'];
+  const sequence = ['UNPAID', 'معلق', 'مسترجع جزئيا', 'تم الإرجاع', 'تم التحويل', 'ALL'];
   let currentIdx = sequence.indexOf(current);
   let nextIdx = currentIdx + 1;
   if (nextIdx >= sequence.length || nextIdx < 0) {
@@ -882,9 +882,9 @@ function updateFloatingLoanFilterBtnUI(filterVal, showToastNotification = false)
   if (!btn || !icon) return;
 
   const config = {
-    'UNPAID': { icon: 'fa-hourglass-half', bg: 'bg-amber-600', text: 'text-white', msg: '⏳ عرض: غير مسددة (معلق / جزئي)' },
+    'UNPAID': { icon: 'fa-hourglass-half', bg: 'bg-amber-600', text: 'text-white', msg: '⏳ عرض: غير مرجعة (معلق / مسترجع جزئيا)' },
     'معلق': { icon: 'fa-clock', bg: 'bg-rose-600', text: 'text-white', msg: '🔴 عرض: المعلق فقط' },
-    'مسترجع جزئياً': { icon: 'fa-circle-half-stroke', bg: 'bg-orange-500', text: 'text-white', msg: '🟠 عرض: المسترجع جزئياً فقط' },
+    'مسترجع جزئيا': { icon: 'fa-circle-half-stroke', bg: 'bg-orange-500', text: 'text-white', msg: '🟠 عرض: المسترجع جزئيا فقط' },
     'تم الإرجاع': { icon: 'fa-circle-check', bg: 'bg-emerald-600', text: 'text-white', msg: '✅ عرض: تم الإرجاع فقط' },
     'تم التحويل': { icon: 'fa-vault', bg: 'bg-purple-600', text: 'text-white', msg: '🏦 عرض: تم التحويل فقط' },
     'ALL': { icon: 'fa-filter', bg: 'bg-slate-800', text: 'text-amber-400', msg: '📊 عرض: كل الحالات' }
@@ -2040,10 +2040,10 @@ function renderExpensesList() {
                 <button
                   onclick="quickRepayLoan(${loan.rowIndex})"
                   class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 transition"
-                  title="تسديد السلفة"
+                  title="إرجاع السلفة"
                 >
                   <i class="fa-solid fa-check text-[10px]"></i>
-                  <span class="hidden sm:inline">تسديد</span>
+                  <span class="hidden sm:inline">إرجاع</span>
                 </button>
               ` : ''}
               <button
@@ -2547,7 +2547,7 @@ function renderLoansList() {
               onclick="quickRepayLoan(${loan.rowIndex})"
               class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs transition"
             >
-              <i class="fa-solid fa-check"></i> تسديد السلفة
+              <i class="fa-solid fa-check"></i> إرجاع السلفة
             </button>
           ` : ''}
           <button
@@ -2766,7 +2766,7 @@ async function quickRepayLoan(rowIndex) {
   loan.repaidAmount = repaidAmount;
   saveToLocal();
   renderAll();
-  showToast('تم تسجيل تسديد السلفة وتحديث الرصيد المتاح');
+  showToast('تم تسجيل إرجاع السلفة وتحديث الرصيد المتاح');
 
   if (state.scriptUrl) {
     await postToGoogleSheet({
