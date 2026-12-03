@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v49-account-income-modal';
+const CACHE_NAME = 'budget-pwa-v50-fix-window-exports';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
