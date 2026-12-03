@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v50-fix-window-exports';
+const CACHE_NAME = 'budget-pwa-v51-add-favicon';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
