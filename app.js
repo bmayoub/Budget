@@ -2789,6 +2789,174 @@ async function handleDeleteLoan(rowIndex) {
   }
 }
 
+// ==================== نافذة سجل وتسجيل المداخيل والإيداعات (إدارة الحسابات) ====================
+function openAccountInflowsListModal() {
+  renderAccountInflowsList();
+  const modal = document.getElementById('accountInflowsListModal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeAccountInflowsListModal() {
+  const modal = document.getElementById('accountInflowsListModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function renderAccountInflowsList() {
+  const container = document.getElementById('accountInflowsListContainer');
+  const countEl = document.getElementById('accountInflowsListCount');
+  if (!container) return;
+
+  const inflows = state.data && Array.isArray(state.data.accountInflows) ? [...state.data.accountInflows] : [];
+  if (countEl) countEl.textContent = `${inflows.length} عملية إيداع / دخل مسجلة`;
+
+  if (inflows.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-10 bg-slate-50 rounded-xl border border-slate-100 text-slate-400 space-y-2">
+        <i class="fa-solid fa-sack-dollar text-3xl text-slate-300"></i>
+        <p class="text-xs font-bold">لا توجد مداخيل أو إيداعات مسجلة بعد</p>
+        <p class="text-[11px]">اضغط على "تسجيل دخل / إيداع جديد" لتغذية أحد الحسابات الأربعة.</p>
+      </div>
+    `;
+    return;
+  }
+
+  inflows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  const fmt = (val, cur) => {
+    if (cur === '€') return `${Number(val || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    if (cur === '$') return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+    return `${Number(val || 0).toLocaleString('fr-FR')} دج`;
+  };
+
+  container.innerHTML = inflows.map(item => {
+    const acc = item.toAccount || 'حساب CCP';
+    const cur = item.currency || (acc.includes('أورو') ? '€' : acc.includes('USDT') ? '$' : 'دج');
+    const accBadge = acc === 'كاش'
+      ? 'bg-emerald-100 text-emerald-800'
+      : acc.includes('أورو')
+        ? 'bg-amber-100 text-amber-800'
+        : acc.includes('USDT')
+          ? 'bg-purple-100 text-purple-800'
+          : 'bg-blue-100 text-blue-800';
+
+    return `
+      <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80 hover:border-emerald-300 transition space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold shrink-0 ${accBadge}">${escapeHtml(acc)}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[10px] font-bold shrink-0">${escapeHtml(item.incomeType || 'دخل')}</span>
+          </div>
+          <span class="text-sm sm:text-base font-extrabold text-emerald-700 shrink-0" dir="ltr">+ ${fmt(item.amount, cur)}</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-800 truncate">${escapeHtml(item.statement || 'إيداع في الحساب')}</span>
+          <span class="text-slate-400 font-mono text-[11px] shrink-0" dir="ltr">${escapeHtml(item.date || '')}</span>
+        </div>
+
+        ${item.note ? `<div class="text-[11px] text-slate-500 pt-1 border-t border-slate-100">📝 ${escapeHtml(item.note)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function getAccountCurrencyByName(accName) {
+  const s = String(accName || '');
+  if (s.includes('USDT') || s.includes('$')) return '$';
+  if (s.includes('أورو') || s.includes('يورو') || s.includes('€')) return '€';
+  return 'دج';
+}
+
+function onAccountIncomeAccountChange() {
+  const acc = document.getElementById('incToAccount')?.value || 'حساب CCP';
+  const badge = document.getElementById('incCurrencyBadge');
+  if (badge) badge.textContent = getAccountCurrencyByName(acc);
+}
+
+function openAccountIncomeModal() {
+  const modal = document.getElementById('accountIncomeModal');
+  if (!modal) return;
+  const toAcc = document.getElementById('incToAccount');
+  const typeEl = document.getElementById('incType');
+  const amtEl = document.getElementById('incAmount');
+  const dateEl = document.getElementById('incDate');
+  const stmtEl = document.getElementById('incStatement');
+  const noteEl = document.getElementById('incNote');
+
+  if (toAcc) toAcc.value = 'حساب CCP';
+  if (typeEl) typeEl.value = 'راتب شهري';
+  if (amtEl) amtEl.value = '';
+  if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+  if (stmtEl) stmtEl.value = '';
+  if (noteEl) noteEl.value = '';
+  onAccountIncomeAccountChange();
+
+  modal.classList.remove('hidden');
+}
+
+function closeAccountIncomeModal() {
+  const modal = document.getElementById('accountIncomeModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function handleSaveAccountIncome(event) {
+  event.preventDefault();
+  const toAccount = document.getElementById('incToAccount').value;
+  const incomeType = document.getElementById('incType').value;
+  const amount = Number(document.getElementById('incAmount').value) || 0;
+  const date = document.getElementById('incDate').value || new Date().toISOString().split('T')[0];
+  const statement = document.getElementById('incStatement').value.trim();
+  const note = document.getElementById('incNote').value.trim();
+  const currency = getAccountCurrencyByName(toAccount);
+
+  if (amount <= 0) {
+    showToast('يرجى إدخال مبلغ صحيح أكبر من الصفر', true);
+    return;
+  }
+  if (!statement) {
+    showToast('يرجى إدخال البيان أو مصدر الدخل', true);
+    return;
+  }
+
+  const incomeObj = {
+    date,
+    statement,
+    incomeType,
+    toAccount,
+    amount,
+    currency,
+    note
+  };
+
+  if (!state.data.accountInflows) state.data.accountInflows = [];
+  state.data.accountInflows.unshift({
+    rowIndex: state.data.accountInflows.length + 10,
+    ...incomeObj
+  });
+
+  // تحديث فوري محلي لرصيد الحساب المستلم قبل اكتمال المزامنة
+  const accKey = toAccount === 'كاش' ? 'cash'
+    : toAccount.includes('أورو') ? 'euro'
+    : toAccount.includes('USDT') ? 'usdt'
+    : 'ccp';
+  if (state.data.accounts && state.data.accounts[accKey]) {
+    state.data.accounts[accKey].totalIn = (Number(state.data.accounts[accKey].totalIn) || 0) + amount;
+    state.data.accounts[accKey].balance = (Number(state.data.accounts[accKey].balance) || 0) + amount;
+  }
+
+  saveToLocal();
+  closeAccountIncomeModal();
+  renderAll();
+  showToast(`✅ تم تسجيل الدخل في ${toAccount} بنجاح`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'addAccountIncome',
+      income: incomeObj
+    });
+  }
+}
+
 // ==================== نافذة سجل وقائمة التحويلات المالية بين الحسابات ====================
 function openTransfersListModal() {
   renderTransfersList();
@@ -3954,6 +4122,12 @@ function openEnvelopeExpenses(envName, event) {
 // ربط الدوال العامة بالكائن window لضمان عمل كافة عناصر HTML
 window.openEnvelopeExpenses = openEnvelopeExpenses;
 window.toggleAccountsSection = toggleAccountsSection;
+window.openAccountInflowsListModal = openAccountInflowsListModal;
+window.closeAccountInflowsListModal = closeAccountInflowsListModal;
+window.openAccountIncomeModal = openAccountIncomeModal;
+window.closeAccountIncomeModal = closeAccountIncomeModal;
+window.onAccountIncomeAccountChange = onAccountIncomeAccountChange;
+window.handleSaveAccountIncome = handleSaveAccountIncome;
 window.openTransferModal = openTransferModal;
 window.closeTransferModal = closeTransferModal;
 window.openTransfersListModal = openTransfersListModal;
