@@ -3022,6 +3022,32 @@ function validateLoanModalLive() {
   return true;
 }
 
+function syncLoanModalFieldsByType(loanType, isUserSwitch = false) {
+  const isPermanent = loanType === 'تحويل للادخار';
+  const dueDateWrap = document.getElementById('loanDueDateWrap');
+  const repaidWrap = document.getElementById('loanRepaidAmountWrap');
+  const datesRow = document.getElementById('loanDatesRow');
+  const reasonRepaidRow = document.getElementById('loanReasonRepaidRow');
+  const dueDateInput = document.getElementById('loanDueDate');
+  const repaidInput = document.getElementById('loanRepaidAmount');
+  const reasonInput = document.getElementById('loanReason');
+
+  if (dueDateWrap) dueDateWrap.classList.toggle('hidden', isPermanent);
+  if (repaidWrap) repaidWrap.classList.toggle('hidden', isPermanent);
+  if (datesRow) datesRow.className = isPermanent ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+  if (reasonRepaidRow) reasonRepaidRow.className = isPermanent ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+
+  if (isPermanent) {
+    if (dueDateInput) dueDateInput.value = '';
+    if (repaidInput) repaidInput.value = 0;
+    if (reasonInput && (isUserSwitch || !reasonInput.value.trim())) {
+      reasonInput.value = 'باقي الشهر';
+    }
+  } else if (isUserSwitch && reasonInput && reasonInput.value.trim() === 'باقي الشهر') {
+    reasonInput.value = '';
+  }
+}
+
 function onLoanModalTypeChange() {
   const loanType = document.getElementById('loanType')?.value || 'سلفة مؤقتة';
   const rowIndexInput = document.getElementById('loanRowIndex')?.value || null;
@@ -3055,6 +3081,7 @@ function onLoanModalTypeChange() {
       }
     }
   }
+  syncLoanModalFieldsByType(loanType, true);
   validateLoanModalLive();
 }
 
@@ -3078,6 +3105,7 @@ function openLoanModal(rowIndex = null) {
     document.getElementById('loanReason').value = loan.reason || '';
     document.getElementById('loanRepaidAmount').value = loan.repaidAmount || 0;
     document.getElementById('loanNote').value = loan.note || '';
+    syncLoanModalFieldsByType(loanType, false);
   } else {
     populateEnvelopeSelects(null, null, 'سلفة مؤقتة');
     title.textContent = 'تسجيل سلفة أو تحويل بين الأظرفة';
@@ -3097,6 +3125,7 @@ function openLoanModal(rowIndex = null) {
     document.getElementById('loanReason').value = '';
     document.getElementById('loanRepaidAmount').value = 0;
     document.getElementById('loanNote').value = '';
+    syncLoanModalFieldsByType('سلفة مؤقتة', false);
   }
 
   validateLoanModalLive();

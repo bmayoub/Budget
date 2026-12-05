@@ -1051,26 +1051,26 @@
           <span id="loanBalanceMaxBadge" class="font-extrabold"></span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div id="loanDatesRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">تاريخ العملية *</label>
             <input type="date" id="loanDate" required
               class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
           </div>
-          <div>
+          <div id="loanDueDateWrap">
             <label class="block text-xs font-bold text-slate-600 mb-1">تاريخ الاستحقاق</label>
             <input type="date" id="loanDueDate"
               class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div id="loanReasonRepaidRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">السبب *</label>
             <input type="text" id="loanReason" required placeholder="مثال: وقود طارئ"
               class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
           </div>
-          <div>
+          <div id="loanRepaidAmountWrap">
             <label class="block text-xs font-bold text-slate-600 mb-1">المبلغ المرجع حتى الآن (دج)</label>
             <input type="number" step="1" id="loanRepaidAmount" value="0"
               class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-amber-500" />
@@ -1582,7 +1582,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=61"></script>
+  <script src="app.js?v=62"></script>
 </body>
 
 </html>
