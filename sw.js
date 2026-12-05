@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v54-hide-empty-envelopes-in-expense-modal';
+const CACHE_NAME = 'budget-pwa-v55-hide-empty-lender-envelopes';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
