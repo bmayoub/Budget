@@ -975,7 +975,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">نوع العملية *</label>
-            <select id="loanType" required onchange="validateLoanModalLive()"
+            <select id="loanType" required onchange="onLoanModalTypeChange()"
               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-amber-500">
               <option value="سلفة مؤقتة">🔄 سلفة مؤقتة (تُسترد لاحقاً)</option>
               <option value="تحويل للادخار">📥 تحويل للادخار (دائم)</option>
@@ -1542,7 +1542,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=56"></script>
+  <script src="app.js?v=57"></script>
 </body>
 
 </html>

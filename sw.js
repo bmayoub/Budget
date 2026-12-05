@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v56-default-last-month';
+const CACHE_NAME = 'budget-pwa-v57-loans-only-from-accumulation';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
