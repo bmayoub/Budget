@@ -833,23 +833,38 @@ function populateMonthSelector() {
   const monthOptionsMap = new Map();
   monthOptionsMap.set('ALL', '📊 كل الفترات (إجمالي التغذية والمصاريف)');
 
-  // إضافة أشهر المصاريف إن لم تكن في الدورات (مثل أكتوبر 2026)
-  state.data.expenses.forEach(e => {
+  // إضافة أي شهر موجود في المصاريف ولم يُسجل في دورات التغذية بعد (تلقائياً لجميع الأشهر)
+  const numToMonthName = {};
+  Object.entries(MONTH_NAME_TO_NUM).forEach(([mName, mNum]) => {
+    numToMonthName[mNum] = mName;
+  });
+
+  const allMonthsSet = new Map();
+  (state.data.expenses || []).forEach(e => {
     const ym = String(e.date || '').slice(0, 7);
-    if (ym === '2026-10') {
-      monthOptionsMap.set('2026-10', '📅 أكتوبر 2026');
+    if (/^\d{4}-\d{2}$/.test(ym)) {
+      const [y, m] = ym.split('-');
+      const mName = numToMonthName[m] || m;
+      if (!allMonthsSet.has(ym)) {
+        allMonthsSet.set(ym, `📅 ${mName} ${y}`);
+      }
     }
   });
 
-  state.data.feedingCycles.forEach(c => {
+  (state.data.feedingCycles || []).forEach(c => {
     const mNum = MONTH_NAME_TO_NUM[c.monthName] || '11';
     const ym = `${c.year}-${mNum}`;
     const isFed = (Number(c.receivedAmount) > 0 || Number(c.distributedTotal) > 0);
-    const prevLabel = monthOptionsMap.get(ym);
+    const prevLabel = allMonthsSet.get(ym);
     const label = `${isFed ? '🟢' : '⚪'} ${c.monthName} ${c.year}`;
-    if (!prevLabel || isFed) {
-      monthOptionsMap.set(ym, label);
+    if (!prevLabel || isFed || !prevLabel.startsWith('🟢')) {
+      allMonthsSet.set(ym, label);
     }
+  });
+
+  // فرز الأشهر تصاعدياً بحيث يكون آخر شهر في القائمة هو الأحدث زمنياً دائماً
+  Array.from(allMonthsSet.keys()).sort().forEach(ym => {
+    monthOptionsMap.set(ym, allMonthsSet.get(ym));
   });
 
   sel.innerHTML = Array.from(monthOptionsMap.entries())
@@ -1692,8 +1707,14 @@ function renderCharts() {
   const filterVal = state.envelopeGroupFilter || 'ALL';
   const filteredEnvs = filterVal === 'ALL'
     ? envStats
-    : ['أساسيات', 'كماليات', 'إدخار'].includes(filterVal)
-      ? envStats.filter(e => (e.majorCategory || MAJOR_CATEGORY_MAP[e.name]) === filterVal)
+    : ['أساسيات', 'كماليات', 'إدخار', 'استثمار وادخار', 'احتياطي وتدوير'].includes(filterVal)
+      ? envStats.filter(e => {
+          const cat = e.majorCategory || MAJOR_CATEGORY_MAP[e.name] || 'أساسيات';
+          if (filterVal === 'إدخار' || filterVal === 'استثمار وادخار') {
+            return cat === 'إدخار' || cat === 'استثمار وادخار';
+          }
+          return cat === filterVal;
+        })
       : envStats.filter(e => e.group === filterVal);
 
   // 1. مخطط الأعمدة: الميزانية المخصصة (الراتب + المردودية) مقابل مصاريف الشهر لكل ظرف
@@ -2063,7 +2084,8 @@ function renderExpensesList() {
       if (list.length > 0) {
         const totalAmount = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
         const cashAmount = list.filter(e => e.paymentMethod === 'كاش').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-        const baridiAmount = totalAmount - cashAmount;
+        const baridiAmount = list.filter(e => e.paymentMethod === 'بريدي موب').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const otherPayAmount = totalAmount - cashAmount - baridiAmount;
         const beneficiaryShareTotal = (benFilter !== 'ALL' && benFilter !== '__NONE__')
           ? Math.round(list.reduce((s, e) => {
               const bList = parseBeneficiaries(e.beneficiaries);
@@ -2100,7 +2122,7 @@ function renderExpensesList() {
                 <div class="text-[10px] text-slate-500 mt-0.5 truncate">
                   ${beneficiaryShareTotal !== null
                     ? `حصة ${escapeHtml(benFilter)}: <b class="text-teal-700">${formatDZD(beneficiaryShareTotal)}</b> | كاش: ${formatDZD(cashAmount)}`
-                    : `كاش: ${formatDZD(cashAmount)} | بريدي: ${formatDZD(baridiAmount)}`}
+                    : `كاش: ${formatDZD(cashAmount)} | بريدي: ${formatDZD(baridiAmount)}${otherPayAmount > 0 ? ` | أخرى: ${formatDZD(otherPayAmount)}` : ''}`}
                 </div>
               </div>
               <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
@@ -2299,10 +2321,24 @@ function renderExpensesList() {
     }
 
     const exp = item.data;
-    const isCash = exp.paymentMethod === 'كاش';
+    const pm = String(exp.paymentMethod || 'كاش');
+    const isCash = pm === 'كاش';
+    const isEuro = pm.includes('أورو') || pm.includes('يورو');
+    const isUsdt = pm.includes('USDT');
     const payBadge = isCash
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-      : 'bg-blue-50 text-blue-700 border-blue-200';
+      : isEuro
+        ? 'bg-amber-50 text-amber-700 border-amber-200'
+        : isUsdt
+          ? 'bg-purple-50 text-purple-700 border-purple-200'
+          : 'bg-blue-50 text-blue-700 border-blue-200';
+    const payLabel = isCash
+      ? '💵 كاش'
+      : isEuro
+        ? '💶 حساب أورو'
+        : isUsdt
+          ? '🌐 حساب USDT'
+          : '📱 بريدي موب';
     const expBens = parseBeneficiaries(exp.beneficiaries);
     const bensBadgesHtml = expBens.length
       ? expBens.map(b => `<span class="px-2 py-0.5 rounded-md border bg-teal-50 text-teal-700 border-teal-200 font-bold text-[11px]"><i class="fa-solid fa-user text-[9px] ml-1"></i>${escapeHtml(b)}</span>`).join('')
@@ -2318,7 +2354,7 @@ function renderExpensesList() {
             <div class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(exp.statement || exp.envelope)}</div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mt-1">
               <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold">${escapeHtml(exp.envelope)}</span>
-              <span class="px-2 py-0.5 rounded-md border font-semibold ${payBadge}">${isCash ? '💵 كاش' : '📱 بريدي موب'}</span>
+              <span class="px-2 py-0.5 rounded-md border font-semibold ${payBadge}">${payLabel}</span>
               ${bensBadgesHtml}
               <span dir="ltr" class="text-slate-400"><i class="fa-regular fa-calendar ml-1"></i>${escapeHtml(exp.date)}</span>
               ${exp.note ? `<span class="text-slate-400">• ${escapeHtml(exp.note)}</span>` : ''}
@@ -2564,10 +2600,21 @@ async function handleSaveExpense(event) {
 
 async function handleDeleteExpense(rowIndex) {
   if (!confirm('هل أنت متأكد من حذف هذا المصروف من سجل المصاريف اليومية؟')) return;
+  const targetExp = state.data.expenses.find(e => Number(e.rowIndex) === Number(rowIndex));
+  if (targetExp && state.data.accounts) {
+    const amt = Number(targetExp.amount) || 0;
+    const pm = String(targetExp.paymentMethod || 'كاش');
+    const key = pm === 'كاش' ? 'cash' : (pm.includes('أورو') ? 'euro' : (pm.includes('USDT') ? 'usdt' : 'ccp'));
+    if (state.data.accounts[key]) {
+      state.data.accounts[key].totalOut = Math.max(0, (Number(state.data.accounts[key].totalOut) || 0) - amt);
+      state.data.accounts[key].balance = (Number(state.data.accounts[key].balance) || 0) + amt;
+    }
+  }
   state.data.expenses = state.data.expenses.filter(e => Number(e.rowIndex) !== Number(rowIndex));
   saveToLocal();
+  populateMonthSelector();
   renderAll();
-  showToast('تم حذف المصروف');
+  showToast('تم حذف المصروف وتحديث الأرصدة');
 
   if (state.scriptUrl) {
     await postToGoogleSheet({ action: 'deleteExpense', rowIndex });
@@ -3080,7 +3127,29 @@ async function quickRepayLoan(rowIndex) {
   const input = prompt(`أدخل إجمالي المبلغ المرجع لهذه السلفة (المبلغ الأصلي: ${loan.amount} دج):`, loan.amount);
   if (input === null) return;
   const repaidAmount = Number(input);
-  if (isNaN(repaidAmount) || repaidAmount < 0) return;
+  if (isNaN(repaidAmount) || repaidAmount < 0) {
+    showToast('يرجى إدخال مبلغ صحيح أكبر أو يساوي الصفر', true);
+    return;
+  }
+  if (repaidAmount > (Number(loan.amount) || 0)) {
+    const errMsg = `❌ مرفوض: المبلغ المرجع (${formatDZD(repaidAmount)}) أكبر من المبلغ الأصلي للسلفة (${formatDZD(loan.amount)})!`;
+    showToast(errMsg, true);
+    alert(errMsg);
+    return;
+  }
+
+  // محاكاة العملية للتأكد من عدم تحول رصيد الظرف المستفيد (أو أي ظرف) إلى سالب عند إرجاع السلفة
+  const simData = JSON.parse(JSON.stringify(state.data));
+  const simLoan = simData.loans.find(l => Number(l.rowIndex) === Number(rowIndex));
+  if (simLoan) simLoan.repaidAmount = repaidAmount;
+  recalculateSheetFormulasLocally(simData);
+  const negEnv = simData.envelopes.find(e => Number(e.netBalance) < 0);
+  if (negEnv) {
+    const errMsg = `❌ عملية مرفوضة: إرجاع هذا المبلغ سيجعل رصيد ظرف "${negEnv.name}" سالباً (${formatDZD(negEnv.netBalance)}) لأن الرصيد المتوفر فيه غير كافٍ للإرجاع حالياً!`;
+    showToast(errMsg, true);
+    alert(errMsg);
+    return;
+  }
 
   loan.repaidAmount = repaidAmount;
   saveToLocal();
@@ -3098,6 +3167,19 @@ async function quickRepayLoan(rowIndex) {
 
 async function handleDeleteLoan(rowIndex) {
   if (!confirm('هل تريد مسح عملية الاستلاف هذه؟ (سيتم مسح خلايا الإدخال فقط مع الحفاظ على معادلات الصف في الشيت)')) return;
+
+  // محاكاة الحذف للتأكد من عدم تحول أي ظرف (مثل الظرف المستفيد بعد الصرف منه) إلى رصيد سالب
+  const simData = JSON.parse(JSON.stringify(state.data));
+  simData.loans = simData.loans.filter(l => Number(l.rowIndex) !== Number(rowIndex));
+  recalculateSheetFormulasLocally(simData);
+  const negEnv = simData.envelopes.find(e => Number(e.netBalance) < 0);
+  if (negEnv) {
+    const errMsg = `❌ عملية مرفوضة: مسح هذه العملية سيجعل رصيد ظرف "${negEnv.name}" سالباً (${formatDZD(negEnv.netBalance)}) بسبب وجود مصاريف مسحوبة من رصيدها!`;
+    showToast(errMsg, true);
+    alert(errMsg);
+    return;
+  }
+
   state.data.loans = state.data.loans.filter(l => Number(l.rowIndex) !== Number(rowIndex));
   saveToLocal();
   renderAll();
@@ -3417,6 +3499,8 @@ async function handleSaveTransfer(event) {
     return 'دج';
   };
 
+  const netAfterFee = Math.max(0, (amount - fee) * rate);
+
   const transfer = {
     date,
     fromAccount: fromAcc,
@@ -3426,7 +3510,7 @@ async function handleSaveTransfer(event) {
     amount,
     fee,
     exchangeRate: rate,
-    netReceived: amount * rate,
+    netReceived: netAfterFee,
     note
   };
 
@@ -3436,7 +3520,7 @@ async function handleSaveTransfer(event) {
     ...transfer
   });
 
-  // تحديث فوري محلي لأرصدة الحسابات
+  // تحديث فوري محلي لأرصدة الحسابات (مطابق لمعادلة الشيت: الصافي المستلم = (المبلغ - الرسوم) × سعر الصرف)
   if (state.data.accounts) {
     const accKey = (name) => {
       if (name.includes('CCP') || name.includes('بريدي')) return 'ccp';
@@ -3448,11 +3532,11 @@ async function handleSaveTransfer(event) {
     const fKey = accKey(fromAcc);
     const tKey = accKey(toAcc);
     if (fKey && state.data.accounts[fKey]) {
-      state.data.accounts[fKey].totalOut = (Number(state.data.accounts[fKey].totalOut) || 0) + amount + fee;
-      state.data.accounts[fKey].balance = (Number(state.data.accounts[fKey].balance) || 0) - (amount + fee);
+      state.data.accounts[fKey].totalOut = (Number(state.data.accounts[fKey].totalOut) || 0) + amount;
+      state.data.accounts[fKey].balance = (Number(state.data.accounts[fKey].balance) || 0) - amount;
     }
     if (tKey && state.data.accounts[tKey]) {
-      const net = amount * rate;
+      const net = netAfterFee;
       state.data.accounts[tKey].totalIn = (Number(state.data.accounts[tKey].totalIn) || 0) + net;
       state.data.accounts[tKey].balance = (Number(state.data.accounts[tKey].balance) || 0) + net;
     }

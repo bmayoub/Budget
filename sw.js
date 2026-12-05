@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v57-loans-only-from-accumulation';
+const CACHE_NAME = 'budget-pwa-v58-logic-audit-fixes';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
