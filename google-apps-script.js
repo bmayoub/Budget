@@ -16,8 +16,38 @@ const SHEET_NAMES = {
   LOANS: 'استلاف الأظرفة',
   FEEDING: 'تغذية الأظرفة',
   ACCOUNTS: 'إدارة الحسابات',
-  TRANSFERS: 'التحويلات المالية'
+  TRANSFERS: 'التحويلات المالية',
+  BENEFICIARIES: 'المستفيدين'
 };
+
+// البحث المرن عن ورقة المستفيدين
+function getBeneficiariesSheet(ss) {
+  return ss.getSheetByName(SHEET_NAMES.BENEFICIARIES)
+    || ss.getSheetByName('المستفيدون')
+    || ss.getSheets().find(s => String(s.getName() || '').includes('مستفيد'))
+    || null;
+}
+
+// اكتشاف عمود "المستفيد" في شيت المصاريف اليومية (أو استخدام العمود G افتراضياً)
+function getExpenseBeneficiaryColIndex(expSheet) {
+  if (!expSheet) return 7;
+  const lastCol = Math.max(7, expSheet.getLastColumn());
+  const headers = expSheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  for (let c = 0; c < headers.length; c++) {
+    const h = String(headers[c] || '').trim();
+    if (h.includes('مستفيد') || h.toLowerCase().includes('beneficiar')) {
+      return c + 1; // 1-based column index
+    }
+  }
+  return 7; // العمود G افتراضياً
+}
+
+function normalizeBeneficiariesText(val) {
+  if (Array.isArray(val)) {
+    return val.map(v => String(v || '').trim()).filter(Boolean).join('، ');
+  }
+  return String(val || '').trim();
+}
 
 // تحويل أي قيمة رقمية أو نص يحتوي على "دج" أو "€" أو "$" وفواصل إلى رقم صافي
 function parseNum(val) {
@@ -108,9 +138,9 @@ function readAllBudgetData() {
 
       const rawCat = String(row[1] || '').trim(); // العمود B
       const cleanCategory = rawCat.includes('استثمار') ? 'استثمار وادخار'
-                          : rawCat.includes('احتياطي') ? 'احتياطي وتدوير'
-                          : rawCat.includes('كماليات') ? 'كماليات'
-                          : 'أساسيات';
+        : rawCat.includes('احتياطي') ? 'احتياطي وتدوير'
+          : rawCat.includes('كماليات') ? 'كماليات'
+            : 'أساسيات';
       const envType = String(row[3] || '').trim();  // العمود D (صرف دوري / إدخار وتراكم)
       const accType = String(row[4] || '').trim();  // العمود E (كاش / حساب جاري / إلخ)
       const salRef = parseNum(row[5]);              // العمود F
@@ -323,12 +353,18 @@ function readAllBudgetData() {
   const expenses = [];
   if (expSheet) {
     const expVals = expSheet.getDataRange().getValues();
+    const benColIdx = getExpenseBeneficiaryColIndex(expSheet) - 1; // 0-based
     for (let i = 1; i < expVals.length; i++) {
       const row = expVals[i];
       const d = formatDateVal(row[0], tz);
       const env = String(row[1] || '').trim();
       const amount = parseNum(row[3]);
       if (!d && !env && !amount) continue;
+
+      const rawBen = (benColIdx >= 0 && benColIdx < row.length) ? String(row[benColIdx] || '').trim() : '';
+      const benList = rawBen
+        ? rawBen.split(/[،,+/]+/).map(s => s.trim()).filter(Boolean)
+        : [];
 
       expenses.push({
         rowIndex: i + 1,
@@ -337,8 +373,49 @@ function readAllBudgetData() {
         statement: String(row[2] || '').trim(),
         amount: amount,
         paymentMethod: String(row[4] || 'كاش').trim(),
-        note: String(row[5] || '').trim()
+        note: String(row[5] || '').trim(),
+        beneficiaries: benList
       });
+    }
+  }
+
+  // 5ب. قراءة صفحة "المستفيدين"
+  const beneficiaries = [];
+  const benSheet = getBeneficiariesSheet(ss);
+  if (benSheet) {
+    const benVals = benSheet.getDataRange().getValues();
+    if (benVals.length > 0) {
+      // تحديد عمود الاسم تلقائياً من صف العناوين
+      let nameCol = 0;
+      const headerRow = benVals[0] || [];
+      let foundHeader = false;
+      for (let c = 0; c < headerRow.length; c++) {
+        const h = String(headerRow[c] || '').trim();
+        if (h.includes('اسم') || h.includes('المستفيد') || h.includes('مستفيد') || h.toLowerCase().includes('name')) {
+          nameCol = c;
+          foundHeader = true;
+          break;
+        }
+      }
+      // إذا كان العمود الأول أرقاماً تسلسلية (مثل # أو م أو 1, 2, 3) ننتقل للعمود الثاني
+      if (!foundHeader && headerRow.length >= 2) {
+        const h0 = String(headerRow[0] || '').trim();
+        const r1c0 = benVals.length > 1 ? String(benVals[1][0] || '').trim() : '';
+        if (h0 === '#' || h0 === 'م' || h0.includes('رقم') || (/^\d+$/.test(r1c0) && String(benVals[1][1] || '').trim())) {
+          nameCol = 1;
+        }
+      }
+      const startRow = foundHeader || (benVals.length > 1 && (String(headerRow[nameCol] || '').includes('المستفيد') || String(headerRow[nameCol] || '').includes('الاسم') || String(headerRow[nameCol] || '').includes('اسم'))) ? 1 : 0;
+      const seen = {};
+      for (let r = startRow; r < benVals.length; r++) {
+        const val = String((benVals[r] && benVals[r][nameCol]) || '').trim();
+        if (!val || /^\d+$/.test(val)) continue;
+        if (val === 'المجموع' || val === 'الإجمالي' || val === 'المجموع الإجمالي') continue;
+        if (!seen[val]) {
+          seen[val] = true;
+          beneficiaries.push(val);
+        }
+      }
     }
   }
 
@@ -381,7 +458,8 @@ function readAllBudgetData() {
     loans,
     accounts,
     accountInflows,
-    transfers
+    transfers,
+    beneficiaries
   };
 }
 
@@ -444,6 +522,15 @@ function doPost(e) {
         item.paymentMethod || 'كاش',
         item.note || ''
       ]]);
+
+      const benCol = getExpenseBeneficiaryColIndex(expSheet);
+      const benText = normalizeBeneficiariesText(item.beneficiaries);
+      if (benCol > 6) {
+        if (!expSheet.getRange(1, benCol).getValue()) {
+          expSheet.getRange(1, benCol).setValue('المستفيد');
+        }
+        expSheet.getRange(targetRow, benCol).setValue(benText);
+      }
     }
 
     else if (action === 'editExpense' || action === 'updateExpense') {
@@ -459,6 +546,15 @@ function doPost(e) {
           item.paymentMethod || 'كاش',
           item.note || ''
         ]]);
+
+        const benCol = getExpenseBeneficiaryColIndex(expSheet);
+        const benText = normalizeBeneficiariesText(item.beneficiaries);
+        if (benCol > 6) {
+          if (!expSheet.getRange(1, benCol).getValue()) {
+            expSheet.getRange(1, benCol).setValue('المستفيد');
+          }
+          expSheet.getRange(rowIndex, benCol).setValue(benText);
+        }
       }
     }
 
@@ -466,7 +562,8 @@ function doPost(e) {
       const expSheet = ss.getSheetByName(SHEET_NAMES.EXPENSES);
       const rowIndex = Number(payload.rowIndex);
       if (rowIndex >= 2) {
-        expSheet.getRange(rowIndex, 1, 1, 6).clearContent();
+        const benCol = getExpenseBeneficiaryColIndex(expSheet);
+        expSheet.getRange(rowIndex, 1, 1, Math.max(6, benCol)).clearContent();
       }
     }
 

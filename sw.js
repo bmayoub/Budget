@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v52-unify-loan-status-labels';
+const CACHE_NAME = 'budget-pwa-v53-beneficiaries-feature';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

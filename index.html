@@ -398,6 +398,26 @@
         </div>
       </div>
 
+      <!-- الرسم 5: توزيع المصاريف حسب المستفيد -->
+      <div id="beneficiaryStatsSection"
+        class="bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200/70 min-w-0 w-full overflow-hidden space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2">
+              <i class="fa-solid fa-users text-teal-600 shrink-0"></i>
+              <span>توزيع المصاريف حسب المستفيد</span>
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">يُقسَّم مبلغ المصروف المشترك بالتساوي على المستفيدين المختارين</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
+          <div class="h-56 sm:h-60 relative w-full overflow-hidden flex items-center justify-center">
+            <canvas id="beneficiaryPieChart"></canvas>
+          </div>
+          <div id="beneficiarySummaryList" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+
       <!-- بطاقات حالة الأظرفة الـ 23 مقسمة حسب التصنيفات الكبيرة (أساسيات / كماليات / إدخار) -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
@@ -434,6 +454,12 @@
           <select id="filterEnvelopeSelect" onchange="renderExpensesList()"
             class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
             <option value="ALL">كل الأظرفة</option>
+          </select>
+
+          <!-- فلتر المستفيد -->
+          <select id="filterBeneficiarySelect" onchange="renderExpensesList()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-teal-500">
+            <option value="ALL">كل المستفيدين</option>
           </select>
 
           <!-- فلتر طريقة الدفع -->
@@ -844,8 +870,8 @@
 
   <!-- ==================== 1. نافذة إضافة / تعديل مصروف يومي ==================== -->
   <div id="expenseModal"
-    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-4 max-h-[92vh] max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="expenseModalTitle" class="font-bold text-lg text-slate-800">تسجيل مصروف يومي</h3>
         <button onclick="closeExpenseModal()" class="text-slate-400 hover:text-slate-600 text-lg">
@@ -900,6 +926,16 @@
           <label class="block text-xs font-bold text-slate-600 mb-1">البيان (وصف العملية) *</label>
           <input type="text" id="expStatement" required placeholder="مثال: شراء خضار وفواكه أسبوعية"
             class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">
+            <i class="fa-solid fa-users text-teal-600 ml-1"></i>المستفيد (يمكن اختيار أكثر من مستفيد)
+          </label>
+          <div id="expBeneficiariesContainer"
+            class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-wrap gap-2 max-h-36 overflow-y-auto">
+            <!-- يتم تعبئتها ديناميكياً من صفحة المستفيدين -->
+          </div>
         </div>
 
         <div>
@@ -1506,7 +1542,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=53"></script>
 </body>
 
 </html>

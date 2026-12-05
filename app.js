@@ -113,8 +113,79 @@ let charts = {
   budgetVsActual: null,
   categoryPie: null,
   timeline: null,
-  paymentMethod: null
+  paymentMethod: null,
+  beneficiaryPie: null
 };
+
+function parseBeneficiaries(val) {
+  if (Array.isArray(val)) {
+    return val.map(v => String(v || '').trim()).filter(Boolean);
+  }
+  const s = String(val || '').trim();
+  if (!s) return [];
+  return s.split(/[،,+/]+/).map(x => x.trim()).filter(Boolean);
+}
+
+function getAllBeneficiariesList() {
+  const fromSheet = (state.data && Array.isArray(state.data.beneficiaries)) ? state.data.beneficiaries : [];
+  const seen = new Set();
+  const res = [];
+  const add = (name) => {
+    const clean = String(name || '').trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      res.push(clean);
+    }
+  };
+  fromSheet.forEach(add);
+  // دمج أي مستفيدين مسجلين في المصاريف السابقة حتى لا يضيع أي اسم في الفلتر أو التعديل
+  if (state.data && Array.isArray(state.data.expenses)) {
+    state.data.expenses.forEach(e => {
+      parseBeneficiaries(e.beneficiaries).forEach(add);
+    });
+  }
+  return res;
+}
+
+function renderExpenseBeneficiaryCheckboxes(selectedList = []) {
+  const container = document.getElementById('expBeneficiariesContainer');
+  if (!container) return;
+  const selectedSet = new Set(parseBeneficiaries(selectedList));
+  const allBens = getAllBeneficiariesList();
+  selectedSet.forEach(b => {
+    if (!allBens.includes(b)) allBens.push(b);
+  });
+
+  if (allBens.length === 0) {
+    container.innerHTML = `<span class="text-xs text-slate-400">لا يوجد مستفيدون محمّلون بعد — اضغط "مزامنة" لقراءة صفحة المستفيدين من الشيت</span>`;
+    return;
+  }
+
+  container.innerHTML = allBens.map(name => {
+    const checked = selectedSet.has(name) ? 'checked' : '';
+    return `
+      <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-teal-400 cursor-pointer transition text-xs font-bold text-slate-700 select-none has-[:checked]:bg-teal-50 has-[:checked]:border-teal-500 has-[:checked]:text-teal-800">
+        <input type="checkbox" class="exp-beneficiary-checkbox accent-teal-600 w-3.5 h-3.5 rounded" value="${escapeHtml(name)}" ${checked} />
+        <span>${escapeHtml(name)}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function openBeneficiaryExpenses(benName) {
+  const filterEnv = document.getElementById('filterEnvelopeSelect');
+  if (filterEnv) filterEnv.value = 'ALL';
+  const filterBen = document.getElementById('filterBeneficiarySelect');
+  if (filterBen) filterBen.value = benName;
+  const searchInput = document.getElementById('searchExpenseInput');
+  if (searchInput) searchInput.value = '';
+  const paySelect = document.getElementById('filterPaymentSelect');
+  if (paySelect) paySelect.value = 'ALL';
+  switchTab('expenses');
+  renderExpensesList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`👤 عرض مصاريف المستفيد: ${benName === '__NONE__' ? 'بدون مستفيد محدد' : benName}`);
+}
 
 // نسخة مطابقة تماماً لجدول "الأظرفة الموحدة" الرسمي في ملف Google Sheet
 function getInitialSheetSnapshot() {
@@ -1193,6 +1264,20 @@ function populateEnvelopeSelects() {
       state.data.envelopes.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join('');
     filterLoanEnv.value = prevLoanEnv;
   }
+
+  const filterBen = document.getElementById('filterBeneficiarySelect');
+  if (filterBen) {
+    const prevBen = filterBen.value || 'ALL';
+    const allBens = getAllBeneficiariesList();
+    filterBen.innerHTML = `<option value="ALL">كل المستفيدين${allBens.length ? ` (${allBens.length})` : ''}</option>` +
+      allBens.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('') +
+      `<option value="__NONE__">بدون مستفيد محدد</option>`;
+    if ([...filterBen.options].some(o => o.value === prevBen)) {
+      filterBen.value = prevBen;
+    } else {
+      filterBen.value = 'ALL';
+    }
+  }
 }
 
 function renderSummaryCards() {
@@ -1770,6 +1855,112 @@ function renderCharts() {
       }
     }
   });
+
+  // 5. مخطط وملخص توزيع المصاريف حسب المستفيد (مع تقسيم المصاريف المشتركة بالتساوي)
+  const benCanvas = document.getElementById('beneficiaryPieChart');
+  const benSummaryEl = document.getElementById('beneficiarySummaryList');
+  if (benCanvas && benSummaryEl) {
+    const benTotals = {};
+    const benCounts = {};
+    let unassignedTotal = 0;
+    let unassignedCount = 0;
+
+    matchingExpenses.forEach(exp => {
+      const amt = Number(exp.amount) || 0;
+      if (amt <= 0) return;
+      const bens = parseBeneficiaries(exp.beneficiaries);
+      if (bens.length === 0) {
+        unassignedTotal += amt;
+        unassignedCount += 1;
+      } else {
+        const share = amt / bens.length;
+        bens.forEach(b => {
+          benTotals[b] = (benTotals[b] || 0) + share;
+          benCounts[b] = (benCounts[b] || 0) + 1;
+        });
+      }
+    });
+
+    const benEntries = Object.keys(benTotals)
+      .map(name => ({ name, total: Math.round(benTotals[name]), count: benCounts[name] || 0 }))
+      .sort((a, b) => b.total - a.total);
+
+    if (unassignedTotal > 0) {
+      benEntries.push({ name: 'غير محدد', total: Math.round(unassignedTotal), count: unassignedCount, isUnassigned: true });
+    }
+
+    const benGrandTotal = benEntries.reduce((s, x) => s + x.total, 0);
+    const benPalette = ['#0d9488', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#10b981', '#ef4444', '#6366f1', '#14b8a6', '#f97316'];
+
+    const ctxBen = benCanvas.getContext('2d');
+    if (charts.beneficiaryPie) charts.beneficiaryPie.destroy();
+    charts.beneficiaryPie = new Chart(ctxBen, {
+      type: 'doughnut',
+      data: {
+        labels: benEntries.length ? benEntries.map(x => x.name) : ['لا توجد مصاريف مسجلة'],
+        datasets: [{
+          data: benEntries.length ? benEntries.map(x => x.total) : [1],
+          backgroundColor: benEntries.length
+            ? benEntries.map((x, i) => x.isUnassigned ? '#cbd5e1' : benPalette[i % benPalette.length])
+            : ['#e2e8f0'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '58%',
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                if (!benEntries.length) return ' لا توجد بيانات';
+                const val = ctx.raw || 0;
+                const pct = benGrandTotal > 0 ? Math.round((val / benGrandTotal) * 100) : 0;
+                return ` ${ctx.label}: ${formatDZD(val)} (${pct}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (benEntries.length === 0) {
+      benSummaryEl.innerHTML = `
+        <div class="col-span-full text-center py-6 bg-slate-50 rounded-xl border border-slate-100 text-slate-400 text-xs font-bold">
+          لا توجد مصاريف مسجلة في هذه الفترة لعرض توزيع المستفيدين
+        </div>
+      `;
+    } else {
+      benSummaryEl.innerHTML = benEntries.map((item, idx) => {
+        const pct = benGrandTotal > 0 ? Math.round((item.total / benGrandTotal) * 100) : 0;
+        const color = item.isUnassigned ? '#94a3b8' : benPalette[idx % benPalette.length];
+        const targetFilterVal = item.isUnassigned ? '__NONE__' : item.name;
+        const opWord = item.count === 1 ? 'عملية' : item.count === 2 ? 'عمليتين' : `${item.count} عمليات`;
+        return `
+          <div onclick="openBeneficiaryExpenses('${escapeHtml(targetFilterVal)}')"
+            class="bg-slate-50/80 hover:bg-teal-50/50 border border-slate-200/80 hover:border-teal-300 rounded-xl p-3 cursor-pointer transition space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
+                <span class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(item.name)}</span>
+              </div>
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900 shrink-0">${formatDZD(item.total)}</span>
+            </div>
+            <div class="w-full bg-slate-200/70 h-2 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${color}"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-500">
+              <span>${opWord}</span>
+              <span class="font-bold text-slate-700">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
 }
 
 function onPieChartFilterChange(val) {
@@ -1787,6 +1978,7 @@ function renderExpensesList() {
   const container = document.getElementById('expensesListContainer');
   const query = (document.getElementById('searchExpenseInput')?.value || '').trim().toLowerCase();
   const envFilter = document.getElementById('filterEnvelopeSelect')?.value || 'ALL';
+  const benFilter = document.getElementById('filterBeneficiarySelect')?.value || 'ALL';
   const payFilter = document.getElementById('filterPaymentSelect')?.value || 'ALL';
 
   let list = state.selectedPeriod === 'ALL'
@@ -1796,6 +1988,11 @@ function renderExpensesList() {
   if (envFilter !== 'ALL') {
     list = list.filter(e => e.envelope === envFilter);
   }
+  if (benFilter === '__NONE__') {
+    list = list.filter(e => parseBeneficiaries(e.beneficiaries).length === 0);
+  } else if (benFilter !== 'ALL') {
+    list = list.filter(e => parseBeneficiaries(e.beneficiaries).includes(benFilter));
+  }
   if (payFilter !== 'ALL') {
     list = list.filter(e => e.paymentMethod === payFilter);
   }
@@ -1803,7 +2000,8 @@ function renderExpensesList() {
     list = list.filter(e =>
       String(e.statement || '').toLowerCase().includes(query) ||
       String(e.note || '').toLowerCase().includes(query) ||
-      String(e.envelope || '').toLowerCase().includes(query)
+      String(e.envelope || '').toLowerCase().includes(query) ||
+      parseBeneficiaries(e.beneficiaries).join(' ').toLowerCase().includes(query)
     );
   }
 
@@ -1842,6 +2040,12 @@ function renderExpensesList() {
         const totalAmount = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
         const cashAmount = list.filter(e => e.paymentMethod === 'كاش').reduce((s, e) => s + (Number(e.amount) || 0), 0);
         const baridiAmount = totalAmount - cashAmount;
+        const beneficiaryShareTotal = (benFilter !== 'ALL' && benFilter !== '__NONE__')
+          ? Math.round(list.reduce((s, e) => {
+              const bList = parseBeneficiaries(e.beneficiaries);
+              return s + ((Number(e.amount) || 0) / Math.max(1, bList.length));
+            }, 0))
+          : null;
 
         // حساب تكرار البنود (البيان) وإجمالي كل بند
         const itemMap = {};
@@ -1869,7 +2073,11 @@ function renderExpensesList() {
               <div class="min-w-0">
                 <div class="text-[11px] font-bold text-slate-400">إجمالي المصاريف (${opWord(list.length)})</div>
                 <div class="text-base sm:text-lg font-extrabold text-rose-600 mt-0.5 truncate">${formatDZD(totalAmount)}</div>
-                <div class="text-[10px] text-slate-500 mt-0.5 truncate">كاش: ${formatDZD(cashAmount)} | بريدي: ${formatDZD(baridiAmount)}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5 truncate">
+                  ${beneficiaryShareTotal !== null
+                    ? `حصة ${escapeHtml(benFilter)}: <b class="text-teal-700">${formatDZD(beneficiaryShareTotal)}</b> | كاش: ${formatDZD(cashAmount)}`
+                    : `كاش: ${formatDZD(cashAmount)} | بريدي: ${formatDZD(baridiAmount)}`}
+                </div>
               </div>
               <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <i class="fa-solid fa-calculator text-sm"></i>
@@ -2071,6 +2279,10 @@ function renderExpensesList() {
     const payBadge = isCash
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
       : 'bg-blue-50 text-blue-700 border-blue-200';
+    const expBens = parseBeneficiaries(exp.beneficiaries);
+    const bensBadgesHtml = expBens.length
+      ? expBens.map(b => `<span class="px-2 py-0.5 rounded-md border bg-teal-50 text-teal-700 border-teal-200 font-bold text-[11px]"><i class="fa-solid fa-user text-[9px] ml-1"></i>${escapeHtml(b)}</span>`).join('')
+      : '';
 
     return `
       <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/70 flex items-center justify-between gap-3">
@@ -2083,6 +2295,7 @@ function renderExpensesList() {
             <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mt-1">
               <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold">${escapeHtml(exp.envelope)}</span>
               <span class="px-2 py-0.5 rounded-md border font-semibold ${payBadge}">${isCash ? '💵 كاش' : '📱 بريدي موب'}</span>
+              ${bensBadgesHtml}
               <span dir="ltr" class="text-slate-400"><i class="fa-regular fa-calendar ml-1"></i>${escapeHtml(exp.date)}</span>
               ${exp.note ? `<span class="text-slate-400">• ${escapeHtml(exp.note)}</span>` : ''}
             </div>
@@ -2175,6 +2388,7 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
     document.getElementById('expDate').value = exp.date;
     document.getElementById('expStatement').value = exp.statement || '';
     document.getElementById('expNote').value = exp.note || '';
+    renderExpenseBeneficiaryCheckboxes(exp.beneficiaries || []);
   } else {
     title.textContent = 'تسجيل مصروف يومي جديد';
     document.getElementById('expRowIndex').value = '';
@@ -2182,6 +2396,7 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
     document.getElementById('expStatement').value = '';
     document.getElementById('expNote').value = '';
     document.getElementById('expDate').value = new Date().toISOString().split('T')[0];
+    renderExpenseBeneficiaryCheckboxes([]);
 
     const targetEnv = preselectedEnvelope || (state.data.envelopes && state.data.envelopes[0] ? state.data.envelopes[0].name : '');
     if (targetEnv) {
@@ -2238,6 +2453,10 @@ async function handleSaveExpense(event) {
     return;
   }
 
+  const selectedBeneficiaries = Array.from(document.querySelectorAll('.exp-beneficiary-checkbox:checked'))
+    .map(cb => String(cb.value || '').trim())
+    .filter(Boolean);
+
   const maxRow = state.data.expenses.reduce((m, e) => Math.max(m, Number(e.rowIndex) || 1), 1);
   const expenseObj = {
     rowIndex: isUpdate ? Number(rowIndexInput) : maxRow + 1,
@@ -2246,7 +2465,8 @@ async function handleSaveExpense(event) {
     statement: document.getElementById('expStatement').value.trim(),
     amount,
     paymentMethod: document.getElementById('expPaymentMethod').value,
-    note: document.getElementById('expNote').value.trim()
+    note: document.getElementById('expNote').value.trim(),
+    beneficiaries: selectedBeneficiaries
   };
 
   // محاكاة العملية أولاً للتأكد بنسبة 100% من عدم تحول الظرف المستهدف إلى قيمة سالبة
@@ -2937,8 +3157,8 @@ async function handleSaveAccountIncome(event) {
   // تحديث فوري محلي لرصيد الحساب المستلم قبل اكتمال المزامنة
   const accKey = toAccount === 'كاش' ? 'cash'
     : toAccount.includes('أورو') ? 'euro'
-    : toAccount.includes('USDT') ? 'usdt'
-    : 'ccp';
+      : toAccount.includes('USDT') ? 'usdt'
+        : 'ccp';
   if (state.data.accounts && state.data.accounts[accKey]) {
     state.data.accounts[accKey].totalIn = (Number(state.data.accounts[accKey].totalIn) || 0) + amount;
     state.data.accounts[accKey].balance = (Number(state.data.accounts[accKey].balance) || 0) + amount;
@@ -3993,7 +4213,8 @@ async function syncWithGoogleSheets(silent = false) {
         loans: resData.loans || state.data.loans,
         accounts: resData.accounts || (state.data && state.data.accounts),
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
-        transfers: resData.transfers || (state.data && state.data.transfers)
+        transfers: resData.transfers || (state.data && state.data.transfers),
+        beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -4032,7 +4253,8 @@ async function postToGoogleSheet(payload) {
         loans: resData.loans || state.data.loans,
         accounts: resData.accounts || (state.data && state.data.accounts),
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
-        transfers: resData.transfers || (state.data && state.data.transfers)
+        transfers: resData.transfers || (state.data && state.data.transfers),
+        beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -4105,6 +4327,10 @@ function openEnvelopeExpenses(envName, event) {
   if (filterEnv) {
     filterEnv.value = envName;
   }
+  const filterBen = document.getElementById('filterBeneficiarySelect');
+  if (filterBen) {
+    filterBen.value = 'ALL';
+  }
   const searchInput = document.getElementById('searchExpenseInput');
   if (searchInput) {
     searchInput.value = '';
@@ -4121,6 +4347,7 @@ function openEnvelopeExpenses(envName, event) {
 
 // ربط الدوال العامة بالكائن window لضمان عمل كافة عناصر HTML
 window.openEnvelopeExpenses = openEnvelopeExpenses;
+window.openBeneficiaryExpenses = openBeneficiaryExpenses;
 window.toggleAccountsSection = toggleAccountsSection;
 window.openAccountInflowsListModal = openAccountInflowsListModal;
 window.closeAccountInflowsListModal = closeAccountInflowsListModal;
