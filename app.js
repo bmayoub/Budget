@@ -93,7 +93,8 @@ const ENVELOPE_ACCOUNT_MAP = {
 // الحالة العامة للتطبيق
 let state = {
   scriptUrl: localStorage.getItem(STORAGE_KEYS.SCRIPT_URL) || '',
-  selectedPeriod: '2026-11', // 'YYYY-MM' أو 'ALL'
+  selectedPeriod: null, // 'YYYY-MM' أو 'ALL' (يُضبط افتراضياً على آخر شهر في القائمة)
+  userSelectedPeriod: false,
   currentTab: 'dashboard', // 'dashboard' | 'expenses' | 'loans' | 'feeding'
   envelopeGroupFilter: 'ALL', // 'ALL' | 'الصرف الدوري' | 'الإدخار والتراكم'
   envelopeDesign: localStorage.getItem('family_budget_env_design') || 'cards', // 'cards' | 'circular' | 'grouped' | 'wallet' | 'table'
@@ -855,16 +856,20 @@ function populateMonthSelector() {
     .map(([val, label]) => `<option value="${val}">${label}</option>`)
     .join('');
 
-  if (monthOptionsMap.has(state.selectedPeriod)) {
+  const monthKeys = Array.from(monthOptionsMap.keys()).filter(k => k !== 'ALL');
+  const lastMonthKey = monthKeys.length > 0 ? monthKeys[monthKeys.length - 1] : 'ALL';
+
+  if (state.userSelectedPeriod && state.selectedPeriod && monthOptionsMap.has(state.selectedPeriod)) {
     sel.value = state.selectedPeriod;
   } else {
-    state.selectedPeriod = 'ALL';
-    sel.value = 'ALL';
+    state.selectedPeriod = lastMonthKey;
+    sel.value = lastMonthKey;
   }
 }
 
 function onMonthChange(val) {
   state.selectedPeriod = val;
+  state.userSelectedPeriod = true;
   renderAll();
 }
 
