@@ -2960,6 +2960,54 @@ function getAvailableBalanceForLoan(fromEnvName, editingRowIndex = null) {
   return available;
 }
 
+function isSavingsHubEnvelope(name) {
+  const n = String(name || '').trim();
+  return n === 'إدخار' || n === 'ادخار';
+}
+
+function syncLoanToEnvelopeOptions(preferredTo = null) {
+  const toSelect = document.getElementById('loanToEnvelope');
+  const fromSelect = document.getElementById('loanFromEnvelope');
+  const loanType = document.getElementById('loanType')?.value || 'سلفة مؤقتة';
+  if (!toSelect || !state.data || !Array.isArray(state.data.envelopes)) return;
+
+  const fromEnv = fromSelect ? fromSelect.value : '';
+  const prevTo = preferredTo !== null ? preferredTo : toSelect.value;
+
+  // في التحويل الدائم، أو في السلفة المؤقتة عندما يكون المقرض ليس ظرف الإدخار -> المستلم هو ظرف الإدخار فقط
+  const mustBeSavingsOnly = (loanType === 'تحويل للادخار') || !isSavingsHubEnvelope(fromEnv);
+
+  const groupsHtml = ['الصرف الدوري', 'الإدخار والتراكم', 'احتياطي وتدوير'].map(groupName => {
+    const items = state.data.envelopes.filter(e => {
+      if (e.group !== groupName) return false;
+      if (mustBeSavingsOnly) {
+        return isSavingsHubEnvelope(e.name);
+      }
+      // عندما يكون ظرف الإدخار هو المقرض -> تظهر جميع الأظرفة ما عدا الإدخار نفسه
+      return !isSavingsHubEnvelope(e.name);
+    });
+    if (items.length === 0) return '';
+    const options = items.map(e => {
+      const bal = Number(e.netBalance) || 0;
+      return `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)} (المتاح: ${formatDZD(bal)})</option>`;
+    }).join('');
+    return `<optgroup label="${groupName}">${options}</optgroup>`;
+  }).filter(Boolean).join('');
+
+  toSelect.innerHTML = groupsHtml;
+
+  if (prevTo && Array.from(toSelect.options).some(o => o.value === prevTo)) {
+    toSelect.value = prevTo;
+  } else if (toSelect.options.length > 0) {
+    toSelect.selectedIndex = 0;
+  }
+}
+
+function onLoanFromEnvelopeChange() {
+  syncLoanToEnvelopeOptions();
+  validateLoanModalLive();
+}
+
 function validateLoanModalLive() {
   const rowIndexInput = document.getElementById('loanRowIndex')?.value || null;
   const loanType = document.getElementById('loanType')?.value || 'سلفة مؤقتة';
@@ -2985,6 +3033,13 @@ function validateLoanModalLive() {
   if (loanType === 'سلفة مؤقتة' && fromEnvObj && fromEnvObj.group !== 'الإدخار والتراكم') {
     hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
     hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> <b>مرفوض:</b> أظرفة الصرف الدوري لا يمكنها إقراض سلفة مؤقتة، فقط أظرفة التراكم يمكنها الإقراض!`;
+    maxBadge.textContent = '';
+    return false;
+  }
+
+  if (loanType === 'سلفة مؤقتة' && fromEnv && toEnv && !isSavingsHubEnvelope(fromEnv) && !isSavingsHubEnvelope(toEnv)) {
+    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
+    hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> <b>مرفوض:</b> السلف المؤقتة تكون دائماً بين أي ظرف وظرف الإدخار فقط (وليس بين ظرفين مباشرة)!`;
     maxBadge.textContent = '';
     return false;
   }
@@ -3076,20 +3131,7 @@ function onLoanModalTypeChange() {
   if (fromSelect && prevFrom && Array.from(fromSelect.options).some(o => o.value === prevFrom)) {
     fromSelect.value = prevFrom;
   }
-  if (toSelect) {
-    if (loanType === 'تحويل للادخار') {
-      if (toSelect.options.length > 0) toSelect.selectedIndex = 0;
-    } else {
-      if (prevTo && Array.from(toSelect.options).some(o => o.value === prevTo)) {
-        toSelect.value = prevTo;
-      }
-      const curFrom = fromSelect ? fromSelect.value : '';
-      if (curFrom && toSelect.value === curFrom) {
-        const diffOpt = Array.from(toSelect.options).find(o => o.value && o.value !== curFrom);
-        if (diffOpt) toSelect.value = diffOpt.value;
-      }
-    }
-  }
+  syncLoanToEnvelopeOptions(prevTo);
   syncLoanModalFieldsByType(loanType, true);
   validateLoanModalLive();
 }
@@ -3108,7 +3150,7 @@ function openLoanModal(rowIndex = null) {
     document.getElementById('loanType').value = loanType;
     document.getElementById('loanAmount').value = loan.amount;
     document.getElementById('loanFromEnvelope').value = loan.fromEnvelope;
-    document.getElementById('loanToEnvelope').value = loan.toEnvelope;
+    syncLoanToEnvelopeOptions(loan.toEnvelope);
     document.getElementById('loanDate').value = loan.date;
     document.getElementById('loanDueDate').value = loan.dueDate || '';
     document.getElementById('loanReason').value = loan.reason || '';
@@ -3121,14 +3163,7 @@ function openLoanModal(rowIndex = null) {
     document.getElementById('loanRowIndex').value = '';
     document.getElementById('loanType').value = 'سلفة مؤقتة';
     document.getElementById('loanAmount').value = '';
-    // اختيار أول ظرف تراكم مقرض متاح، ثم ظرف مستفيد مختلف عنه تلقائياً
-    const fromSelect = document.getElementById('loanFromEnvelope');
-    const toSelect = document.getElementById('loanToEnvelope');
-    if (fromSelect && toSelect) {
-      const fromVal = fromSelect.value;
-      const diffOpt = Array.from(toSelect.options).find(o => o.value && o.value !== fromVal);
-      if (diffOpt) toSelect.value = diffOpt.value;
-    }
+    syncLoanToEnvelopeOptions();
     document.getElementById('loanDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('loanDueDate').value = '';
     document.getElementById('loanReason').value = '';
@@ -3160,6 +3195,14 @@ async function handleSaveLoan(event) {
   if (loanType === 'سلفة مؤقتة' && fromEnvObj && fromEnvObj.group !== 'الإدخار والتراكم') {
     validateLoanModalLive();
     const errMsg = `❌ عملية مرفوضة: ظرف "${fromEnvelope}" من أظرفة الصرف الدوري ولا يمكنه تقديم سلفة مؤقتة، فقط أظرفة التراكم يمكنها الإقراض!`;
+    showToast(errMsg, true);
+    alert(errMsg);
+    return;
+  }
+
+  if (loanType === 'سلفة مؤقتة' && !isSavingsHubEnvelope(fromEnvelope) && !isSavingsHubEnvelope(toEnvelope)) {
+    validateLoanModalLive();
+    const errMsg = `❌ عملية مرفوضة: السلف المؤقتة تكون دائماً بين أي ظرف وظرف الإدخار فقط (أقرض ظرف الإدخار أولاً ثم أقرض من ظرف الإدخار للظرف الآخر)!`;
     showToast(errMsg, true);
     alert(errMsg);
     return;
@@ -4685,6 +4728,7 @@ window.closeExpenseModal = closeExpenseModal;
 window.handleSaveExpense = handleSaveExpense;
 window.openLoanModal = openLoanModal;
 window.onLoanModalTypeChange = onLoanModalTypeChange;
+window.onLoanFromEnvelopeChange = onLoanFromEnvelopeChange;
 window.closeLoanModal = closeLoanModal;
 window.handleSaveLoan = handleSaveLoan;
 window.handleDeleteLoan = handleDeleteLoan;

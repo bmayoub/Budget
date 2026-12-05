@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v63-loan-cards-cleaner-amount';
+const CACHE_NAME = 'budget-pwa-v64-savings-hub-loans';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
