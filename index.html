@@ -462,6 +462,44 @@
             <option value="ALL">كل المستفيدين</option>
           </select>
 
+          <!-- فلتر اليوم -->
+          <select id="filterDaySelect" onchange="renderExpensesList()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"
+            title="فلترة حسب يوم محدد من الشهر">
+            <option value="ALL">كل الأيام</option>
+            <option value="01">يوم 01</option>
+            <option value="02">يوم 02</option>
+            <option value="03">يوم 03</option>
+            <option value="04">يوم 04</option>
+            <option value="05">يوم 05</option>
+            <option value="06">يوم 06</option>
+            <option value="07">يوم 07</option>
+            <option value="08">يوم 08</option>
+            <option value="09">يوم 09</option>
+            <option value="10">يوم 10</option>
+            <option value="11">يوم 11</option>
+            <option value="12">يوم 12</option>
+            <option value="13">يوم 13</option>
+            <option value="14">يوم 14</option>
+            <option value="15">يوم 15</option>
+            <option value="16">يوم 16</option>
+            <option value="17">يوم 17</option>
+            <option value="18">يوم 18</option>
+            <option value="19">يوم 19</option>
+            <option value="20">يوم 20</option>
+            <option value="21">يوم 21</option>
+            <option value="22">يوم 22</option>
+            <option value="23">يوم 23</option>
+            <option value="24">يوم 24</option>
+            <option value="25">يوم 25</option>
+            <option value="26">يوم 26</option>
+            <option value="27">يوم 27</option>
+            <option value="28">يوم 28</option>
+            <option value="29">يوم 29</option>
+            <option value="30">يوم 30</option>
+            <option value="31">يوم 31</option>
+          </select>
+
           <!-- فلتر طريقة الدفع -->
           <select id="filterPaymentSelect" onchange="renderExpensesList()"
             class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
@@ -1544,7 +1582,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=59"></script>
+  <script src="app.js?v=60"></script>
 </body>
 
 </html>

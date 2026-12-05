@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v59-fix-all-periods-charts';
+const CACHE_NAME = 'budget-pwa-v60-expenses-day-filter';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

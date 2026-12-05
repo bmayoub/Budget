@@ -178,6 +178,8 @@ function openBeneficiaryExpenses(benName) {
   if (filterEnv) filterEnv.value = 'ALL';
   const filterBen = document.getElementById('filterBeneficiarySelect');
   if (filterBen) filterBen.value = benName;
+  const filterDay = document.getElementById('filterDaySelect');
+  if (filterDay) filterDay.value = 'ALL';
   const searchInput = document.getElementById('searchExpenseInput');
   if (searchInput) searchInput.value = '';
   const paySelect = document.getElementById('filterPaymentSelect');
@@ -2042,6 +2044,7 @@ function renderExpensesList() {
   const query = (document.getElementById('searchExpenseInput')?.value || '').trim().toLowerCase();
   const envFilter = document.getElementById('filterEnvelopeSelect')?.value || 'ALL';
   const benFilter = document.getElementById('filterBeneficiarySelect')?.value || 'ALL';
+  const dayFilter = document.getElementById('filterDaySelect')?.value || 'ALL';
   const payFilter = document.getElementById('filterPaymentSelect')?.value || 'ALL';
 
   let list = state.selectedPeriod === 'ALL'
@@ -2055,6 +2058,9 @@ function renderExpensesList() {
     list = list.filter(e => parseBeneficiaries(e.beneficiaries).length === 0);
   } else if (benFilter !== 'ALL') {
     list = list.filter(e => parseBeneficiaries(e.beneficiaries).includes(benFilter));
+  }
+  if (dayFilter !== 'ALL') {
+    list = list.filter(e => String(e.date || '').slice(8, 10) === dayFilter);
   }
   if (payFilter !== 'ALL') {
     list = list.filter(e => e.paymentMethod === payFilter);
@@ -2077,6 +2083,7 @@ function renderExpensesList() {
     envLoans = allLoans.filter(l => {
       const isRelated = (l.fromEnvelope === envFilter || l.toEnvelope === envFilter);
       if (!isRelated) return false;
+      if (dayFilter !== 'ALL' && String(l.date || '').slice(8, 10) !== dayFilter) return false;
       if (query) {
         return (
           String(l.reason || '').toLowerCase().includes(query) ||
@@ -4531,6 +4538,10 @@ function openEnvelopeExpenses(envName, event) {
   const filterBen = document.getElementById('filterBeneficiarySelect');
   if (filterBen) {
     filterBen.value = 'ALL';
+  }
+  const filterDay = document.getElementById('filterDaySelect');
+  if (filterDay) {
+    filterDay.value = 'ALL';
   }
   const searchInput = document.getElementById('searchExpenseInput');
   if (searchInput) {
