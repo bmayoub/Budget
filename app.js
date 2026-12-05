@@ -1251,15 +1251,16 @@ function renderAccountCards() {
   if (elOutUsdt) elOutUsdt.textContent = fmt(usdt.totalOut, '$');
 }
 
-function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName = null, loanFromAccumulationOnly = false) {
-  const buildOptionsHtml = (markEmpty = false, hideEmpty = false, keepEnvName = null, onlyAccumulation = false) => {
-    const allowedGroups = onlyAccumulation
-      ? ['الإدخار والتراكم']
+function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName = null, loanTypeMode = 'سلفة مؤقتة') {
+  const buildOptionsHtml = (markEmpty = false, hideEmpty = false, keepEnvName = null, groupFilter = null, nameFilter = null, emptyMsg = 'لا توجد أظرفة بها رصيد متاح حالياً') => {
+    const allowedGroups = groupFilter
+      ? [groupFilter]
       : ['الصرف الدوري', 'الإدخار والتراكم', 'احتياطي وتدوير'];
 
     const groupsHtml = allowedGroups.map(groupName => {
       const items = state.data.envelopes.filter(e => {
         if (e.group !== groupName) return false;
+        if (nameFilter && !nameFilter(e)) return false;
         if (hideEmpty) {
           const bal = Number(e.netBalance) || 0;
           return bal > 0 || (keepEnvName && e.name === keepEnvName);
@@ -1277,7 +1278,7 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
     }).filter(Boolean).join('');
 
     if (!groupsHtml && hideEmpty) {
-      return `<option value="" disabled selected>${onlyAccumulation ? 'لا توجد أظرفة تراكم بها رصيد متاح للإقراض' : 'لا توجد أظرفة بها رصيد متاح حالياً'}</option>`;
+      return `<option value="" disabled selected>${emptyMsg}</option>`;
     }
     return groupsHtml;
   };
@@ -1287,9 +1288,41 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
   const loanTo = document.getElementById('loanToEnvelope');
   const filterEnv = document.getElementById('filterEnvelopeSelect');
 
-  if (expEnv) expEnv.innerHTML = buildOptionsHtml(false, true, expenseKeepEnvName, false);
-  if (loanFrom) loanFrom.innerHTML = buildOptionsHtml(false, true, loanFromKeepEnvName, loanFromAccumulationOnly);
-  if (loanTo) loanTo.innerHTML = buildOptionsHtml(false, false, null, false);
+  if (expEnv) expEnv.innerHTML = buildOptionsHtml(false, true, expenseKeepEnvName, null, null, 'لا توجد أظرفة بها رصيد متاح حالياً');
+
+  const isPermanentTransfer = loanTypeMode === 'تحويل للادخار';
+  if (loanFrom) {
+    if (isPermanentTransfer) {
+      loanFrom.innerHTML = buildOptionsHtml(
+        false,
+        true,
+        loanFromKeepEnvName,
+        'الصرف الدوري',
+        null,
+        'لا توجد أظرفة صرف دوري بها رصيد متاح للتحويل للادخار'
+      );
+    } else {
+      loanFrom.innerHTML = buildOptionsHtml(
+        false,
+        true,
+        loanFromKeepEnvName,
+        'الإدخار والتراكم',
+        null,
+        'لا توجد أظرفة تراكم بها رصيد متاح للإقراض'
+      );
+    }
+  }
+  if (loanTo) {
+    if (isPermanentTransfer) {
+      const savingsFilter = (e) => {
+        const n = String(e.name || '').trim();
+        return n === 'إدخار' || n === 'ادخار';
+      };
+      loanTo.innerHTML = buildOptionsHtml(false, false, null, null, savingsFilter);
+    } else {
+      loanTo.innerHTML = buildOptionsHtml(false, false, null, null, null);
+    }
+  }
 
   if (filterEnv) {
     const prev = filterEnv.value || 'ALL';
@@ -2934,7 +2967,7 @@ function validateLoanModalLive() {
 
   if (!fromEnv) {
     hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
-    hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> ${loanType === 'سلفة مؤقتة' ? 'لا توجد أظرفة تراكم بها رصيد متاح لتقديم سلفة مؤقتة حالياً!' : 'لا توجد أظرفة بها رصيد متاح للتحويل منها حالياً!'}`;
+    hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> ${loanType === 'سلفة مؤقتة' ? 'لا توجد أظرفة تراكم بها رصيد متاح لتقديم سلفة مؤقتة حالياً!' : 'لا توجد أظرفة صرف دوري بها رصيد متاح للتحويل للادخار حالياً!'}`;
     maxBadge.textContent = `المتاح: 0 دج`;
     return false;
   }
@@ -2945,6 +2978,21 @@ function validateLoanModalLive() {
     hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> <b>مرفوض:</b> أظرفة الصرف الدوري لا يمكنها إقراض سلفة مؤقتة، فقط أظرفة التراكم يمكنها الإقراض!`;
     maxBadge.textContent = '';
     return false;
+  }
+
+  if (loanType === 'تحويل للادخار') {
+    if (fromEnvObj && fromEnvObj.group !== 'الصرف الدوري') {
+      hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
+      hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> <b>مرفوض:</b> التحويل الدائم للادخار مسموح فقط من أظرفة الصرف الدوري!`;
+      maxBadge.textContent = '';
+      return false;
+    }
+    if (toEnv && toEnv !== 'إدخار' && toEnv !== 'ادخار') {
+      hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
+      hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> <b>مرفوض:</b> التحويل الدائم يكون دائماً إلى ظرف الإدخار فقط!`;
+      maxBadge.textContent = '';
+      return false;
+    }
   }
 
   if (fromEnv && toEnv && fromEnv === toEnv) {
@@ -2988,19 +3036,23 @@ function onLoanModalTypeChange() {
     if (oldLoan) keepFrom = oldLoan.fromEnvelope;
   }
 
-  populateEnvelopeSelects(null, keepFrom, loanType === 'سلفة مؤقتة');
+  populateEnvelopeSelects(null, keepFrom, loanType);
 
   if (fromSelect && prevFrom && Array.from(fromSelect.options).some(o => o.value === prevFrom)) {
     fromSelect.value = prevFrom;
   }
   if (toSelect) {
-    if (prevTo && Array.from(toSelect.options).some(o => o.value === prevTo)) {
-      toSelect.value = prevTo;
-    }
-    const curFrom = fromSelect ? fromSelect.value : '';
-    if (curFrom && toSelect.value === curFrom) {
-      const diffOpt = Array.from(toSelect.options).find(o => o.value && o.value !== curFrom);
-      if (diffOpt) toSelect.value = diffOpt.value;
+    if (loanType === 'تحويل للادخار') {
+      if (toSelect.options.length > 0) toSelect.selectedIndex = 0;
+    } else {
+      if (prevTo && Array.from(toSelect.options).some(o => o.value === prevTo)) {
+        toSelect.value = prevTo;
+      }
+      const curFrom = fromSelect ? fromSelect.value : '';
+      if (curFrom && toSelect.value === curFrom) {
+        const diffOpt = Array.from(toSelect.options).find(o => o.value && o.value !== curFrom);
+        if (diffOpt) toSelect.value = diffOpt.value;
+      }
     }
   }
   validateLoanModalLive();
@@ -3013,11 +3065,11 @@ function openLoanModal(rowIndex = null) {
   if (rowIndex) {
     const loan = state.data.loans.find(l => Number(l.rowIndex) === Number(rowIndex));
     if (!loan) return;
-    const isTempLoan = (loan.type || 'سلفة مؤقتة') === 'سلفة مؤقتة';
-    populateEnvelopeSelects(null, loan.fromEnvelope, isTempLoan);
+    const loanType = loan.type || 'سلفة مؤقتة';
+    populateEnvelopeSelects(null, loan.fromEnvelope, loanType);
     title.textContent = `تعديل عملية الاستلاف (صف #${loan.rowIndex})`;
     document.getElementById('loanRowIndex').value = loan.rowIndex;
-    document.getElementById('loanType').value = loan.type || 'سلفة مؤقتة';
+    document.getElementById('loanType').value = loanType;
     document.getElementById('loanAmount').value = loan.amount;
     document.getElementById('loanFromEnvelope').value = loan.fromEnvelope;
     document.getElementById('loanToEnvelope').value = loan.toEnvelope;
@@ -3027,7 +3079,7 @@ function openLoanModal(rowIndex = null) {
     document.getElementById('loanRepaidAmount').value = loan.repaidAmount || 0;
     document.getElementById('loanNote').value = loan.note || '';
   } else {
-    populateEnvelopeSelects(null, null, true);
+    populateEnvelopeSelects(null, null, 'سلفة مؤقتة');
     title.textContent = 'تسجيل سلفة أو تحويل بين الأظرفة';
     document.getElementById('loanRowIndex').value = '';
     document.getElementById('loanType').value = 'سلفة مؤقتة';
@@ -3073,6 +3125,23 @@ async function handleSaveLoan(event) {
     showToast(errMsg, true);
     alert(errMsg);
     return;
+  }
+
+  if (loanType === 'تحويل للادخار') {
+    if (fromEnvObj && fromEnvObj.group !== 'الصرف الدوري') {
+      validateLoanModalLive();
+      const errMsg = `❌ عملية مرفوضة: التحويل الدائم للادخار مسموح فقط من أظرفة الصرف الدوري!`;
+      showToast(errMsg, true);
+      alert(errMsg);
+      return;
+    }
+    if (toEnvelope !== 'إدخار' && toEnvelope !== 'ادخار') {
+      validateLoanModalLive();
+      const errMsg = `❌ عملية مرفوضة: التحويل الدائم يجب أن يكون إلى ظرف الإدخار فقط!`;
+      showToast(errMsg, true);
+      alert(errMsg);
+      return;
+    }
   }
 
   if (fromEnvelope === toEnvelope) {

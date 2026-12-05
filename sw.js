@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v60-expenses-day-filter';
+const CACHE_NAME = 'budget-pwa-v61-savings-transfer-rules';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
