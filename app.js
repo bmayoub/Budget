@@ -1229,26 +1229,41 @@ function renderAccountCards() {
   if (elOutUsdt) elOutUsdt.textContent = fmt(usdt.totalOut, '$');
 }
 
-function populateEnvelopeSelects() {
-  const buildOptionsHtml = (markEmpty = false) => ['الصرف الدوري', 'الإدخار والتراكم', 'احتياطي وتدوير'].map(groupName => {
-    const items = state.data.envelopes.filter(e => e.group === groupName);
-    const options = items.map(e => {
-      const bal = Number(e.netBalance) || 0;
-      const prefix = (markEmpty && bal <= 0) ? '🚫 ' : '';
-      const suffix = (markEmpty && bal <= 0) ? ' - رصيد غير كافٍ' : '';
-      return `<option value="${escapeHtml(e.name)}">${prefix}${escapeHtml(e.name)} (المتاح: ${formatDZD(bal)}${suffix})</option>`;
-    }).join('');
-    return `<optgroup label="${groupName}">${options}</optgroup>`;
-  }).join('');
+function populateEnvelopeSelects(expenseKeepEnvName = null) {
+  const buildOptionsHtml = (markEmpty = false, hideEmpty = false, keepEnvName = null) => {
+    const groupsHtml = ['الصرف الدوري', 'الإدخار والتراكم', 'احتياطي وتدوير'].map(groupName => {
+      const items = state.data.envelopes.filter(e => {
+        if (e.group !== groupName) return false;
+        if (hideEmpty) {
+          const bal = Number(e.netBalance) || 0;
+          return bal > 0 || (keepEnvName && e.name === keepEnvName);
+        }
+        return true;
+      });
+      if (items.length === 0) return '';
+      const options = items.map(e => {
+        const bal = Number(e.netBalance) || 0;
+        const prefix = (markEmpty && bal <= 0) ? '🚫 ' : '';
+        const suffix = (markEmpty && bal <= 0) ? ' - رصيد غير كافٍ' : '';
+        return `<option value="${escapeHtml(e.name)}">${prefix}${escapeHtml(e.name)} (المتاح: ${formatDZD(bal)}${suffix})</option>`;
+      }).join('');
+      return `<optgroup label="${groupName}">${options}</optgroup>`;
+    }).filter(Boolean).join('');
+
+    if (!groupsHtml && hideEmpty) {
+      return `<option value="" disabled selected>لا توجد أظرفة بها رصيد متاح حالياً</option>`;
+    }
+    return groupsHtml;
+  };
 
   const expEnv = document.getElementById('expEnvelope');
   const loanFrom = document.getElementById('loanFromEnvelope');
   const loanTo = document.getElementById('loanToEnvelope');
   const filterEnv = document.getElementById('filterEnvelopeSelect');
 
-  if (expEnv) expEnv.innerHTML = buildOptionsHtml(true);
-  if (loanFrom) loanFrom.innerHTML = buildOptionsHtml(true);
-  if (loanTo) loanTo.innerHTML = buildOptionsHtml(false);
+  if (expEnv) expEnv.innerHTML = buildOptionsHtml(false, true, expenseKeepEnvName);
+  if (loanFrom) loanFrom.innerHTML = buildOptionsHtml(true, false, null);
+  if (loanTo) loanTo.innerHTML = buildOptionsHtml(false, false, null);
 
   if (filterEnv) {
     const prev = filterEnv.value || 'ALL';
@@ -2352,6 +2367,13 @@ function validateExpenseModalLive() {
 
   const available = getAvailableBalanceForExpense(envName, rowIndexInput);
 
+  if (!envName) {
+    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
+    hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> لا توجد أظرفة بها رصيد متاح حالياً (يجب تغذية الأظرفة أولاً)`;
+    maxBadge.textContent = `المتاح: 0 دج`;
+    return false;
+  }
+
   if (available <= 0) {
     hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
     hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> ظرف <b>"${escapeHtml(envName)}"</b> رصيده الفعلي 0 دج (يجب تغذيته أو الاستلاف له أولاً)`;
@@ -2373,13 +2395,13 @@ function validateExpenseModalLive() {
 }
 
 function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
-  populateEnvelopeSelects();
   const modal = document.getElementById('expenseModal');
   const title = document.getElementById('expenseModalTitle');
 
   if (rowIndex) {
     const exp = state.data.expenses.find(e => Number(e.rowIndex) === Number(rowIndex));
     if (!exp) return;
+    populateEnvelopeSelects(exp.envelope);
     title.textContent = `تعديل المصروف (صف #${exp.rowIndex})`;
     document.getElementById('expRowIndex').value = exp.rowIndex;
     document.getElementById('expAmount').value = exp.amount;
@@ -2390,6 +2412,7 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
     document.getElementById('expNote').value = exp.note || '';
     renderExpenseBeneficiaryCheckboxes(exp.beneficiaries || []);
   } else {
+    populateEnvelopeSelects(null);
     title.textContent = 'تسجيل مصروف يومي جديد';
     document.getElementById('expRowIndex').value = '';
     document.getElementById('expAmount').value = '';
@@ -2398,11 +2421,17 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
     document.getElementById('expDate').value = new Date().toISOString().split('T')[0];
     renderExpenseBeneficiaryCheckboxes([]);
 
-    const targetEnv = preselectedEnvelope || (state.data.envelopes && state.data.envelopes[0] ? state.data.envelopes[0].name : '');
+    const nonEmptyEnvs = (state.data.envelopes || []).filter(e => (Number(e.netBalance) || 0) > 0);
+    const hasPreselected = preselectedEnvelope && nonEmptyEnvs.some(e => e.name === preselectedEnvelope);
+    const targetEnv = hasPreselected
+      ? preselectedEnvelope
+      : (nonEmptyEnvs[0] ? nonEmptyEnvs[0].name : '');
+
     if (targetEnv) {
       document.getElementById('expEnvelope').value = targetEnv;
       onExpenseEnvelopeChange(targetEnv);
     } else {
+      document.getElementById('expEnvelope').value = '';
       document.getElementById('expPaymentMethod').value = 'كاش';
     }
   }
