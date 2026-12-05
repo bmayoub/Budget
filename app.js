@@ -1321,12 +1321,15 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
 
 function renderSummaryCards() {
   const { matchingCycles, matchingExpenses, envStats } = getPeriodEnvelopeStats();
+  const isAllPeriods = state.selectedPeriod === 'ALL';
 
   const totalMonthlyAllocatedSum = envStats.reduce((s, e) => s + (Number(e.totalMonthlyAllocated) || 0), 0);
   const totalPeriodFed = envStats.reduce((s, e) => s + e.periodFed, 0);
   const totalPeriodSpent = matchingExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const periodRem = totalMonthlyAllocatedSum - totalPeriodSpent;
-  const pct = totalMonthlyAllocatedSum > 0 ? Math.round((totalPeriodSpent / totalMonthlyAllocatedSum) * 100) : 0;
+
+  // في وضع "كل الفترات" نقارن بإجمالي التغذية الفعلية لجميع الفترات بدلاً من مخصص شهر واحد
+  const baselineBudget = isAllPeriods ? totalPeriodFed : totalMonthlyAllocatedSum;
+  const periodRem = baselineBudget - totalPeriodSpent;
 
   const cashSpent = matchingExpenses
     .filter(e => e.paymentMethod === 'كاش')
@@ -1340,8 +1343,15 @@ function renderSummaryCards() {
     .filter(l => l.type === 'سلفة مؤقتة')
     .reduce((s, l) => s + (Number(l.remainingAmount) || 0), 0);
 
-  document.getElementById('statMonthFed').textContent = formatDZD(totalMonthlyAllocatedSum);
-  document.getElementById('statMonthFedSub').textContent = `تغذية الشهر المسجلة: ${formatDZD(totalPeriodFed)}`;
+  const lblFed = document.getElementById('labelMonthFed');
+  const lblSpent = document.getElementById('labelMonthSpent');
+  if (lblFed) lblFed.textContent = isAllPeriods ? 'إجمالي التغذية (كل الفترات)' : 'الميزانية الشهرية';
+  if (lblSpent) lblSpent.textContent = isAllPeriods ? 'إجمالي المصاريف (كل الفترات)' : 'مصاريف الشهر';
+
+  document.getElementById('statMonthFed').textContent = formatDZD(baselineBudget);
+  document.getElementById('statMonthFedSub').textContent = isAllPeriods
+    ? `المعدل الشهري المرجعي: ${formatDZD(totalMonthlyAllocatedSum)}`
+    : `تغذية الشهر المسجلة: ${formatDZD(totalPeriodFed)}`;
 
   document.getElementById('statMonthSpent').textContent = formatDZD(totalPeriodSpent);
   document.getElementById('statMonthPaymentSplit').textContent = `كاش: ${formatDZD(cashSpent)} | بريدي: ${formatDZD(baridiSpent)}`;
@@ -1350,7 +1360,7 @@ function renderSummaryCards() {
   remEl.textContent = formatDZD(periodRem);
   remEl.className = `text-lg sm:text-2xl font-extrabold ${periodRem < 0 ? 'text-red-600' : 'text-emerald-600'}`;
 
-  const remPct = totalMonthlyAllocatedSum > 0 ? Math.max(0, Math.min(100, Math.round((periodRem / totalMonthlyAllocatedSum) * 100))) : 0;
+  const remPct = baselineBudget > 0 ? Math.max(0, Math.min(100, Math.round((periodRem / baselineBudget) * 100))) : 0;
   const progBar = document.getElementById('statProgressBar');
   progBar.style.width = `${remPct}%`;
   progBar.className = `h-full rounded-full transition-all duration-500 ${remPct > 50 ? 'bg-emerald-500' : remPct > 20 ? 'bg-amber-500' : 'bg-red-500'}`;
@@ -1717,9 +1727,17 @@ function renderCharts() {
         })
       : envStats.filter(e => e.group === filterVal);
 
-  // 1. مخطط الأعمدة: الميزانية المخصصة (الراتب + المردودية) مقابل مصاريف الشهر لكل ظرف
+  // 1. مخطط الأعمدة: في شهر محدد (الميزانية الشهرية مقابل مصاريف الشهر)، وفي "كل الفترات" (إجمالي التغذية مقابل إجمالي المصاريف)
+  const isAllPeriods = state.selectedPeriod === 'ALL';
+  const barChartTitle = document.getElementById('barChartTitle');
+  if (barChartTitle) {
+    barChartTitle.textContent = isAllPeriods
+      ? 'إجمالي التغذية مقابل المصروف الفعلي لكل ظرف (كل الفترات)'
+      : 'الميزانية الشهرية مقابل المصروف الفعلي لكل ظرف';
+  }
+
   const labels = filteredEnvs.map(e => e.name);
-  const allocatedData = filteredEnvs.map(e => e.totalMonthlyAllocated);
+  const allocatedData = filteredEnvs.map(e => isAllPeriods ? e.periodFed : e.totalMonthlyAllocated);
   const spentData = filteredEnvs.map(e => e.periodSpent);
 
   const ctxBar = document.getElementById('budgetVsActualChart').getContext('2d');
@@ -1730,13 +1748,13 @@ function renderCharts() {
       labels,
       datasets: [
         {
-          label: 'الميزانية المخصصة (الراتب + المردودية)',
+          label: isAllPeriods ? 'إجمالي التغذية (كل الفترات)' : 'الميزانية المخصصة (الراتب + المردودية)',
           data: allocatedData,
           backgroundColor: '#3b82f6',
           borderRadius: 5
         },
         {
-          label: 'مصاريف الشهر',
+          label: isAllPeriods ? 'إجمالي المصاريف (كل الفترات)' : 'مصاريف الشهر',
           data: spentData,
           backgroundColor: '#f43f5e',
           borderRadius: 5
@@ -1770,10 +1788,10 @@ function renderCharts() {
   const pieTitle = document.getElementById('pieChartTitle');
   if (pieTitle) {
     pieTitle.textContent = metric === 'ALLOCATED'
-      ? 'توزيع الميزانية المخصصة حسب الظرف'
+      ? (isAllPeriods ? 'توزيع إجمالي التغذية حسب الظرف (كل الفترات)' : 'توزيع الميزانية المخصصة حسب الظرف')
       : metric === 'NET_BALANCE'
         ? 'توزيع الرصيد المتاح حسب الظرف'
-        : 'توزيع المصاريف حسب الظرف';
+        : (isAllPeriods ? 'توزيع المصاريف حسب الظرف (كل الفترات)' : 'توزيع المصاريف حسب الظرف');
   }
 
   let filteredForPie = envStats;
@@ -1794,9 +1812,9 @@ function renderCharts() {
     filteredForPie = envStats.filter(e => e.group === 'الإدخار والتراكم');
   }
 
-  // استخراج القيمة للظرف بناءً على نوع المقياس المختار (مصاريف | ميزانية مخصصة | رصيد متاح)
+  // استخراج القيمة للظرف بناءً على نوع المقياس المختار (مصاريف | ميزانية/تغذية | رصيد متاح)
   const getEnvVal = (e) => {
-    if (metric === 'ALLOCATED') return e.totalMonthlyAllocated || 0;
+    if (metric === 'ALLOCATED') return isAllPeriods ? (e.periodFed || 0) : (e.totalMonthlyAllocated || 0);
     if (metric === 'NET_BALANCE') return Math.max(0, Number(e.netBalance) || 0);
     return e.periodSpent || 0;
   };

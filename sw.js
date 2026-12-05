@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v58-logic-audit-fixes';
+const CACHE_NAME = 'budget-pwa-v59-fix-all-periods-charts';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
