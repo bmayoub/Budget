@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v62-permanent-transfer-clean-form';
+const CACHE_NAME = 'budget-pwa-v63-loan-cards-cleaner-amount';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

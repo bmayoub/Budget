@@ -2873,6 +2873,7 @@ function renderLoansList() {
   }
 
   container.innerHTML = loans.map(loan => {
+    const isPermanent = loan.type === 'تحويل للادخار' || loan.type === 'تحويل دائم';
     let statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
     if (loan.status === 'تم الإرجاع' || loan.status === 'تم التحويل') {
       statusBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -2882,7 +2883,7 @@ function renderLoansList() {
 
     return `
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 flex flex-wrap items-center justify-between gap-4">
-        <div class="space-y-1.5">
+        <div class="space-y-1.5 min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${statusBadge}">${escapeHtml(loan.status)}</span>
             <span class="text-xs font-bold text-slate-500">${escapeHtml(loan.type)}</span>
@@ -2896,37 +2897,45 @@ function renderLoansList() {
             <span class="text-slate-400 font-normal text-xs">(${escapeHtml(loan.reason || 'بدون سبب')})</span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-            <span>المبلغ الأصلي: <b class="text-slate-800">${formatDZD(loan.amount)}</b></span>
-            <span>المبلغ المرجع: <b class="text-emerald-600">${formatDZD(loan.repaidAmount)}</b></span>
-            <span>المتبقي: <b class="text-rose-600">${formatDZD(loan.remainingAmount)}</b></span>
-            ${loan.dueDate ? `<span>تاريخ الاستحقاق: <b dir="ltr">${escapeHtml(loan.dueDate)}</b></span>` : ''}
-          </div>
+          ${!isPermanent ? `
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <span>المبلغ المرجع: <b class="text-emerald-600">${formatDZD(loan.repaidAmount)}</b></span>
+              <span>المتبقي: <b class="text-rose-600">${formatDZD(loan.remainingAmount)}</b></span>
+              ${loan.dueDate ? `<span>تاريخ الاستحقاق: <b dir="ltr">${escapeHtml(loan.dueDate)}</b></span>` : ''}
+            </div>
+          ` : (loan.note ? `<div class="text-xs text-slate-400">📝 ${escapeHtml(loan.note)}</div>` : '')}
         </div>
 
-        <div class="flex items-center gap-2">
-          ${loan.type === 'سلفة مؤقتة' && loan.remainingAmount > 0 ? `
+        <div class="flex items-center gap-3 shrink-0 mr-auto sm:mr-0">
+          <div class="px-3 py-1.5 rounded-xl border ${isPermanent ? 'bg-indigo-50/70 border-indigo-200 text-indigo-900' : 'bg-slate-50 border-slate-200 text-slate-900'} text-center">
+            <span class="block text-[10px] font-bold ${isPermanent ? 'text-indigo-500' : 'text-slate-400'}">${isPermanent ? 'مبلغ التحويل' : 'مبلغ السلفة'}</span>
+            <span class="text-base sm:text-lg font-black tracking-tight">${formatDZD(loan.amount)}</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            ${!isPermanent && loan.remainingAmount > 0 ? `
+              <button
+                onclick="quickRepayLoan(${loan.rowIndex})"
+                class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs transition"
+              >
+                <i class="fa-solid fa-check"></i> إرجاع السلفة
+              </button>
+            ` : ''}
             <button
-              onclick="quickRepayLoan(${loan.rowIndex})"
-              class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs transition"
+              onclick="openLoanModal(${loan.rowIndex})"
+              class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"
+              title="تعديل"
             >
-              <i class="fa-solid fa-check"></i> إرجاع السلفة
+              <i class="fa-solid fa-pen text-xs"></i>
             </button>
-          ` : ''}
-          <button
-            onclick="openLoanModal(${loan.rowIndex})"
-            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"
-            title="تعديل"
-          >
-            <i class="fa-solid fa-pen text-xs"></i>
-          </button>
-          <button
-            onclick="handleDeleteLoan(${loan.rowIndex})"
-            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition"
-            title="مسح العملية"
-          >
-            <i class="fa-solid fa-trash text-xs"></i>
-          </button>
+            <button
+              onclick="handleDeleteLoan(${loan.rowIndex})"
+              class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition"
+              title="مسح العملية"
+            >
+              <i class="fa-solid fa-trash text-xs"></i>
+            </button>
+          </div>
         </div>
       </div>
     `;
