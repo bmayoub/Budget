@@ -290,7 +290,7 @@ function readAllBudgetData() {
     };
 
     let currentGroup = 'الصرف الدوري';
-    for (let col = 7; col <= 29; col++) {
+    for (let col = 7; col < headerRow.length; col++) {
       const name = String(headerRow[col] || '').trim();
       if (!name) continue;
 
@@ -551,8 +551,9 @@ function doPost(e) {
 
       // التحقق من أن مبلغ المصروف لا يتجاوز الرصيد المتاح في الظرف (حتى لا يصبح الظرف سالباً)
       if (feedSheet) {
-        const headerNames = feedSheet.getRange(7, 8, 1, 23).getValues()[0];
-        const netBalances = feedSheet.getRange(11, 8, 1, 23).getValues()[0];
+        const numEnvCols = Math.max(23, feedSheet.getLastColumn() - 7);
+        const headerNames = feedSheet.getRange(7, 8, 1, numEnvCols).getValues()[0];
+        const netBalances = feedSheet.getRange(11, 8, 1, numEnvCols).getValues()[0];
         const envIdx = headerNames.findIndex(n => String(n || '').trim() === String(item.envelope || '').trim());
         if (envIdx !== -1) {
           const availableInEnv = parseNum(netBalances[envIdx]);
@@ -690,8 +691,9 @@ function doPost(e) {
 
       // منع الاستلاف أو التحويل إذا كان رصيد الظرف المصدر غير كافٍ
       if (feedSheet && item.type !== 'إرجاع سلفة') {
-        const headerNames = feedSheet.getRange(7, 8, 1, 23).getValues()[0];
-        const netBalances = feedSheet.getRange(11, 8, 1, 23).getValues()[0];
+        const numEnvCols = Math.max(23, feedSheet.getLastColumn() - 7);
+        const headerNames = feedSheet.getRange(7, 8, 1, numEnvCols).getValues()[0];
+        const netBalances = feedSheet.getRange(11, 8, 1, numEnvCols).getValues()[0];
         const envIdx = headerNames.findIndex(n => String(n || '').trim() === String(item.fromEnvelope || '').trim());
         if (envIdx !== -1) {
           const availableInFrom = parseNum(netBalances[envIdx]);
@@ -917,6 +919,10 @@ function doPost(e) {
         }
       }
 
+      const numEnvCols = Math.max(23, feedSheet.getLastColumn() - 7);
+      const lastEnvColNum = 7 + numEnvCols;
+      const lastEnvColLetter = columnToLetter(lastEnvColNum);
+
       if (targetRow === -1) {
         targetRow = Math.max(allVals.length + 1, 12);
         feedSheet.getRange(targetRow, 1, 1, 3).setValues([[
@@ -924,12 +930,12 @@ function doPost(e) {
           Number(cycle.year) || 2026,
           cycle.incomeType || ''
         ]]);
-        feedSheet.getRange(targetRow, 5).setFormula(`=IF(COUNT(H${targetRow}:AD${targetRow})=0, 0, SUM(H${targetRow}:AD${targetRow}))`);
+        feedSheet.getRange(targetRow, 5).setFormula(`=IF(COUNT(H${targetRow}:${lastEnvColLetter}${targetRow})=0, 0, SUM(H${targetRow}:${lastEnvColLetter}${targetRow}))`);
         feedSheet.getRange(targetRow, 6).setFormula(`=IF(AND(D${targetRow}="", E${targetRow}=0), 0, N(D${targetRow})-E${targetRow})`);
         feedSheet.getRange(targetRow, 7).setFormula(`=IF(AND(D${targetRow}="", E${targetRow}=0), "⚪ غير مسجل", IF(D${targetRow}="", "⚠️ بدون دخل مسجل", IF(F${targetRow}=0, "✅ متوازنة 100%", IF(F${targetRow}>0, "⚠️ يوجد فائض", "❌ عجز مالي"))))`);
 
         if (targetRow > 27) {
-          for (let col = 8; col <= 30; col++) {
+          for (let col = 8; col <= lastEnvColNum; col++) {
             const colLetter = columnToLetter(col);
             feedSheet.getRange(10, col).setFormula(`=SUM(${colLetter}12:${colLetter}${targetRow})`);
           }
@@ -939,13 +945,112 @@ function doPost(e) {
       const recVal = cycle.receivedAmount === '' || cycle.receivedAmount === null ? '' : Number(cycle.receivedAmount);
       feedSheet.getRange(targetRow, 4).setValue(recVal);
 
-      const envNames = feedSheet.getRange(7, 8, 1, 23).getValues()[0];
+      const envNames = feedSheet.getRange(7, 8, 1, numEnvCols).getValues()[0];
       const rowAllocations = envNames.map(name => {
         const cleanName = String(name || '').trim();
+        if (!cleanName) return '';
         const val = cycle.allocations ? cycle.allocations[cleanName] : '';
         return (val === '' || val === null || val === undefined) ? '' : Number(val);
       });
-      feedSheet.getRange(targetRow, 8, 1, 23).setValues([rowAllocations]);
+      feedSheet.getRange(targetRow, 8, 1, numEnvCols).setValues([rowAllocations]);
+    }
+
+    // ==================== 6. إضافة ظرف جديد ====================
+    else if (action === 'addEnvelope') {
+      const feedSheet = ss.getSheetByName(SHEET_NAMES.FEEDING);
+      const overviewSheet = ss.getSheetByName(SHEET_NAMES.OVERVIEW) || ss.getSheetByName(SHEET_NAMES.OVERVIEW_FALLBACK);
+      const env = payload.envelope || {};
+      const envName = String(env.name || '').trim();
+      if (!envName) {
+        return createJsonResponse({ status: 'error', message: 'يرجى إدخال اسم الظرف الجديد' });
+      }
+
+      const majorCategory = String(env.majorCategory || 'أساسيات').trim();
+      const accMonths = Math.max(0, Number(env.accumulationMonths) || 0);
+      const groupName = accMonths > 0 ? 'الإدخار والتراكم' : 'الصرف الدوري';
+      const accountType = String(env.accountType || 'كاش').trim();
+      const salaryRef = Number(env.salaryRef) || 0;
+      const bonusRef = Number(env.bonusRef) || 0;
+      const bonusMonthlyRef = Math.round(bonusRef / 3);
+      const weightedMonthly = salaryRef + bonusMonthlyRef;
+
+      // 1. إضافة العمود الجديد في شيت "تغذية الأظرفة"
+      if (feedSheet) {
+        const lastCol = Math.max(30, feedSheet.getLastColumn());
+        const headerRow = feedSheet.getRange(7, 8, 1, lastCol - 7).getValues()[0];
+        const exists = headerRow.some(h => String(h || '').trim() === envName);
+        if (exists) {
+          return createJsonResponse({ status: 'error', message: `الظرف "${envName}" موجود مسبقاً في الشيت!` });
+        }
+
+        // إيجاد أول عمود فارغ في الصف 7 بدءاً من H (8)
+        let newCol = lastCol + 1;
+        for (let i = 0; i < headerRow.length; i++) {
+          if (!String(headerRow[i] || '').trim()) {
+            newCol = 8 + i;
+            break;
+          }
+        }
+        const newColLetter = columnToLetter(newCol);
+        const maxCycleRow = Math.max(27, feedSheet.getLastRow());
+
+        feedSheet.getRange(6, newCol).setValue(groupName);
+        feedSheet.getRange(7, newCol).setValue(envName);
+        feedSheet.getRange(8, newCol).setValue(salaryRef);
+        feedSheet.getRange(9, newCol).setValue(bonusRef);
+        feedSheet.getRange(10, newCol).setFormula(`=SUM(${newColLetter}12:${newColLetter}${maxCycleRow})`);
+
+        // نسخ معادلة صافي الرصيد (الصف 11) من العمود السابق للحفاظ على نفس صيغة الشيت بدقة
+        if (newCol > 8) {
+          feedSheet.getRange(11, newCol - 1).copyTo(feedSheet.getRange(11, newCol), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
+        }
+
+        // تحديث معادلة العمود E (إجمالي الموزع) في صفوف الدورات لتشمل العمود الجديد
+        const finalLastColLetter = columnToLetter(Math.max(newCol, feedSheet.getLastColumn()));
+        for (let r = 12; r <= maxCycleRow; r++) {
+          const mCell = feedSheet.getRange(r, 1).getValue();
+          if (mCell) {
+            feedSheet.getRange(r, 5).setFormula(`=IF(COUNT(H${r}:${finalLastColLetter}${r})=0, 0, SUM(H${r}:${finalLastColLetter}${r}))`);
+          }
+        }
+      }
+
+      // 2. إضافة الصف الجديد في شيت "الأظرفة الموحدة" (إن وُجد)
+      if (overviewSheet) {
+        const ovVals = overviewSheet.getDataRange().getValues();
+        let insertAtRow = -1;
+        for (let r = 6; r < ovVals.length; r++) {
+          const cVal = String(ovVals[r][2] || '').trim();
+          if (cVal === envName) {
+            insertAtRow = -2; // موجود بالفعل
+            break;
+          }
+          if (cVal === 'المجموع الإجمالي') {
+            insertAtRow = r + 1; // 1-based row to insert before
+            break;
+          }
+        }
+
+        if (insertAtRow !== -2) {
+          if (insertAtRow > 0) {
+            overviewSheet.insertRowBefore(insertAtRow);
+          } else {
+            insertAtRow = Math.max(7, ovVals.length + 1);
+          }
+          const envTypeLabel = accMonths > 0 ? 'إدخار وتراكم' : 'صرف دوري';
+          overviewSheet.getRange(insertAtRow, 2, 1, 9).setValues([[
+            majorCategory,
+            envName,
+            envTypeLabel,
+            accountType,
+            salaryRef,
+            bonusMonthlyRef,
+            weightedMonthly,
+            '',
+            accMonths
+          ]]);
+        }
+      }
     }
 
     SpreadsheetApp.flush();

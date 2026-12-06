@@ -852,11 +852,18 @@
               اضغط على زر <b>"تغذية الأظرفة"</b> لتحديد الشهر والسنة ونوع المدخول وتوزيع المبالغ على الأظرفة الـ 23
             </p>
           </div>
-          <button onclick="openFeedingModal()"
-            class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
-            <i class="fa-solid fa-coins"></i>
-            تغذية الأظرفة
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="openAddEnvelopeModal()"
+              class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
+              <i class="fa-solid fa-folder-plus"></i>
+              إضافة ظرف جديد
+            </button>
+            <button onclick="openFeedingModal()"
+              class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
+              <i class="fa-solid fa-coins"></i>
+              تغذية الأظرفة
+            </button>
+          </div>
         </div>
 
         <div id="feedingCyclesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
@@ -1192,6 +1199,105 @@
           <button type="submit" id="btnSaveLoan"
             class="bg-amber-600 hover:bg-amber-500 text-white px-5 py-2 rounded-xl text-sm font-bold shadow transition">
             حفظ العملية
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 3ب. نافذة إضافة ظرف مالي جديد ==================== -->
+  <div id="addEnvelopeModal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-4 max-h-[92vh] max-h-[92dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-folder-plus text-emerald-600"></i>
+          <span>إضافة ظرف مالي جديد</span>
+        </h3>
+        <button onclick="closeAddEnvelopeModal()" class="text-slate-400 hover:text-slate-600 text-lg p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="addEnvelopeForm" onsubmit="handleSaveNewEnvelope(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">اسم الظرف *</label>
+          <input type="text" id="newEnvName" required placeholder="مثال: صحة وأدوية، هدايا، صيانة سيارة..."
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">التصنيف الكبير *</label>
+            <select id="newEnvMajorCategory" required
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
+              <option value="أساسيات">🟢 أساسيات</option>
+              <option value="كماليات">🟠 كماليات</option>
+              <option value="استثمار وادخار">🔵 استثمار وادخار</option>
+              <option value="احتياطي وتدوير">🟣 احتياطي وتدوير</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">نوع الحساب *</label>
+            <select id="newEnvAccountType" required
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
+              <option value="كاش">💵 كاش</option>
+              <option value="حساب جاري">🏦 حساب جاري (CCP)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">نوع الظرف *</label>
+            <select id="newEnvGroup" required onchange="onNewEnvelopeGroupChange()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:border-emerald-500">
+              <option value="الصرف الدوري">🔄 صرف دوري (شهري)</option>
+              <option value="الإدخار والتراكم">🎯 إدخار وتراكم (بهدف)</option>
+            </select>
+          </div>
+          <div id="newEnvAccMonthsWrap" class="hidden">
+            <label class="block text-xs font-bold text-slate-600 mb-1">دورة التجميع (عدد الأشهر) *</label>
+            <input type="number" id="newEnvAccMonths" min="1" max="60" value="12" oninput="updateNewEnvelopePreview()"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">مخصص الراتب الشهري (دج)</label>
+            <input type="number" step="1" min="0" id="newEnvSalaryRef" value="0" oninput="updateNewEnvelopePreview()"
+              placeholder="2000"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-800 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">حصة المردودية الفصلية (كل 3 أشهر)</label>
+            <input type="number" step="1" min="0" id="newEnvBonusRef" value="0" oninput="updateNewEnvelopePreview()"
+              placeholder="0"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold text-purple-700 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <!-- معاينة فورية للمعدل الشهري والهدف المالي -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs flex items-center justify-between gap-2">
+          <div>
+            <span class="text-slate-500 block text-[10px]">المعدل الشهري الموزون</span>
+            <b id="newEnvWeightedPreview" class="text-emerald-700 text-sm">0 دج</b>
+          </div>
+          <div id="newEnvTargetPreviewWrap" class="hidden text-left">
+            <span class="text-slate-500 block text-[10px]">الهدف المالي للتراكم</span>
+            <b id="newEnvTargetPreview" class="text-indigo-700 text-sm">0 دج</b>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeAddEnvelopeModal()"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">
+            إلغاء
+          </button>
+          <button type="submit"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition">
+            حفظ وإضافة الظرف
           </button>
         </div>
       </form>
@@ -1683,7 +1789,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=66"></script>
+  <script src="app.js?v=67"></script>
 </body>
 
 </html>

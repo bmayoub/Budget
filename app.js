@@ -4204,6 +4204,123 @@ function findMatchingFeedingCycle(monthName, year, incomeCat, customName = '') {
   });
 }
 
+function openAddEnvelopeModal() {
+  const modal = document.getElementById('addEnvelopeModal');
+  if (!modal) return;
+  document.getElementById('newEnvName').value = '';
+  document.getElementById('newEnvMajorCategory').value = 'أساسيات';
+  document.getElementById('newEnvAccountType').value = 'كاش';
+  document.getElementById('newEnvGroup').value = 'الصرف الدوري';
+  document.getElementById('newEnvAccMonths').value = '12';
+  document.getElementById('newEnvSalaryRef').value = '0';
+  document.getElementById('newEnvBonusRef').value = '0';
+  onNewEnvelopeGroupChange();
+  modal.classList.remove('hidden');
+}
+
+function closeAddEnvelopeModal() {
+  const modal = document.getElementById('addEnvelopeModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function onNewEnvelopeGroupChange() {
+  const grp = document.getElementById('newEnvGroup')?.value || 'الصرف الدوري';
+  const isAccum = grp === 'الإدخار والتراكم';
+  const monthsWrap = document.getElementById('newEnvAccMonthsWrap');
+  const targetWrap = document.getElementById('newEnvTargetPreviewWrap');
+  if (monthsWrap) monthsWrap.classList.toggle('hidden', !isAccum);
+  if (targetWrap) targetWrap.classList.toggle('hidden', !isAccum);
+  updateNewEnvelopePreview();
+}
+
+function updateNewEnvelopePreview() {
+  const sal = Number(document.getElementById('newEnvSalaryRef')?.value) || 0;
+  const bonus = Number(document.getElementById('newEnvBonusRef')?.value) || 0;
+  const grp = document.getElementById('newEnvGroup')?.value || 'الصرف الدوري';
+  const months = grp === 'الإدخار والتراكم' ? Math.max(1, Number(document.getElementById('newEnvAccMonths')?.value) || 12) : 0;
+
+  const weighted = sal + Math.round(bonus / 3);
+  const target = months > 0 ? weighted * months : 0;
+
+  const wEl = document.getElementById('newEnvWeightedPreview');
+  const tEl = document.getElementById('newEnvTargetPreview');
+  if (wEl) wEl.textContent = formatDZD(weighted);
+  if (tEl) tEl.textContent = formatDZD(target);
+}
+
+async function handleSaveNewEnvelope(event) {
+  event.preventDefault();
+  const name = document.getElementById('newEnvName').value.trim();
+  const majorCategory = document.getElementById('newEnvMajorCategory').value;
+  const accountType = document.getElementById('newEnvAccountType').value;
+  const group = document.getElementById('newEnvGroup').value;
+  const accumulationMonths = group === 'الإدخار والتراكم'
+    ? Math.max(1, Number(document.getElementById('newEnvAccMonths').value) || 12)
+    : 0;
+  const salaryRef = Number(document.getElementById('newEnvSalaryRef').value) || 0;
+  const bonusRef = Number(document.getElementById('newEnvBonusRef').value) || 0;
+  const bonusMonthlyRef = Math.round(bonusRef / 3);
+  const totalMonthlyAllocated = salaryRef + bonusMonthlyRef;
+
+  if (!name) {
+    showToast('يرجى إدخال اسم الظرف الجديد', true);
+    return;
+  }
+
+  const alreadyExists = (state.data.envelopes || []).some(e => String(e.name || '').trim() === name);
+  if (alreadyExists) {
+    showToast(`الظرف "${name}" موجود مسبقاً!`, true);
+    return;
+  }
+
+  const newEnvObj = {
+    colIndex: 8 + (state.data.envelopes ? state.data.envelopes.length : 0),
+    keyIndex: state.data.envelopes ? state.data.envelopes.length : 0,
+    name,
+    group,
+    majorCategory,
+    accountType,
+    salaryRef,
+    bonusRef,
+    bonusMonthlyRef,
+    totalMonthlyAllocated,
+    accumulationMonths,
+    targetAmount: accumulationMonths > 0 ? totalMonthlyAllocated * accumulationMonths : 0,
+    annualFed: 0,
+    netBalance: 0
+  };
+
+  if (!state.data.envelopes) state.data.envelopes = [];
+  state.data.envelopes.push(newEnvObj);
+
+  // تحديث الخرائط الافتراضية محلياً
+  MAJOR_CATEGORY_MAP[name] = majorCategory;
+  ENVELOPE_ACCOUNT_MAP[name] = accountType;
+  if (accumulationMonths > 0) {
+    SAVINGS_ACCUMULATION_MAP[name] = accumulationMonths;
+  }
+
+  saveToLocal();
+  closeAddEnvelopeModal();
+  renderAll();
+  showToast(`✅ تمت إضافة الظرف الجديد "${name}" بنجاح`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'addEnvelope',
+      envelope: {
+        name,
+        majorCategory,
+        accountType,
+        group,
+        accumulationMonths,
+        salaryRef,
+        bonusRef
+      }
+    });
+  }
+}
+
 function openFeedingModal() {
   const monthSel = document.getElementById('feedMonthSelect');
   const yearSel = document.getElementById('feedYearSelect');
@@ -5000,6 +5117,11 @@ window.quickRepayLoan = quickRepayLoan;
 window.openSweepModal = openSweepModal;
 window.closeSweepModal = closeSweepModal;
 window.confirmEnvelopeSweep = confirmEnvelopeSweep;
+window.openAddEnvelopeModal = openAddEnvelopeModal;
+window.closeAddEnvelopeModal = closeAddEnvelopeModal;
+window.onNewEnvelopeGroupChange = onNewEnvelopeGroupChange;
+window.updateNewEnvelopePreview = updateNewEnvelopePreview;
+window.handleSaveNewEnvelope = handleSaveNewEnvelope;
 window.resetToSheetSnapshot = resetToSheetSnapshot;
 window.toggleEnvelopeExpand = toggleEnvelopeExpand;
 window.toggleCategoryCollapse = toggleCategoryCollapse;
