@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v68-recurring-bills-and-beneficiaries-sync';
+const CACHE_NAME = 'budget-pwa-v69-move-recurring-bills-to-expenses';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
