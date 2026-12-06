@@ -2514,6 +2514,7 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
     document.getElementById('expStatement').value = exp.statement || '';
     document.getElementById('expNote').value = exp.note || '';
     renderExpenseBeneficiaryCheckboxes(exp.beneficiaries || []);
+    renderExpenseRecurringQuickFill('');
   } else {
     populateEnvelopeSelects(null);
     title.textContent = 'تسجيل مصروف يومي جديد';
@@ -2536,6 +2537,7 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
     } else {
       document.getElementById('expEnvelope').value = '';
       document.getElementById('expPaymentMethod').value = 'كاش';
+      renderExpenseRecurringQuickFill('');
     }
   }
 
@@ -2543,7 +2545,82 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
   modal.classList.remove('hidden');
 }
 
+function renderExpenseRecurringQuickFill(envName) {
+  const wrap = document.getElementById('expRecurringQuickWrap');
+  const listEl = document.getElementById('expRecurringQuickList');
+  if (!wrap || !listEl) return;
+
+  const isEditing = Boolean(document.getElementById('expRowIndex')?.value);
+  const allRec = (state.data && Array.isArray(state.data.recurringExpenses)) ? state.data.recurringExpenses : [];
+  const cleanEnv = String(envName || '').trim();
+
+  if (isEditing || !cleanEnv || allRec.length === 0) {
+    wrap.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const matched = allRec.filter(item => String(item.envelope || '').trim() === cleanEnv);
+  if (matched.length === 0) {
+    wrap.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  window._currentRecurringQuickItems = matched;
+  listEl.innerHTML = matched.map((item, idx) => `
+    <button
+      type="button"
+      onclick="applyRecurringExpenseTemplate(${idx})"
+      class="bg-white hover:bg-emerald-600 hover:text-white active:scale-95 text-emerald-900 border border-emerald-300/90 rounded-lg px-2.5 py-1 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition"
+      title="تعبئة الحقول تلقائياً بهذا المصروف الدوري"
+    >
+      <span>${escapeHtml(item.statement || item.envelope)}</span>
+      ${Number(item.amount) > 0 ? `<span class="text-[10px] opacity-80 font-extrabold">(${formatDZD(item.amount)})</span>` : ''}
+    </button>
+  `).join('');
+  wrap.classList.remove('hidden');
+}
+
+function applyRecurringExpenseTemplate(idx) {
+  const items = window._currentRecurringQuickItems || [];
+  const item = items[idx];
+  if (!item) return;
+
+  const stmtInput = document.getElementById('expStatement');
+  const amtInput = document.getElementById('expAmount');
+  const paySelect = document.getElementById('expPaymentMethod');
+  const noteInput = document.getElementById('expNote');
+
+  if (stmtInput && item.statement) stmtInput.value = item.statement;
+  if (amtInput && Number(item.amount) > 0) amtInput.value = Number(item.amount);
+  if (paySelect && item.paymentMethod) {
+    const pm = String(item.paymentMethod).trim();
+    if ([...paySelect.options].some(o => o.value === pm)) {
+      paySelect.value = pm;
+    } else if (pm.includes('كاش')) {
+      paySelect.value = 'كاش';
+    } else if (pm.includes('بريدي') || pm.includes('CCP') || pm.includes('جاري')) {
+      paySelect.value = 'بريدي موب';
+    } else if (pm.includes('أورو') || pm.includes('يورو')) {
+      paySelect.value = 'حساب أورو';
+    } else if (pm.includes('USDT')) {
+      paySelect.value = 'حساب USDT';
+    }
+  }
+  if (noteInput && item.note) noteInput.value = item.note;
+
+  const bens = parseBeneficiaries(item.beneficiaries);
+  if (bens.length > 0) {
+    renderExpenseBeneficiaryCheckboxes(bens);
+  }
+
+  validateExpenseModalLive();
+  showToast(`⚡ تمت تعبئة: ${item.statement}`);
+}
+
 function onExpenseEnvelopeChange(envName) {
+  renderExpenseRecurringQuickFill(envName);
   if (!envName) return;
   const foundEnv = state.data && state.data.envelopes ? state.data.envelopes.find(e => e.name === envName) : null;
   const accType = (foundEnv && foundEnv.accountType) || ENVELOPE_ACCOUNT_MAP[envName] || 'كاش';
@@ -4572,7 +4649,8 @@ async function syncWithGoogleSheets(silent = false) {
         accounts: resData.accounts || (state.data && state.data.accounts),
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
         transfers: resData.transfers || (state.data && state.data.transfers),
-        beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || [])
+        beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
+        recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -4612,7 +4690,8 @@ async function postToGoogleSheet(payload) {
         accounts: resData.accounts || (state.data && state.data.accounts),
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
         transfers: resData.transfers || (state.data && state.data.transfers),
-        beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || [])
+        beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
+        recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -4723,6 +4802,7 @@ window.openTransfersListModal = openTransfersListModal;
 window.closeTransfersListModal = closeTransfersListModal;
 window.handleSaveTransfer = handleSaveTransfer;
 window.onExpenseEnvelopeChange = onExpenseEnvelopeChange;
+window.applyRecurringExpenseTemplate = applyRecurringExpenseTemplate;
 window.openExpenseModal = openExpenseModal;
 window.closeExpenseModal = closeExpenseModal;
 window.handleSaveExpense = handleSaveExpense;

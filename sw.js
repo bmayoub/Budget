@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v64-savings-hub-loans';
+const CACHE_NAME = 'budget-pwa-v65-recurring-quick-fill';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

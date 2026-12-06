@@ -922,6 +922,15 @@
       <form id="expenseForm" onsubmit="handleSaveExpense(event)" class="space-y-3.5">
         <input type="hidden" id="expRowIndex" />
 
+        <!-- تعبئة سريعة للمصاريف الدورية الخاصة بالظرف المحدد -->
+        <div id="expRecurringQuickWrap" class="hidden bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5 space-y-1.5">
+          <div class="text-[11px] font-extrabold text-emerald-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-bolt text-amber-500"></i>
+            <span>مصاريف دورية لهذا الظرف (انقر للتعبئة السريعة):</span>
+          </div>
+          <div id="expRecurringQuickList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">المبلغ (دج) *</label>
@@ -1582,7 +1591,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=64"></script>
+  <script src="app.js?v=65"></script>
 </body>
 
 </html>

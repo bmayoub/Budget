@@ -17,8 +17,19 @@ const SHEET_NAMES = {
   FEEDING: 'تغذية الأظرفة',
   ACCOUNTS: 'إدارة الحسابات',
   TRANSFERS: 'التحويلات المالية',
-  BENEFICIARIES: 'المستفيدين'
+  BENEFICIARIES: 'المستفيدين',
+  RECURRING_EXPENSES: 'المصاريف الدورية'
 };
+
+// البحث المرن عن ورقة المصاريف الدورية
+function getRecurringExpensesSheet(ss) {
+  return ss.getSheetByName(SHEET_NAMES.RECURRING_EXPENSES)
+    || ss.getSheets().find(s => {
+      const n = String(s.getName() || '');
+      return n.includes('الدورية') || n.includes('المتكررة');
+    })
+    || null;
+}
 
 // البحث المرن عن ورقة المستفيدين
 function getBeneficiariesSheet(ss) {
@@ -419,6 +430,55 @@ function readAllBudgetData() {
     }
   }
 
+  // 5ج. قراءة صفحة "المصاريف الدورية" (قوالب التعبئة السريعة حسب الظرف)
+  const recurringExpenses = [];
+  const recSheet = getRecurringExpensesSheet(ss);
+  if (recSheet) {
+    const recVals = recSheet.getDataRange().getValues();
+    if (recVals.length >= 2) {
+      const headers = (recVals[0] || []).map(h => String(h || '').trim());
+      const findCol = (patterns, fallback) => {
+        for (let c = 0; c < headers.length; c++) {
+          const h = headers[c].toLowerCase();
+          if (patterns.some(p => h.includes(p))) return c;
+        }
+        return fallback;
+      };
+
+      const envCol = findCol(['ظرف', 'envelope'], 0);
+      const stmtCol = findCol(['بيان', 'وصف', 'بند', 'اسم', 'مصروف', 'statement'], 1);
+      const amtCol = findCol(['مبلغ', 'قيمة', 'سعر', 'amount'], 2);
+      const payCol = findCol(['دفع', 'حساب', 'طريقة', 'payment'], -1);
+      const benCol = findCol(['مستفيد', 'beneficiar'], -1);
+      const noteCol = findCol(['ملاحظ', 'note'], -1);
+
+      for (let r = 1; r < recVals.length; r++) {
+        const row = recVals[r];
+        const envName = (envCol >= 0 && envCol < row.length) ? String(row[envCol] || '').trim() : '';
+        const stmt = (stmtCol >= 0 && stmtCol < row.length) ? String(row[stmtCol] || '').trim() : '';
+        const amt = (amtCol >= 0 && amtCol < row.length) ? parseNum(row[amtCol]) : 0;
+        if (!envName && !stmt) continue;
+
+        const payMethod = (payCol >= 0 && payCol < row.length) ? String(row[payCol] || '').trim() : '';
+        const rawBen = (benCol >= 0 && benCol < row.length) ? String(row[benCol] || '').trim() : '';
+        const benList = rawBen
+          ? rawBen.split(/[،,+/]+/).map(s => s.trim()).filter(Boolean)
+          : [];
+        const note = (noteCol >= 0 && noteCol < row.length) ? String(row[noteCol] || '').trim() : '';
+
+        recurringExpenses.push({
+          rowIndex: r + 1,
+          envelope: envName,
+          statement: stmt || envName,
+          amount: amt,
+          paymentMethod: payMethod,
+          beneficiaries: benList,
+          note: note
+        });
+      }
+    }
+  }
+
   // 6. قراءة "استلاف الأظرفة"
   const loans = [];
   if (loanSheet) {
@@ -459,7 +519,8 @@ function readAllBudgetData() {
     accounts,
     accountInflows,
     transfers,
-    beneficiaries
+    beneficiaries,
+    recurringExpenses
   };
 }
 
