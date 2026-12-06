@@ -1284,11 +1284,19 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
   };
 
   const expEnv = document.getElementById('expEnvelope');
+  const recEnv = document.getElementById('recEnvelope');
   const loanFrom = document.getElementById('loanFromEnvelope');
   const loanTo = document.getElementById('loanToEnvelope');
   const filterEnv = document.getElementById('filterEnvelopeSelect');
 
   if (expEnv) expEnv.innerHTML = buildOptionsHtml(false, true, expenseKeepEnvName, null, null, 'لا توجد أظرفة بها رصيد متاح حالياً');
+  if (recEnv) {
+    const prevRecEnv = recEnv.value;
+    recEnv.innerHTML = buildOptionsHtml(false, false, null, null, null);
+    if (prevRecEnv && Array.from(recEnv.options).some(o => o.value === prevRecEnv)) {
+      recEnv.value = prevRecEnv;
+    }
+  }
 
   const isPermanentTransfer = loanTypeMode === 'تحويل للادخار';
   if (loanFrom) {
@@ -2617,6 +2625,177 @@ function applyRecurringExpenseTemplate(idx) {
 
   validateExpenseModalLive();
   showToast(`⚡ تمت تعبئة: ${item.statement}`);
+}
+
+function openRecurringExpenseModal() {
+  populateEnvelopeSelects();
+  const modal = document.getElementById('recurringExpenseModal');
+  if (!modal) return;
+
+  const envFilter = document.getElementById('filterEnvelopeSelect')?.value || 'ALL';
+  const recEnv = document.getElementById('recEnvelope');
+  if (recEnv) {
+    if (envFilter !== 'ALL' && Array.from(recEnv.options).some(o => o.value === envFilter)) {
+      recEnv.value = envFilter;
+    }
+    onRecurringEnvelopeChange(recEnv.value);
+  }
+  const amtEl = document.getElementById('recAmount');
+  const stmtEl = document.getElementById('recStatement');
+  const noteEl = document.getElementById('recNote');
+  if (amtEl) amtEl.value = '';
+  if (stmtEl) stmtEl.value = '';
+  if (noteEl) noteEl.value = '';
+
+  renderRecurringBeneficiaryCheckboxes([]);
+  renderRecurringExpensesManagerList();
+  modal.classList.remove('hidden');
+}
+
+function closeRecurringExpenseModal() {
+  const modal = document.getElementById('recurringExpenseModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function onRecurringEnvelopeChange(envName) {
+  if (!envName) return;
+  const foundEnv = state.data && state.data.envelopes ? state.data.envelopes.find(e => e.name === envName) : null;
+  const accType = (foundEnv && foundEnv.accountType) || ENVELOPE_ACCOUNT_MAP[envName] || 'كاش';
+  const select = document.getElementById('recPaymentMethod');
+  if (!select) return;
+  if (accType === 'كاش') select.value = 'كاش';
+  else if (accType.includes('USDT') || accType.includes('$')) select.value = 'حساب USDT';
+  else if (accType.includes('أورو') || accType.includes('يورو') || accType.includes('€')) select.value = 'حساب أورو';
+  else select.value = 'بريدي موب';
+}
+
+function renderRecurringBeneficiaryCheckboxes(selectedList = []) {
+  const container = document.getElementById('recBeneficiariesContainer');
+  if (!container) return;
+  const selectedSet = new Set(parseBeneficiaries(selectedList));
+  const allBens = getAllBeneficiariesList();
+  if (allBens.length === 0) {
+    container.innerHTML = `<span class="text-[11px] text-slate-400">لا يوجد مستفيدون محمّلون بعد</span>`;
+    return;
+  }
+  container.innerHTML = allBens.map(name => {
+    const checked = selectedSet.has(name) ? 'checked' : '';
+    return `
+      <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-400 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:bg-teal-50 has-[:checked]:border-teal-500 has-[:checked]:text-teal-800">
+        <input type="checkbox" class="rec-beneficiary-checkbox accent-teal-600 w-3 h-3 rounded" value="${escapeHtml(name)}" ${checked} />
+        <span>${escapeHtml(name)}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function renderRecurringExpensesManagerList() {
+  const container = document.getElementById('recurringExpensesListContainer');
+  const countEl = document.getElementById('recurringExpensesCount');
+  if (!container) return;
+
+  const list = (state.data && Array.isArray(state.data.recurringExpenses)) ? state.data.recurringExpenses : [];
+  if (countEl) countEl.textContent = `${list.length} ${list.length === 1 ? 'بند' : list.length === 2 ? 'بندان' : 'بنود'}`;
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-6 bg-slate-50 rounded-xl border border-slate-100 text-slate-400 text-xs font-bold">
+        لا توجد مصاريف دورية مسجلة بعد — أضف أول مصروف دوري من النموذج أعلاه
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = list.map(item => {
+    const bens = parseBeneficiaries(item.beneficiaries);
+    const bensHtml = bens.map(b => `<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold">${escapeHtml(b)}</span>`).join('');
+    return `
+      <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex items-center justify-between gap-2.5">
+        <div class="min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(item.statement || item.envelope)}</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(item.envelope)}</span>
+            ${item.paymentMethod ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-semibold">${escapeHtml(item.paymentMethod)}</span>` : ''}
+            ${bensHtml}
+          </div>
+          ${item.note ? `<div class="text-[11px] text-slate-400 truncate">📝 ${escapeHtml(item.note)}</div>` : ''}
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          ${Number(item.amount) > 0 ? `<span class="text-xs sm:text-sm font-extrabold text-indigo-700">${formatDZD(item.amount)}</span>` : ''}
+          <button
+            type="button"
+            onclick="handleDeleteRecurringExpense(${item.rowIndex})"
+            class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition"
+            title="حذف المصروف الدوري"
+          >
+            <i class="fa-solid fa-trash text-[11px]"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function handleSaveRecurringExpense(event) {
+  event.preventDefault();
+  const envelope = document.getElementById('recEnvelope').value;
+  const statement = document.getElementById('recStatement').value.trim();
+  const amount = Number(document.getElementById('recAmount').value) || 0;
+  const paymentMethod = document.getElementById('recPaymentMethod').value;
+  const note = document.getElementById('recNote').value.trim();
+  const beneficiaries = Array.from(document.querySelectorAll('.rec-beneficiary-checkbox:checked'))
+    .map(cb => String(cb.value || '').trim())
+    .filter(Boolean);
+
+  if (!envelope || !statement) {
+    showToast('يرجى تحديد الظرف وكتابة البيان', true);
+    return;
+  }
+
+  if (!state.data.recurringExpenses) state.data.recurringExpenses = [];
+  const maxRow = state.data.recurringExpenses.reduce((m, r) => Math.max(m, Number(r.rowIndex) || 1), 1);
+  const recObj = {
+    rowIndex: maxRow + 1,
+    envelope,
+    statement,
+    amount,
+    paymentMethod,
+    beneficiaries,
+    note
+  };
+
+  state.data.recurringExpenses.push(recObj);
+  saveToLocal();
+
+  // تفريغ الحقول لإضافة بند آخر بسهولة
+  document.getElementById('recStatement').value = '';
+  document.getElementById('recAmount').value = '';
+  document.getElementById('recNote').value = '';
+  renderRecurringBeneficiaryCheckboxes([]);
+  renderRecurringExpensesManagerList();
+  showToast(`⚡ تمت إضافة "${statement}" إلى المصاريف الدورية`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'addRecurringExpense',
+      recurring: recObj
+    });
+    renderRecurringExpensesManagerList();
+  }
+}
+
+async function handleDeleteRecurringExpense(rowIndex) {
+  if (!confirm('هل تريد حذف هذا المصروف الدوري من القائمة؟')) return;
+  if (!state.data.recurringExpenses) return;
+  state.data.recurringExpenses = state.data.recurringExpenses.filter(r => Number(r.rowIndex) !== Number(rowIndex));
+  saveToLocal();
+  renderRecurringExpensesManagerList();
+  showToast('تم حذف المصروف الدوري');
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({ action: 'deleteRecurringExpense', rowIndex });
+    renderRecurringExpensesManagerList();
+  }
 }
 
 function onExpenseEnvelopeChange(envName) {
@@ -4803,6 +4982,11 @@ window.closeTransfersListModal = closeTransfersListModal;
 window.handleSaveTransfer = handleSaveTransfer;
 window.onExpenseEnvelopeChange = onExpenseEnvelopeChange;
 window.applyRecurringExpenseTemplate = applyRecurringExpenseTemplate;
+window.openRecurringExpenseModal = openRecurringExpenseModal;
+window.closeRecurringExpenseModal = closeRecurringExpenseModal;
+window.onRecurringEnvelopeChange = onRecurringEnvelopeChange;
+window.handleSaveRecurringExpense = handleSaveRecurringExpense;
+window.handleDeleteRecurringExpense = handleDeleteRecurringExpense;
 window.openExpenseModal = openExpenseModal;
 window.closeExpenseModal = closeExpenseModal;
 window.handleSaveExpense = handleSaveExpense;

@@ -628,6 +628,60 @@ function doPost(e) {
       }
     }
 
+    // ==================== 1ب. عمليات المصاريف الدورية ====================
+    else if (action === 'addRecurringExpense') {
+      let recSheet = getRecurringExpensesSheet(ss);
+      if (!recSheet) {
+        recSheet = ss.insertSheet(SHEET_NAMES.RECURRING_EXPENSES);
+        recSheet.getRange(1, 1, 1, 6).setValues([['الظرف', 'البيان', 'المبلغ', 'طريقة الدفع', 'المستفيد', 'ملاحظات']]);
+      }
+
+      const item = payload.recurring || {};
+      const lastCol = Math.max(6, recSheet.getLastColumn());
+      const headers = recSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+      const findCol = (patterns, fallback) => {
+        for (let c = 0; c < headers.length; c++) {
+          const h = headers[c].toLowerCase();
+          if (patterns.some(p => h.includes(p))) return c + 1; // 1-based
+        }
+        return fallback;
+      };
+
+      const envCol = findCol(['ظرف', 'envelope'], 1);
+      const stmtCol = findCol(['بيان', 'وصف', 'بند', 'اسم', 'مصروف', 'statement'], 2);
+      const amtCol = findCol(['مبلغ', 'قيمة', 'سعر', 'amount'], 3);
+      const payCol = findCol(['دفع', 'حساب', 'طريقة', 'payment'], -1);
+      const benCol = findCol(['مستفيد', 'beneficiar'], -1);
+      const noteCol = findCol(['ملاحظ', 'note'], -1);
+
+      const lastRow = recSheet.getLastRow();
+      let targetRow = Math.max(2, lastRow + 1);
+      const checkColLetter = columnToLetter(envCol);
+      const existing = recSheet.getRange(`${checkColLetter}2:${checkColLetter}${Math.max(2, lastRow + 1)}`).getValues();
+      for (let i = 0; i < existing.length; i++) {
+        if (!existing[i][0]) {
+          targetRow = i + 2;
+          break;
+        }
+      }
+
+      if (envCol > 0) recSheet.getRange(targetRow, envCol).setValue(item.envelope || '');
+      if (stmtCol > 0) recSheet.getRange(targetRow, stmtCol).setValue(item.statement || '');
+      if (amtCol > 0) recSheet.getRange(targetRow, amtCol).setValue(Number(item.amount) || 0);
+      if (payCol > 0) recSheet.getRange(targetRow, payCol).setValue(item.paymentMethod || '');
+      if (benCol > 0) recSheet.getRange(targetRow, benCol).setValue(normalizeBeneficiariesText(item.beneficiaries));
+      if (noteCol > 0) recSheet.getRange(targetRow, noteCol).setValue(item.note || '');
+    }
+
+    else if (action === 'deleteRecurringExpense') {
+      const recSheet = getRecurringExpensesSheet(ss);
+      const rowIndex = Number(payload.rowIndex);
+      if (recSheet && rowIndex >= 2) {
+        const lastCol = Math.max(6, recSheet.getLastColumn());
+        recSheet.getRange(rowIndex, 1, 1, lastCol).clearContent();
+      }
+    }
+
     // ==================== 2. عمليات استلاف الأظرفة ====================
     else if (action === 'addLoan') {
       const loanSheet = ss.getSheetByName(SHEET_NAMES.LOANS);

@@ -511,10 +511,16 @@
           </select>
         </div>
 
-        <button onclick="openExpenseModal()"
-          class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm transition">
-          <i class="fa-solid fa-plus"></i> تسجيل مصروف يومي
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openRecurringExpenseModal()"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 shadow-sm transition">
+            <i class="fa-solid fa-bolt text-amber-300"></i> إضافة مصروف دوري
+          </button>
+          <button onclick="openExpenseModal()"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm transition">
+            <i class="fa-solid fa-plus"></i> تسجيل مصروف يومي
+          </button>
+        </div>
       </div>
 
       <!-- إحصائيات القائمة المفلترة (إجمالي، أكثر بند متكرر وعدد مصاريفه، الأعلى تكلفة) -->
@@ -1004,6 +1010,92 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== 1ب. نافذة إضافة وإدارة المصاريف الدورية ==================== -->
+  <div id="recurringExpenseModal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl max-h-[92vh] max-h-[92dvh] flex flex-col overflow-hidden gap-3.5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+        <div>
+          <h3 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-500"></i>
+            <span>المصاريف الدورية (قوالب التعبئة السريعة)</span>
+          </h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">أضف مصروفاً متكرراً ليظهر تلقائياً عند اختيار ظرفه في نموذج المصاريف</p>
+        </div>
+        <button onclick="closeRecurringExpenseModal()" class="text-slate-400 hover:text-slate-600 text-lg p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto flex-1 min-h-0 space-y-4 pr-0.5">
+        <form id="recurringExpenseForm" onsubmit="handleSaveRecurringExpense(event)"
+          class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">الظرف *</label>
+              <select id="recEnvelope" required onchange="onRecurringEnvelopeChange(this.value)"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold bg-white focus:outline-none focus:border-indigo-500"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">المبلغ الافتراضي (دج)</label>
+              <input type="number" step="1" min="0" id="recAmount" placeholder="مثال: 2200"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-800 bg-white focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">البيان (اسم المصروف الدوري) *</label>
+              <input type="text" id="recStatement" required placeholder="مثال: فايبر، دروس خصوصية..."
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">طريقة الدفع</label>
+              <select id="recPaymentMethod"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold bg-white focus:outline-none focus:border-indigo-500">
+                <option value="كاش">💵 كاش (نقدي)</option>
+                <option value="بريدي موب">🏦 حساب CCP / بريدي موب</option>
+                <option value="حساب أورو">💶 حساب أورو (€)</option>
+                <option value="حساب USDT">🌐 حساب USDT ($)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">
+              <i class="fa-solid fa-users text-teal-600 ml-1"></i>المستفيد (اختياري)
+            </label>
+            <div id="recBeneficiariesContainer"
+              class="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات (اختياري)</label>
+            <input type="text" id="recNote" placeholder="أي ملاحظة افتراضية..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="submit"
+              class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> حفظ في المصاريف الدورية
+            </button>
+          </div>
+        </form>
+
+        <!-- قائمة المصاريف الدورية المسجلة حالياً -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h4 class="text-xs font-extrabold text-slate-700">المصاريف الدورية المسجلة حالياً</h4>
+            <span id="recurringExpensesCount" class="text-[11px] font-bold text-slate-400">0 بنود</span>
+          </div>
+          <div id="recurringExpensesListContainer" class="space-y-2"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1591,7 +1683,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=65"></script>
+  <script src="app.js?v=66"></script>
 </body>
 
 </html>
