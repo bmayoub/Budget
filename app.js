@@ -5173,6 +5173,40 @@ function renderRecurringBillsSection() {
       ? `<span class="text-[10px] text-slate-400 truncate">• ${escapeHtml(bill.note)}</span>`
       : '';
 
+    // مقارنة قيمة الفاتورة مع الرصيد المتوفر حالياً في الظرف بشريط تقدم
+    const billAmount = Number(bill.amount) || 0;
+    const envObj = (state.data && Array.isArray(state.data.envelopes))
+      ? state.data.envelopes.find(e => String(e.name || '').trim() === String(bill.envelope || '').trim())
+      : null;
+    const envAvailable = envObj ? Math.max(0, Number(envObj.netBalance) || 0) : 0;
+    const coveragePct = billAmount > 0 ? Math.min(100, Math.round((envAvailable / billAmount) * 100)) : 100;
+    const isCovered = envAvailable >= billAmount;
+    const shortfall = Math.max(0, billAmount - envAvailable);
+    const barColorClass = isCovered
+      ? 'bg-emerald-500'
+      : (coveragePct >= 50 ? 'bg-amber-500' : 'bg-rose-500');
+    const coverageTextClass = isCovered
+      ? 'text-emerald-700'
+      : (coveragePct >= 50 ? 'text-amber-700' : 'text-rose-700');
+
+    const coverageBarHtml = !isPaid
+      ? `
+        <div class="pt-2 mt-1 border-t border-slate-100/90 space-y-1">
+          <div class="flex items-center justify-between gap-2 text-[10px] font-bold">
+            <span class="${coverageTextClass} truncate">
+              ${isCovered
+                ? `✅ الظرف يغطي الفاتورة (المتوفر: ${formatDZD(envAvailable)})`
+                : `⚠️ ينقص ${formatDZD(shortfall)} (المتوفر بالظرف: ${formatDZD(envAvailable)})`}
+            </span>
+            <span class="${coverageTextClass} shrink-0">${coveragePct}%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+            <div class="${barColorClass} h-1.5 rounded-full transition-all duration-300" style="width: ${coveragePct}%"></div>
+          </div>
+        </div>
+      `
+      : '';
+
     const actionsHtml = isPaid
       ? `
         <button type="button" onclick="handleToggleRecurringBillStatus(${bill.rowIndex})"
@@ -5185,7 +5219,7 @@ function renderRecurringBillsSection() {
       : `
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="handlePayRecurringBill(${bill.rowIndex})"
-            class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow-2xs transition">
+            class="${isCovered ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-400 hover:bg-slate-500'} active:scale-95 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow-2xs transition">
             <i class="fa-solid fa-check-double text-[10px]"></i>
             <span>دفع وتسجيل</span>
           </button>
@@ -5198,32 +5232,35 @@ function renderRecurringBillsSection() {
       `;
 
     return `
-      <div class="rounded-xl p-2.5 sm:p-3 border ${cardBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition">
-        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-          <div class="w-10 h-10 rounded-xl ${isPaid ? 'bg-emerald-100 text-emerald-700' : (isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700')} flex flex-col items-center justify-center shrink-0 leading-tight">
-            <span class="text-[9px] font-bold opacity-80">يوم</span>
-            <span class="text-sm font-extrabold">${dueDay}</span>
+      <div class="rounded-xl p-2.5 sm:p-3 border ${cardBorder} space-y-1.5 transition">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
+            <div class="w-10 h-10 rounded-xl ${isPaid ? 'bg-emerald-100 text-emerald-700' : (isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700')} flex flex-col items-center justify-center shrink-0 leading-tight">
+              <span class="text-[9px] font-bold opacity-80">يوم</span>
+              <span class="text-sm font-extrabold">${dueDay}</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-800 ${isPaid ? 'line-through opacity-75' : ''}">${escapeHtml(bill.statement)}</span>
+                ${statusBadge}
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(bill.envelope)}</span>
+                <span class="text-[10px] text-slate-500 bg-slate-50 border border-slate-200/70 px-1.5 py-0.5 rounded">${escapeHtml(bill.paymentMethod || 'كاش')}</span>
+                ${benHtml}
+                ${noteHtml}
+              </div>
+            </div>
           </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs sm:text-sm font-extrabold text-slate-800 ${isPaid ? 'line-through opacity-75' : ''}">${escapeHtml(bill.statement)}</span>
-              ${statusBadge}
+          <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+            <div class="text-right">
+              <div class="text-sm font-extrabold ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">${formatDZD(bill.amount)}</div>
+              ${bill.date ? `<div class="text-[10px] text-slate-400">${escapeHtml(bill.date)}</div>` : ''}
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap mt-1">
-              <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(bill.envelope)}</span>
-              <span class="text-[10px] text-slate-500 bg-slate-50 border border-slate-200/70 px-1.5 py-0.5 rounded">${escapeHtml(bill.paymentMethod || 'كاش')}</span>
-              ${benHtml}
-              ${noteHtml}
-            </div>
+            ${actionsHtml}
           </div>
         </div>
-        <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
-          <div class="text-right">
-            <div class="text-sm font-extrabold ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">${formatDZD(bill.amount)}</div>
-            ${bill.date ? `<div class="text-[10px] text-slate-400">${escapeHtml(bill.date)}</div>` : ''}
-          </div>
-          ${actionsHtml}
-        </div>
+        ${coverageBarHtml}
       </div>
     `;
   }).join('');

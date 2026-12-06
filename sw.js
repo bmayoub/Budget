@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v69-move-recurring-bills-to-expenses';
+const CACHE_NAME = 'budget-pwa-v70-bill-envelope-coverage-bar';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
