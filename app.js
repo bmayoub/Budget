@@ -5360,19 +5360,69 @@ async function handleToggleRecurringBillStatus(rowIndex) {
   const newStatus = currentlyPaid ? 'قيد الانتظار' : 'مدفوع';
   const todayStr = new Date().toISOString().slice(0, 10);
 
+  let matchedExpense = null;
+  if (currentlyPaid) {
+    const expenses = (state.data && Array.isArray(state.data.expenses)) ? state.data.expenses : [];
+    const targetEnv = String(bill.envelope || '').trim();
+    const targetStmt = String(bill.statement || '').trim();
+    const targetDate = String(bill.date || '').trim();
+
+    // البحث من الأحدث للأقدم عن المصروف المطابق لهذه الفاتورة (بنفس التاريخ أولاً ثم بنفس الظرف والبيان)
+    for (let i = expenses.length - 1; i >= 0; i--) {
+      const e = expenses[i];
+      if (String(e.envelope || '').trim() === targetEnv && String(e.statement || '').trim() === targetStmt) {
+        if (targetDate && String(e.date || '').trim() === targetDate) {
+          matchedExpense = e;
+          break;
+        }
+        if (!matchedExpense) matchedExpense = e;
+      }
+    }
+
+    const confirmMsg = matchedExpense
+      ? `هل تريد إلغاء دفع "${bill.statement}" وحذف المصروف المسجل (${formatDZD(matchedExpense.amount)} بتاريخ ${matchedExpense.date}) من المصاريف اليومية؟`
+      : `هل تريد إرجاع حالة فاتورة "${bill.statement}" إلى "قيد الانتظار"؟`;
+    if (!confirm(confirmMsg)) return;
+
+    if (matchedExpense) {
+      // استرجاع رصيد الحساب محلياً وحذف المصروف من القائمة
+      if (state.data.accounts) {
+        const amt = Number(matchedExpense.amount) || 0;
+        const pm = String(matchedExpense.paymentMethod || 'كاش');
+        const key = pm === 'كاش' ? 'cash' : (pm.includes('أورو') ? 'euro' : (pm.includes('USDT') ? 'usdt' : 'ccp'));
+        if (state.data.accounts[key]) {
+          state.data.accounts[key].totalOut = Math.max(0, (Number(state.data.accounts[key].totalOut) || 0) - amt);
+          state.data.accounts[key].balance = (Number(state.data.accounts[key].balance) || 0) + amt;
+        }
+      }
+      state.data.expenses = state.data.expenses.filter(e => Number(e.rowIndex) !== Number(matchedExpense.rowIndex));
+    }
+  }
+
   bill.status = newStatus;
   if (newStatus === 'مدفوع') bill.date = todayStr;
 
   saveToLocal();
-  renderRecurringBillsSection();
-  showToast(newStatus === 'مدفوع' ? `تم تحديد "${bill.statement}" كمدفوع` : `تم إرجاع "${bill.statement}" إلى قيد الانتظار`);
+  populateMonthSelector();
+  renderAll();
+  if (newStatus === 'مدفوع') {
+    showToast(`تم تحديد "${bill.statement}" كمدفوع`);
+  } else if (matchedExpense) {
+    showToast(`↩️ تم إلغاء دفع "${bill.statement}" وحذف المصروف من المصاريف اليومية`);
+  } else {
+    showToast(`تم إرجاع "${bill.statement}" إلى قيد الانتظار`);
+  }
 
   if (state.scriptUrl) {
     await postToGoogleSheet({
       action: 'toggleRecurringBillStatus',
       rowIndex: bill.rowIndex,
       status: newStatus,
-      date: todayStr
+      date: todayStr,
+      deleteExpenseRowIndex: matchedExpense ? matchedExpense.rowIndex : null,
+      billEnvelope: bill.envelope,
+      billStatement: bill.statement,
+      billDate: bill.date || ''
     });
   }
 }

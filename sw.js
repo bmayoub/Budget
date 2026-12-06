@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v70-bill-envelope-coverage-bar';
+const CACHE_NAME = 'budget-pwa-v71-cancel-bill-deletes-expense';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

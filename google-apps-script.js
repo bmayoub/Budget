@@ -815,12 +815,52 @@ function doPost(e) {
 
     else if (action === 'toggleRecurringBillStatus') {
       const billsSheet = getRecurringBillsSheet(ss);
+      const expSheet = ss.getSheetByName(SHEET_NAMES.EXPENSES);
       const rowIndex = Number(payload.rowIndex);
       const newStatus = String(payload.status || 'قيد الانتظار').trim();
       if (billsSheet && rowIndex >= 6) {
         billsSheet.getRange(rowIndex, 7).setValue(newStatus);
         if (newStatus === 'مدفوع' && payload.date) {
           billsSheet.getRange(rowIndex, 1).setValue(payload.date);
+        }
+      }
+
+      // عند إلغاء الدفع (الرجوع إلى "قيد الانتظار")، حذف المصروف المطابق من "المصاريف اليومية"
+      if (newStatus === 'قيد الانتظار' && expSheet) {
+        const benCol = getExpenseBeneficiaryColIndex(expSheet);
+        const targetEnv = String(payload.billEnvelope || '').trim();
+        const targetStmt = String(payload.billStatement || '').trim();
+        const targetDate = String(payload.billDate || '').trim();
+        let rowToDelete = Number(payload.deleteExpenseRowIndex) || 0;
+
+        // التحقق من تطابق الصف المرسل أو البحث من الأسفل للأعلى عن أحدث صف مطابق
+        let confirmedRow = 0;
+        if (rowToDelete >= 2 && rowToDelete <= expSheet.getLastRow()) {
+          const checkVals = expSheet.getRange(rowToDelete, 1, 1, 3).getValues()[0];
+          const rEnv = String(checkVals[1] || '').trim();
+          const rStmt = String(checkVals[2] || '').trim();
+          if ((!targetEnv || rEnv === targetEnv) && (!targetStmt || rStmt === targetStmt)) {
+            confirmedRow = rowToDelete;
+          }
+        }
+        if (!confirmedRow && targetEnv && targetStmt) {
+          const expVals = expSheet.getDataRange().getValues();
+          for (let i = expVals.length - 1; i >= 1; i--) {
+            const rDate = formatDateVal(expVals[i][0], tz);
+            const rEnv = String(expVals[i][1] || '').trim();
+            const rStmt = String(expVals[i][2] || '').trim();
+            if (rEnv === targetEnv && rStmt === targetStmt) {
+              if (targetDate && rDate === targetDate) {
+                confirmedRow = i + 1;
+                break;
+              }
+              if (!confirmedRow) confirmedRow = i + 1;
+            }
+          }
+        }
+
+        if (confirmedRow >= 2) {
+          expSheet.getRange(confirmedRow, 1, 1, Math.max(6, benCol)).clearContent();
         }
       }
     }
