@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v67-add-envelope-modal';
+const CACHE_NAME = 'budget-pwa-v68-recurring-bills-and-beneficiaries-sync';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

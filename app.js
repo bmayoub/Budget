@@ -322,7 +322,10 @@ function getInitialSheetSnapshot() {
     }),
     feedingCycles: cycleDefs,
     expenses: [],
-    loans: []
+    loans: [],
+    beneficiaries: ['أيوب', 'أسماء', 'أنس', 'أكرم', 'أمجد', 'العائلة', 'الأقارب', 'الأبوين', 'الأبناء'],
+    recurringExpenses: [],
+    recurringBills: []
   };
 
   recalculateSheetFormulasLocally(snapshot);
@@ -1190,6 +1193,7 @@ function renderAll() {
   updateDemoButtonUI();
   populateEnvelopeSelects();
   renderAccountCards();
+  renderRecurringBillsSection();
   renderSummaryCards();
   renderDashboardEnvelopesGrid();
   renderCharts();
@@ -4946,7 +4950,8 @@ async function syncWithGoogleSheets(silent = false) {
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
         transfers: resData.transfers || (state.data && state.data.transfers),
         beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
-        recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || [])
+        recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || []),
+        recurringBills: Array.isArray(resData.recurringBills) ? resData.recurringBills : ((state.data && state.data.recurringBills) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -4987,7 +4992,8 @@ async function postToGoogleSheet(payload) {
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
         transfers: resData.transfers || (state.data && state.data.transfers),
         beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
-        recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || [])
+        recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || []),
+        recurringBills: Array.isArray(resData.recurringBills) ? resData.recurringBills : ((state.data && state.data.recurringBills) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -5054,6 +5060,307 @@ function toggleAccountsSection(event) {
   }
 }
 
+// ==================== لوحة متابعة الفواتير الدورية الشهرية ====================
+function toggleRecurringBillsSection(event) {
+  if (event && event.target && event.target.closest('button')) return;
+  const wrap = document.getElementById('recurringBillsBodyWrap');
+  const header = document.getElementById('recurringBillsHeaderBar');
+  const chevron = document.getElementById('recurringBillsChevron');
+  if (!wrap) return;
+
+  const isHidden = wrap.classList.toggle('hidden');
+  if (chevron) {
+    chevron.classList.toggle('rotate-180', !isHidden);
+  }
+  if (header) {
+    if (isHidden) {
+      header.classList.remove('border-b', 'border-slate-100', 'pb-2.5');
+    } else {
+      header.classList.add('border-b', 'border-slate-100', 'pb-2.5');
+    }
+  }
+}
+
+function renderRecurringBillsSection() {
+  const container = document.getElementById('recurringBillsListContainer');
+  if (!container) return;
+
+  const bills = (state.data && Array.isArray(state.data.recurringBills)) ? state.data.recurringBills : [];
+  const totalEl = document.getElementById('billsTotalAmount');
+  const paidEl = document.getElementById('billsPaidAmount');
+  const remEl = document.getElementById('billsRemainingAmount');
+  const barEl = document.getElementById('billsProgressBar');
+  const countBadge = document.getElementById('billsCountBadge');
+  const alertBadge = document.getElementById('billsAlertBadge');
+
+  const todayDay = new Date().getDate();
+  let totalAmount = 0;
+  let paidAmount = 0;
+  let paidCount = 0;
+  let overdueCount = 0;
+  let soonCount = 0;
+
+  bills.forEach(b => {
+    const amt = Number(b.amount) || 0;
+    const isPaid = String(b.status || '').trim() === 'مدفوع';
+    const dueDay = Number(b.dueDay) || 1;
+    totalAmount += amt;
+    if (isPaid) {
+      paidAmount += amt;
+      paidCount++;
+    } else if (todayDay > dueDay) {
+      overdueCount++;
+    } else if (dueDay - todayDay <= 5) {
+      soonCount++;
+    }
+  });
+
+  const remainingAmount = Math.max(0, totalAmount - paidAmount);
+  const pct = totalAmount > 0 ? Math.min(100, Math.round((paidAmount / totalAmount) * 100)) : 0;
+
+  if (totalEl) totalEl.textContent = formatDZD(totalAmount);
+  if (paidEl) paidEl.textContent = formatDZD(paidAmount);
+  if (remEl) remEl.textContent = formatDZD(remainingAmount);
+  if (barEl) barEl.style.width = `${pct}%`;
+  if (countBadge) countBadge.textContent = `${paidCount} / ${bills.length} مدفوعة`;
+
+  if (alertBadge) {
+    if (overdueCount > 0) {
+      alertBadge.textContent = `🔴 ${overdueCount} متأخرة`;
+      alertBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+    } else if (soonCount > 0) {
+      alertBadge.textContent = `🟠 ${soonCount} قريباً`;
+      alertBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+    } else {
+      alertBadge.className = 'hidden';
+    }
+  }
+
+  if (bills.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-4 px-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+        لا توجد فواتير دورية محمّلة حالياً. اضغط على زر <b>مزامنة</b> بالأعلى لجلب جدول "الفواتير الدورية" من Google Sheets.
+      </div>
+    `;
+    return;
+  }
+
+  const sorted = [...bills].sort((a, b) => (Number(a.dueDay) || 1) - (Number(b.dueDay) || 1));
+  container.innerHTML = sorted.map(bill => {
+    const isPaid = String(bill.status || '').trim() === 'مدفوع';
+    const dueDay = Number(bill.dueDay) || 1;
+    const isOverdue = !isPaid && todayDay > dueDay;
+    const isSoon = !isPaid && !isOverdue && (dueDay - todayDay <= 5);
+
+    let statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">⚪ قيد الانتظار</span>';
+    let cardBorder = 'border-slate-200/80 bg-white';
+    if (isPaid) {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">🟢 مدفوع</span>';
+      cardBorder = 'border-emerald-200/70 bg-emerald-50/30';
+    } else if (isOverdue) {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">🔴 متأخرة</span>';
+      cardBorder = 'border-rose-200 bg-rose-50/30';
+    } else if (isSoon) {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">🟠 قريباً</span>';
+      cardBorder = 'border-amber-200 bg-amber-50/30';
+    }
+
+    const benList = Array.isArray(bill.beneficiaries) ? bill.beneficiaries : [];
+    const benHtml = benList.length > 0
+      ? `<span class="text-[10px] text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded font-semibold">${escapeHtml(benList.join('، '))}</span>`
+      : '';
+    const noteHtml = bill.note
+      ? `<span class="text-[10px] text-slate-400 truncate">• ${escapeHtml(bill.note)}</span>`
+      : '';
+
+    const actionsHtml = isPaid
+      ? `
+        <button type="button" onclick="handleToggleRecurringBillStatus(${bill.rowIndex})"
+          class="text-[11px] font-bold text-slate-500 hover:text-amber-700 bg-white hover:bg-amber-50 border border-slate-200 px-2.5 py-1.5 rounded-xl transition shrink-0"
+          title="إرجاع الحالة إلى قيد الانتظار">
+          <i class="fa-solid fa-rotate-left text-[10px]"></i>
+          <span class="mr-1 hidden sm:inline">إلغاء الدفع</span>
+        </button>
+      `
+      : `
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="handlePayRecurringBill(${bill.rowIndex})"
+            class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow-2xs transition">
+            <i class="fa-solid fa-check-double text-[10px]"></i>
+            <span>دفع وتسجيل</span>
+          </button>
+          <button type="button" onclick="handleToggleRecurringBillStatus(${bill.rowIndex})"
+            class="text-[11px] font-bold text-slate-500 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 px-2 py-1.5 rounded-xl transition"
+            title="تحديد كمدفوع فقط بدون تسجيل مصروف جديد">
+            <i class="fa-solid fa-check text-[10px]"></i>
+          </button>
+        </div>
+      `;
+
+    return `
+      <div class="rounded-xl p-2.5 sm:p-3 border ${cardBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition">
+        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+          <div class="w-10 h-10 rounded-xl ${isPaid ? 'bg-emerald-100 text-emerald-700' : (isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700')} flex flex-col items-center justify-center shrink-0 leading-tight">
+            <span class="text-[9px] font-bold opacity-80">يوم</span>
+            <span class="text-sm font-extrabold">${dueDay}</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-800 ${isPaid ? 'line-through opacity-75' : ''}">${escapeHtml(bill.statement)}</span>
+              ${statusBadge}
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap mt-1">
+              <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(bill.envelope)}</span>
+              <span class="text-[10px] text-slate-500 bg-slate-50 border border-slate-200/70 px-1.5 py-0.5 rounded">${escapeHtml(bill.paymentMethod || 'كاش')}</span>
+              ${benHtml}
+              ${noteHtml}
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+          <div class="text-right">
+            <div class="text-sm font-extrabold ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">${formatDZD(bill.amount)}</div>
+            ${bill.date ? `<div class="text-[10px] text-slate-400">${escapeHtml(bill.date)}</div>` : ''}
+          </div>
+          ${actionsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function handlePayRecurringBill(rowIndex) {
+  const bills = (state.data && Array.isArray(state.data.recurringBills)) ? state.data.recurringBills : [];
+  const bill = bills.find(b => Number(b.rowIndex) === Number(rowIndex));
+  if (!bill) return;
+
+  const input = prompt(
+    `تأكيد دفع وتسجيل الفاتورة في المصاريف اليومية:\n"${bill.statement}" — ظرف: ${bill.envelope}\n\nأدخل المبلغ المدفوع (دج):`,
+    String(Number(bill.amount) || 0)
+  );
+  if (input === null) return;
+
+  const amount = Number(String(input).replace(/[^\d.-]/g, ''));
+  if (!amount || amount <= 0) {
+    showToast('يرجى إدخال مبلغ صحيح أكبر من الصفر', true);
+    return;
+  }
+
+  const available = getAvailableBalanceForExpense(bill.envelope, '');
+  if (available <= 0 || amount > available) {
+    const errMsg = `❌ عملية مرفوضة: المبلغ المطلوب (${formatDZD(amount)}) أكبر من الرصيد الموجود في ظرف "${bill.envelope}" (${formatDZD(available)}). لا يُسمح بظهور الظرف بقيمة سالبة!`;
+    showToast(errMsg, true);
+    alert(errMsg);
+    return;
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const maxRow = state.data.expenses.reduce((m, e) => Math.max(m, Number(e.rowIndex) || 1), 1);
+  const expenseObj = {
+    rowIndex: maxRow + 1,
+    date: todayStr,
+    envelope: bill.envelope,
+    statement: bill.statement,
+    amount: amount,
+    paymentMethod: bill.paymentMethod || 'كاش',
+    note: bill.note || '',
+    beneficiaries: Array.isArray(bill.beneficiaries) ? [...bill.beneficiaries] : []
+  };
+
+  // محاكاة للتأكد من عدم تحول أي ظرف لرصيد سالب
+  const simData = JSON.parse(JSON.stringify(state.data));
+  simData.expenses.push(expenseObj);
+  recalculateSheetFormulasLocally(simData);
+  const negEnv = simData.envelopes.find(e => e.name === bill.envelope && Number(e.netBalance) < 0);
+  if (negEnv) {
+    const errMsg = `❌ عملية مرفوضة: هذه العملية ستجعل رصيد ظرف "${negEnv.name}" سالباً (${formatDZD(negEnv.netBalance)})!`;
+    showToast(errMsg, true);
+    alert(errMsg);
+    return;
+  }
+
+  // تحديث فوري محلي للمصاريف والحسابات وحالة الفاتورة
+  state.data.expenses.push(expenseObj);
+  if (state.data.accounts) {
+    const pm = String(expenseObj.paymentMethod || 'كاش');
+    const key = pm === 'كاش' ? 'cash' : (pm.includes('أورو') ? 'euro' : (pm.includes('USDT') ? 'usdt' : 'ccp'));
+    if (state.data.accounts[key]) {
+      state.data.accounts[key].totalOut = Math.max(0, (Number(state.data.accounts[key].totalOut) || 0) + amount);
+      state.data.accounts[key].balance = (Number(state.data.accounts[key].balance) || 0) - amount;
+    }
+  }
+  bill.status = 'مدفوع';
+  bill.date = todayStr;
+
+  saveToLocal();
+  populateMonthSelector();
+  renderAll();
+  showToast(`✅ تم دفع وتسجيل فاتورة "${bill.statement}" (${formatDZD(amount)})`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'payRecurringBill',
+      bill: {
+        rowIndex: bill.rowIndex,
+        date: todayStr,
+        envelope: bill.envelope,
+        statement: bill.statement,
+        amount: amount,
+        paymentMethod: bill.paymentMethod || 'كاش',
+        note: bill.note || '',
+        beneficiaries: Array.isArray(bill.beneficiaries) ? bill.beneficiaries : []
+      }
+    });
+  }
+}
+
+async function handleToggleRecurringBillStatus(rowIndex) {
+  const bills = (state.data && Array.isArray(state.data.recurringBills)) ? state.data.recurringBills : [];
+  const bill = bills.find(b => Number(b.rowIndex) === Number(rowIndex));
+  if (!bill) return;
+
+  const currentlyPaid = String(bill.status || '').trim() === 'مدفوع';
+  const newStatus = currentlyPaid ? 'قيد الانتظار' : 'مدفوع';
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  bill.status = newStatus;
+  if (newStatus === 'مدفوع') bill.date = todayStr;
+
+  saveToLocal();
+  renderRecurringBillsSection();
+  showToast(newStatus === 'مدفوع' ? `تم تحديد "${bill.statement}" كمدفوع` : `تم إرجاع "${bill.statement}" إلى قيد الانتظار`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'toggleRecurringBillStatus',
+      rowIndex: bill.rowIndex,
+      status: newStatus,
+      date: todayStr
+    });
+  }
+}
+
+async function resetRecurringBillsForNewMonth() {
+  const bills = (state.data && Array.isArray(state.data.recurringBills)) ? state.data.recurringBills : [];
+  if (bills.length === 0) {
+    showToast('لا توجد فواتير لتصفيرها', true);
+    return;
+  }
+  if (!confirm('هل تريد بدء شهر جديد وإرجاع حالة جميع الفواتير الدورية إلى "قيد الانتظار"؟')) return;
+
+  bills.forEach(b => {
+    b.status = 'قيد الانتظار';
+  });
+
+  saveToLocal();
+  renderRecurringBillsSection();
+  showToast('🔄 تم تصفير حالة الفواتير الدورية لبدء شهر جديد');
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({ action: 'resetRecurringBillsMonth' });
+  }
+}
+
 function openEnvelopeExpenses(envName, event) {
   if (event) event.stopPropagation();
   const filterEnv = document.getElementById('filterEnvelopeSelect');
@@ -5086,6 +5393,10 @@ function openEnvelopeExpenses(envName, event) {
 window.openEnvelopeExpenses = openEnvelopeExpenses;
 window.openBeneficiaryExpenses = openBeneficiaryExpenses;
 window.toggleAccountsSection = toggleAccountsSection;
+window.toggleRecurringBillsSection = toggleRecurringBillsSection;
+window.handlePayRecurringBill = handlePayRecurringBill;
+window.handleToggleRecurringBillStatus = handleToggleRecurringBillStatus;
+window.resetRecurringBillsForNewMonth = resetRecurringBillsForNewMonth;
 window.openAccountInflowsListModal = openAccountInflowsListModal;
 window.closeAccountInflowsListModal = closeAccountInflowsListModal;
 window.openAccountIncomeModal = openAccountIncomeModal;

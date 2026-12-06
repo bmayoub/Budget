@@ -17,23 +17,37 @@ const SHEET_NAMES = {
   FEEDING: 'تغذية الأظرفة',
   ACCOUNTS: 'إدارة الحسابات',
   TRANSFERS: 'التحويلات المالية',
-  BENEFICIARIES: 'المستفيدين',
-  RECURRING_EXPENSES: 'المصاريف الدورية'
+  BENEFICIARIES: 'تقرير المستفيدين',
+  BENEFICIARIES_FALLBACK: 'المستفيدين',
+  RECURRING_EXPENSES: 'المصاريف الدورية',
+  RECURRING_BILLS: 'الفواتير الدورية'
 };
 
-// البحث المرن عن ورقة المصاريف الدورية
+// البحث المرن عن ورقة المصاريف الدورية (دون الخلط مع ورقة الفواتير الدورية)
 function getRecurringExpensesSheet(ss) {
   return ss.getSheetByName(SHEET_NAMES.RECURRING_EXPENSES)
     || ss.getSheets().find(s => {
       const n = String(s.getName() || '');
+      if (n.includes('فواتير') || n.includes('الفواتير')) return false;
       return n.includes('الدورية') || n.includes('المتكررة');
     })
     || null;
 }
 
-// البحث المرن عن ورقة المستفيدين
+// البحث المرن عن ورقة الفواتير الدورية
+function getRecurringBillsSheet(ss) {
+  return ss.getSheetByName(SHEET_NAMES.RECURRING_BILLS)
+    || ss.getSheets().find(s => {
+      const n = String(s.getName() || '');
+      return (n.includes('فواتير') || n.includes('الفواتير')) && (n.includes('الدورية') || n.includes('الشهرية'));
+    })
+    || null;
+}
+
+// البحث المرن عن ورقة المستفيدين / تقرير المستفيدين
 function getBeneficiariesSheet(ss) {
   return ss.getSheetByName(SHEET_NAMES.BENEFICIARIES)
+    || ss.getSheetByName(SHEET_NAMES.BENEFICIARIES_FALLBACK)
     || ss.getSheetByName('المستفيدون')
     || ss.getSheets().find(s => String(s.getName() || '').includes('مستفيد'))
     || null;
@@ -55,9 +69,11 @@ function getExpenseBeneficiaryColIndex(expSheet) {
 
 function normalizeBeneficiariesText(val) {
   if (Array.isArray(val)) {
-    return val.map(v => String(v || '').trim()).filter(Boolean).join('، ');
+    return val.map(v => String(v || '').trim()).filter(Boolean).join(', ');
   }
-  return String(val || '').trim();
+  const str = String(val || '').trim();
+  if (!str || str === '0') return '';
+  return str.split(/[،,]+/).map(v => v.trim()).filter(Boolean).join(', ');
 }
 
 // تحويل أي قيمة رقمية أو نص يحتوي على "دج" أو "€" أو "$" وفواصل إلى رقم صافي
@@ -372,7 +388,8 @@ function readAllBudgetData() {
       const amount = parseNum(row[3]);
       if (!d && !env && !amount) continue;
 
-      const rawBen = (benColIdx >= 0 && benColIdx < row.length) ? String(row[benColIdx] || '').trim() : '';
+      let rawBen = (benColIdx >= 0 && benColIdx < row.length) ? String(row[benColIdx] || '').trim() : '';
+      if (rawBen === '0') rawBen = '';
       const benList = rawBen
         ? rawBen.split(/[،,+/]+/).map(s => s.trim()).filter(Boolean)
         : [];
@@ -390,38 +407,46 @@ function readAllBudgetData() {
     }
   }
 
-  // 5ب. قراءة صفحة "المستفيدين"
+  // 5ب. قراءة صفحة "تقرير المستفيدين" (أو "المستفيدين")
   const beneficiaries = [];
   const benSheet = getBeneficiariesSheet(ss);
   if (benSheet) {
     const benVals = benSheet.getDataRange().getValues();
     if (benVals.length > 0) {
-      // تحديد عمود الاسم تلقائياً من صف العناوين
+      // البحث عن صف العناوين في أول 10 صفوف (مثلاً الصف 6 العمود B في "تقرير المستفيدين")
       let nameCol = 0;
-      const headerRow = benVals[0] || [];
+      let startRow = 0;
       let foundHeader = false;
-      for (let c = 0; c < headerRow.length; c++) {
-        const h = String(headerRow[c] || '').trim();
-        if (h.includes('اسم') || h.includes('المستفيد') || h.includes('مستفيد') || h.toLowerCase().includes('name')) {
-          nameCol = c;
-          foundHeader = true;
-          break;
+      const scanLimit = Math.min(10, benVals.length);
+      for (let r = 0; r < scanLimit && !foundHeader; r++) {
+        const row = benVals[r] || [];
+        for (let c = 0; c < row.length; c++) {
+          const h = String(row[c] || '').trim();
+          if (h === 'المستفيد' || h === 'اسم المستفيد' || h.includes('اسم') || h.toLowerCase() === 'name') {
+            nameCol = c;
+            startRow = r + 1;
+            foundHeader = true;
+            break;
+          }
         }
       }
-      // إذا كان العمود الأول أرقاماً تسلسلية (مثل # أو م أو 1, 2, 3) ننتقل للعمود الثاني
-      if (!foundHeader && headerRow.length >= 2) {
-        const h0 = String(headerRow[0] || '').trim();
+      if (!foundHeader && benVals[0] && benVals[0].length >= 2) {
+        const h0 = String(benVals[0][0] || '').trim();
         const r1c0 = benVals.length > 1 ? String(benVals[1][0] || '').trim() : '';
         if (h0 === '#' || h0 === 'م' || h0.includes('رقم') || (/^\d+$/.test(r1c0) && String(benVals[1][1] || '').trim())) {
           nameCol = 1;
+          startRow = 1;
         }
       }
-      const startRow = foundHeader || (benVals.length > 1 && (String(headerRow[nameCol] || '').includes('المستفيد') || String(headerRow[nameCol] || '').includes('الاسم') || String(headerRow[nameCol] || '').includes('اسم'))) ? 1 : 0;
       const seen = {};
       for (let r = startRow; r < benVals.length; r++) {
         const val = String((benVals[r] && benVals[r][nameCol]) || '').trim();
-        if (!val || /^\d+$/.test(val)) continue;
-        if (val === 'المجموع' || val === 'الإجمالي' || val === 'المجموع الإجمالي') continue;
+        if (!val) {
+          if (beneficiaries.length > 0) break;
+          continue;
+        }
+        if (val === 'المجموع' || val === 'الإجمالي' || val === 'المجموع الإجمالي') break;
+        if (/^\d+$/.test(val)) continue;
         if (!seen[val]) {
           seen[val] = true;
           beneficiaries.push(val);
@@ -479,6 +504,40 @@ function readAllBudgetData() {
     }
   }
 
+  // 5د. قراءة صفحة "الفواتير الدورية" (لوحة متابعة الفواتير الشهرية)
+  const recurringBills = [];
+  const billsSheet = getRecurringBillsSheet(ss);
+  if (billsSheet) {
+    const billVals = billsSheet.getDataRange().getValues();
+    // الصف 5 (index 4) هو صف العناوين: A التاريخ | B يوم الدفعة | C الظرف | D البيان | E المبلغ | F طريقة الدفع | G الحالة | H ملاحظات | I المستفيد
+    for (let r = 5; r < billVals.length; r++) {
+      const row = billVals[r];
+      const envelope = String(row[2] || '').trim();
+      const statement = String(row[3] || '').trim();
+      const amount = parseNum(row[4]);
+      if (!envelope && !statement && !amount) continue;
+
+      let rawBen = String(row[8] || '').trim();
+      if (rawBen === '0') rawBen = '';
+      const benList = rawBen
+        ? rawBen.split(/[،,+/]+/).map(s => s.trim()).filter(Boolean)
+        : [];
+
+      recurringBills.push({
+        rowIndex: r + 1,
+        date: formatDateVal(row[0], tz),
+        dueDay: Math.max(1, Math.min(31, parseInt(row[1], 10) || 1)),
+        envelope: envelope,
+        statement: statement || envelope,
+        amount: amount,
+        paymentMethod: String(row[5] || 'كاش').trim(),
+        status: String(row[6] || 'قيد الانتظار').trim() || 'قيد الانتظار',
+        note: String(row[7] || '').trim(),
+        beneficiaries: benList
+      });
+    }
+  }
+
   // 6. قراءة "استلاف الأظرفة"
   const loans = [];
   if (loanSheet) {
@@ -520,7 +579,8 @@ function readAllBudgetData() {
     accountInflows,
     transfers,
     beneficiaries,
-    recurringExpenses
+    recurringExpenses,
+    recurringBills
   };
 }
 
@@ -680,6 +740,103 @@ function doPost(e) {
       if (recSheet && rowIndex >= 2) {
         const lastCol = Math.max(6, recSheet.getLastColumn());
         recSheet.getRange(rowIndex, 1, 1, lastCol).clearContent();
+      }
+    }
+
+    // ==================== 1ج. عمليات الفواتير الدورية ====================
+    else if (action === 'payRecurringBill') {
+      const billsSheet = getRecurringBillsSheet(ss);
+      const expSheet = ss.getSheetByName(SHEET_NAMES.EXPENSES);
+      const feedSheet = ss.getSheetByName(SHEET_NAMES.FEEDING);
+      const bill = payload.bill || {};
+      const rowIndex = Number(bill.rowIndex);
+      const amount = Number(bill.amount) || 0;
+      const dateStr = bill.date || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+      const envName = String(bill.envelope || '').trim();
+
+      if (amount <= 0 || !envName) {
+        return createJsonResponse({ status: 'error', message: 'بيانات الفاتورة غير مكتملة' });
+      }
+
+      // التحقق من توفر الرصيد في الظرف قبل تسجيل المصروف
+      if (feedSheet) {
+        const numEnvCols = Math.max(23, feedSheet.getLastColumn() - 7);
+        const headerNames = feedSheet.getRange(7, 8, 1, numEnvCols).getValues()[0];
+        const netBalances = feedSheet.getRange(11, 8, 1, numEnvCols).getValues()[0];
+        const envIdx = headerNames.findIndex(n => String(n || '').trim() === envName);
+        if (envIdx !== -1) {
+          const availableInEnv = parseNum(netBalances[envIdx]);
+          if (amount > availableInEnv) {
+            return createJsonResponse({
+              status: 'error',
+              message: `عملية مرفوضة: المبلغ (${amount}) أكبر من الرصيد المتاح في ظرف "${envName}" (${availableInEnv})`
+            });
+          }
+        }
+      }
+
+      // 1. تسجيل الفاتورة كمصروف في "المصاريف اليومية"
+      if (expSheet) {
+        const lastRow = expSheet.getLastRow();
+        let targetRow = Math.max(2, lastRow + 1);
+        const existing = expSheet.getRange('A2:A' + Math.max(2, lastRow + 1)).getValues();
+        for (let i = 0; i < existing.length; i++) {
+          if (!existing[i][0]) {
+            targetRow = i + 2;
+            break;
+          }
+        }
+
+        expSheet.getRange(targetRow, 1, 1, 6).setValues([[
+          dateStr,
+          envName,
+          bill.statement || '',
+          amount,
+          bill.paymentMethod || 'كاش',
+          bill.note || ''
+        ]]);
+
+        const benCol = getExpenseBeneficiaryColIndex(expSheet);
+        const benText = normalizeBeneficiariesText(bill.beneficiaries);
+        if (benCol > 6) {
+          if (!expSheet.getRange(1, benCol).getValue()) {
+            expSheet.getRange(1, benCol).setValue('المستفيد');
+          }
+          expSheet.getRange(targetRow, benCol).setValue(benText);
+        }
+      }
+
+      // 2. تحديث حالة وتاريخ الفاتورة في شيت "الفواتير الدورية" (مع الحفاظ على المبلغ المرجعي في العمود E)
+      if (billsSheet && rowIndex >= 6) {
+        billsSheet.getRange(rowIndex, 1).setValue(dateStr);
+        billsSheet.getRange(rowIndex, 7).setValue('مدفوع');
+      }
+    }
+
+    else if (action === 'toggleRecurringBillStatus') {
+      const billsSheet = getRecurringBillsSheet(ss);
+      const rowIndex = Number(payload.rowIndex);
+      const newStatus = String(payload.status || 'قيد الانتظار').trim();
+      if (billsSheet && rowIndex >= 6) {
+        billsSheet.getRange(rowIndex, 7).setValue(newStatus);
+        if (newStatus === 'مدفوع' && payload.date) {
+          billsSheet.getRange(rowIndex, 1).setValue(payload.date);
+        }
+      }
+    }
+
+    else if (action === 'resetRecurringBillsMonth') {
+      const billsSheet = getRecurringBillsSheet(ss);
+      if (billsSheet) {
+        const lastRow = billsSheet.getLastRow();
+        if (lastRow >= 6) {
+          const stmts = billsSheet.getRange(6, 4, lastRow - 5, 1).getValues();
+          for (let i = 0; i < stmts.length; i++) {
+            if (String(stmts[i][0] || '').trim()) {
+              billsSheet.getRange(6 + i, 7).setValue('قيد الانتظار');
+            }
+          }
+        }
       }
     }
 
