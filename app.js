@@ -1031,6 +1031,8 @@ function handleFloatingAddClick() {
   const currentTab = state.currentTab || 'dashboard';
   if (currentTab === 'loans') {
     openLoanModal();
+  } else if (currentTab === 'recurring') {
+    openRecurringExpenseModal();
   } else {
     openExpenseModal();
   }
@@ -1191,6 +1193,7 @@ function renderAll() {
   populateEnvelopeSelects();
   renderAccountCards();
   renderRecurringBillsSection();
+  renderRecurringExpensesPage();
   renderSummaryCards();
   renderDashboardEnvelopesGrid();
   renderCharts();
@@ -1346,6 +1349,14 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
     filterLoanEnv.innerHTML = `<option value="ALL">كل الأظرفة (${state.data.envelopes.length})</option>` +
       state.data.envelopes.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join('');
     filterLoanEnv.value = prevLoanEnv;
+  }
+
+  const filterRecEnv = document.getElementById('recurringPageEnvFilter');
+  if (filterRecEnv) {
+    const prevRecFilter = filterRecEnv.value || 'ALL';
+    filterRecEnv.innerHTML = `<option value="ALL">كل الأظرفة (${state.data.envelopes.length})</option>` +
+      state.data.envelopes.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join('');
+    filterRecEnv.value = [...filterRecEnv.options].some(o => o.value === prevRecFilter) ? prevRecFilter : 'ALL';
   }
 
   const filterBen = document.getElementById('filterBeneficiarySelect');
@@ -2839,6 +2850,7 @@ async function handleSaveRecurringExpense(event) {
   document.getElementById('recNote').value = '';
   renderRecurringBeneficiaryCheckboxes([]);
   renderRecurringExpensesManagerList();
+  renderRecurringExpensesPage();
   showToast(`⚡ تمت إضافة "${statement}" إلى المصاريف الدورية`);
 
   if (state.scriptUrl) {
@@ -2847,6 +2859,7 @@ async function handleSaveRecurringExpense(event) {
       recurring: recObj
     });
     renderRecurringExpensesManagerList();
+    renderRecurringExpensesPage();
   }
 }
 
@@ -2856,12 +2869,145 @@ async function handleDeleteRecurringExpense(rowIndex) {
   state.data.recurringExpenses = state.data.recurringExpenses.filter(r => Number(r.rowIndex) !== Number(rowIndex));
   saveToLocal();
   renderRecurringExpensesManagerList();
+  renderRecurringExpensesPage();
   showToast('تم حذف المصروف الدوري');
 
   if (state.scriptUrl) {
     await postToGoogleSheet({ action: 'deleteRecurringExpense', rowIndex });
     renderRecurringExpensesManagerList();
+    renderRecurringExpensesPage();
   }
+}
+
+function renderRecurringExpensesPage() {
+  const container = document.getElementById('recurringPageListContainer');
+  const countBadge = document.getElementById('recurringPageCountBadge');
+  if (!container) return;
+
+  const allRec = (state.data && Array.isArray(state.data.recurringExpenses)) ? state.data.recurringExpenses : [];
+  const search = String(document.getElementById('recurringPageSearch')?.value || '').trim().toLowerCase();
+  const envFilter = document.getElementById('recurringPageEnvFilter')?.value || 'ALL';
+
+  const filtered = allRec.filter(item => {
+    if (envFilter !== 'ALL' && String(item.envelope || '').trim() !== envFilter) return false;
+    if (search) {
+      const hay = `${item.statement || ''} ${item.envelope || ''} ${item.note || ''} ${(item.beneficiaries || []).join(' ')}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  if (countBadge) {
+    countBadge.textContent = `${filtered.length} ${filtered.length === 1 ? 'بند' : filtered.length === 2 ? 'بندان' : 'بنود'}`;
+  }
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/70 shadow-2xs space-y-1.5">
+        <i class="fa-solid fa-bolt text-amber-400 text-2xl"></i>
+        <p class="text-sm font-bold text-slate-600">${allRec.length === 0 ? 'لا توجد مصاريف دورية مسجلة بعد' : 'لا توجد نتائج مطابقة للبحث'}</p>
+        <p class="text-xs text-slate-400">${allRec.length === 0 ? 'أضف مصاريفك المتكررة من زر "إضافة مصروف دوري" لتسجيلها لاحقاً بضغطة واحدة' : 'جرّب تغيير البحث أو فلتر الظرف'}</p>
+      </div>
+    `;
+    return;
+  }
+
+  const envColorMap = {};
+  (state.data.envelopes || []).forEach((env, idx) => {
+    envColorMap[env.name] = env.color || ENVELOPE_COLORS[idx % ENVELOPE_COLORS.length] || '#f59e0b';
+  });
+
+  container.innerHTML = filtered.map(item => {
+    const envColor = envColorMap[item.envelope] || '#f59e0b';
+    const bens = parseBeneficiaries(item.beneficiaries);
+    const bensHtml = bens.map(b => `<span class="px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/70 text-[10px] font-bold">${escapeHtml(b)}</span>`).join('');
+    const pm = String(item.paymentMethod || '').trim();
+    const pmHtml = pm
+      ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/70 text-[10px] font-semibold">${escapeHtml(pm)}</span>`
+      : '';
+
+    return `
+      <div class="bg-white rounded-2xl p-3 sm:p-3.5 shadow-2xs border border-slate-200/80 flex items-stretch gap-2.5">
+        <div class="w-1 rounded-full shrink-0" style="background-color: ${envColor}"></div>
+        <div class="flex-1 min-w-0 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 space-y-1">
+              <div class="font-bold text-slate-800 text-sm sm:text-[15px] leading-snug break-words">${escapeHtml(item.statement || item.envelope)}</div>
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(item.envelope)}</span>
+                ${pmHtml}
+                ${bensHtml}
+              </div>
+            </div>
+            ${Number(item.amount) > 0 ? `<span class="text-sm sm:text-base font-extrabold text-indigo-700 whitespace-nowrap shrink-0">${formatDZD(item.amount)}</span>` : ''}
+          </div>
+          ${item.note ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(item.note)}</div>` : ''}
+          <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-slate-100">
+            <button type="button" onclick="quickRecordRecurringExpense(${item.rowIndex})"
+              class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-2xs transition">
+              <i class="fa-solid fa-bolt text-[10px]"></i>
+              <span>تسجيل كمصروف</span>
+            </button>
+            <button type="button" onclick="handleDeleteRecurringExpense(${item.rowIndex})"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-xs font-bold flex items-center gap-1 transition"
+              title="حذف المصروف الدوري">
+              <i class="fa-solid fa-trash text-[11px]"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function quickRecordRecurringExpense(rowIndex) {
+  const list = (state.data && Array.isArray(state.data.recurringExpenses)) ? state.data.recurringExpenses : [];
+  const item = list.find(r => Number(r.rowIndex) === Number(rowIndex));
+  if (!item) return;
+
+  openExpenseModal(null, item.envelope || null);
+
+  const envSelect = document.getElementById('expEnvelope');
+  if (envSelect && item.envelope) {
+    const targetEnv = String(item.envelope).trim();
+    if (![...envSelect.options].some(o => o.value === targetEnv)) {
+      const opt = document.createElement('option');
+      opt.value = targetEnv;
+      opt.textContent = targetEnv;
+      envSelect.appendChild(opt);
+    }
+    envSelect.value = targetEnv;
+    onExpenseEnvelopeChange(targetEnv);
+  }
+
+  const stmtInput = document.getElementById('expStatement');
+  const amtInput = document.getElementById('expAmount');
+  const paySelect = document.getElementById('expPaymentMethod');
+  const noteInput = document.getElementById('expNote');
+
+  if (stmtInput && item.statement) stmtInput.value = item.statement;
+  if (amtInput && Number(item.amount) > 0) amtInput.value = Number(item.amount);
+  if (paySelect && item.paymentMethod) {
+    const pm = String(item.paymentMethod).trim();
+    if ([...paySelect.options].some(o => o.value === pm)) {
+      paySelect.value = pm;
+    } else if (pm.includes('كاش')) {
+      paySelect.value = 'كاش';
+    } else if (pm.includes('بريدي') || pm.includes('CCP') || pm.includes('جاري')) {
+      paySelect.value = 'بريدي موب';
+    } else if (pm.includes('أورو') || pm.includes('يورو')) {
+      paySelect.value = 'حساب أورو';
+    } else if (pm.includes('USDT')) {
+      paySelect.value = 'حساب USDT';
+    }
+  }
+  if (noteInput && item.note) noteInput.value = item.note;
+
+  const bens = parseBeneficiaries(item.beneficiaries);
+  if (bens.length > 0) {
+    renderExpenseBeneficiaryCheckboxes(bens);
+  }
+  validateExpenseModalLive();
 }
 
 function onExpenseEnvelopeChange(envName) {
@@ -4971,7 +5117,7 @@ function toggleMobileSidebar() {
 }
 
 // ==================== التنقل بين الصفحات ====================
-const ALL_APP_TABS = ['dashboard', 'envelopes', 'expenses', 'bills', 'stats', 'loans', 'feeding', 'plan'];
+const ALL_APP_TABS = ['dashboard', 'envelopes', 'expenses', 'recurring', 'bills', 'stats', 'loans', 'feeding', 'plan'];
 
 function switchTab(tabName) {
   if (!ALL_APP_TABS.includes(tabName)) tabName = 'dashboard';
@@ -5009,6 +5155,8 @@ function switchTab(tabName) {
     renderDashboardEnvelopesGrid();
   } else if (tabName === 'bills') {
     renderRecurringBillsSection();
+  } else if (tabName === 'recurring') {
+    renderRecurringExpensesPage();
   } else if (tabName === 'loans') {
     renderLoansList();
   } else if (tabName === 'feeding' || tabName === 'plan') {
@@ -5623,6 +5771,8 @@ window.closeRecurringExpenseModal = closeRecurringExpenseModal;
 window.onRecurringEnvelopeChange = onRecurringEnvelopeChange;
 window.handleSaveRecurringExpense = handleSaveRecurringExpense;
 window.handleDeleteRecurringExpense = handleDeleteRecurringExpense;
+window.renderRecurringExpensesPage = renderRecurringExpensesPage;
+window.quickRecordRecurringExpense = quickRecordRecurringExpense;
 window.openExpenseModal = openExpenseModal;
 window.closeExpenseModal = closeExpenseModal;
 window.handleSaveExpense = handleSaveExpense;
