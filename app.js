@@ -2295,158 +2295,213 @@ function renderExpensesList() {
     ...envLoans.map(loan => ({ itemKind: 'LOAN', date: String(loan.date || ''), data: loan }))
   ].sort((a, b) => b.date.localeCompare(a.date));
 
-  container.innerHTML = combinedItems.map(item => {
-    if (item.itemKind === 'LOAN') {
-      const loan = item.data;
-      const isIncoming = loan.toEnvelope === envFilter;
-      const isPermanent = loan.type === 'تحويل للادخار';
-      const effectiveAmt = isPermanent ? (Number(loan.amount) || 0) : (Number(loan.remainingAmount) || 0);
+  // خريطة ألوان الأظرفة للشريط الجانبي الأنيق
+  const envColorMap = {};
+  (state.data.envelopes || []).forEach((env, idx) => {
+    envColorMap[env.name] = env.color || CHART_COLORS[idx % CHART_COLORS.length] || '#e11d48';
+  });
 
-      const cardBorder = isIncoming
-        ? 'border-emerald-200/90 bg-emerald-50/20'
-        : 'border-amber-200/90 bg-amber-50/20';
-      const iconStyle = isIncoming
-        ? 'bg-emerald-100 text-emerald-700'
-        : 'bg-amber-100 text-amber-700';
-      const iconClass = isIncoming
-        ? 'fa-hand-holding-dollar'
-        : 'fa-right-left';
-      const dirBadge = isIncoming
-        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-        : 'bg-amber-100 text-amber-800 border-amber-200';
-      const dirText = isIncoming
-        ? (isPermanent ? '📥 تحويل وارد للظرف' : '📥 استلاف قام به الظرف')
-        : (isPermanent ? '📤 تحويل مأخوذ من الظرف' : '📤 سلفة أُخذت من الظرف');
-      const otherEnvLabel = isIncoming
-        ? `من ظرف: ${escapeHtml(loan.fromEnvelope)}`
-        : `إلى ظرف: ${escapeHtml(loan.toEnvelope)}`;
-      const amountColor = isIncoming ? 'text-emerald-600' : 'text-amber-600';
-      const sign = isIncoming ? '+' : '-';
+  // تنسيق عنوان اليوم بالعربية (مع تمييز اليوم وأمس)
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const yestDate = new Date();
+  yestDate.setDate(yestDate.getDate() - 1);
+  const yesterdayIso = yestDate.toISOString().slice(0, 10);
+  const arDays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const arMonths = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-      let statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
-      if (loan.status === 'تم الإرجاع' || loan.status === 'تم التحويل') {
-        statusBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      } else if (loan.status === 'خطأ') {
-        statusBadge = 'bg-red-50 text-red-700 border-red-200';
-      }
+  const formatDayHeaderLabel = (isoStr) => {
+    if (!isoStr || isoStr.length < 10) return isoStr || 'بدون تاريخ';
+    const parts = isoStr.slice(0, 10).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return isoStr;
+    const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+    const dayName = arDays[dObj.getDay()] || '';
+    const monthName = arMonths[parts[1] - 1] || '';
+    const baseText = `${dayName} ${parts[2]} ${monthName} ${parts[0]}`;
+    if (isoStr.slice(0, 10) === todayIso) return `اليوم • ${baseText}`;
+    if (isoStr.slice(0, 10) === yesterdayIso) return `أمس • ${baseText}`;
+    return baseText;
+  };
 
-      return `
-        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border ${cardBorder} flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl ${iconStyle} flex items-center justify-center font-bold shrink-0">
-              <i class="fa-solid ${iconClass}"></i>
-            </div>
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${dirBadge}">${dirText}</span>
-                <span class="font-bold text-slate-800 text-sm sm:text-base leading-snug break-words">${otherEnvLabel}</span>
-                <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${statusBadge}">${escapeHtml(loan.status)}</span>
+  // تجميع العمليات حسب اليوم (تصميم التطبيقات البنكية الحديثة)
+  const dayGroups = [];
+  const dayGroupMap = new Map();
+  combinedItems.forEach(item => {
+    const key = item.date ? item.date.slice(0, 10) : 'بدون تاريخ';
+    if (!dayGroupMap.has(key)) {
+      const grp = { dateKey: key, items: [], daySpent: 0 };
+      dayGroupMap.set(key, grp);
+      dayGroups.push(grp);
+    }
+    const grp = dayGroupMap.get(key);
+    grp.items.push(item);
+    if (item.itemKind === 'EXPENSE') {
+      grp.daySpent += Number(item.data.amount) || 0;
+    }
+  });
+
+  container.innerHTML = dayGroups.map(group => {
+    const rowsHtml = group.items.map(item => {
+      if (item.itemKind === 'LOAN') {
+        const loan = item.data;
+        const isIncoming = loan.toEnvelope === envFilter;
+        const isPermanent = loan.type === 'تحويل للادخار';
+        const effectiveAmt = isPermanent ? (Number(loan.amount) || 0) : (Number(loan.remainingAmount) || 0);
+
+        const accentColor = isIncoming ? '#10b981' : '#f59e0b';
+        const dirBadge = isIncoming
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-amber-50 text-amber-700 border-amber-200';
+        const dirText = isIncoming
+          ? (isPermanent ? '📥 تحويل وارد' : '📥 استلاف وارد')
+          : (isPermanent ? '📤 تحويل صادر' : '📤 سلفة صادرة');
+        const otherEnvLabel = isIncoming
+          ? `من: ${escapeHtml(loan.fromEnvelope)}`
+          : `إلى: ${escapeHtml(loan.toEnvelope)}`;
+        const amountColor = isIncoming ? 'text-emerald-600' : 'text-amber-600';
+        const sign = isIncoming ? '+' : '-';
+
+        let statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
+        if (loan.status === 'تم الإرجاع' || loan.status === 'تم التحويل') {
+          statusBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        } else if (loan.status === 'خطأ') {
+          statusBadge = 'bg-red-50 text-red-700 border-red-200';
+        }
+
+        return `
+          <div class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 transition flex items-stretch gap-2.5">
+            <div class="w-1 rounded-full shrink-0" style="background-color: ${accentColor}"></div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-bold text-slate-800 text-sm leading-snug break-words">
+                  ${otherEnvLabel}
+                  ${loan.reason ? `<span class="text-xs font-normal text-slate-500"> — ${escapeHtml(loan.reason)}</span>` : ''}
+                </div>
+                <div class="text-left shrink-0">
+                  <span class="text-sm sm:text-base font-extrabold ${amountColor} whitespace-nowrap" dir="ltr">${sign} ${formatDZD(loan.amount)}</span>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
-                <span>السبب: <b class="text-slate-700">${escapeHtml(loan.reason || 'بدون سبب')}</b></span>
-                ${!isPermanent ? `<span>• الأصلي: <b>${formatDZD(loan.amount)}</b> | المرجع: <b class="text-emerald-600">${formatDZD(loan.repaidAmount)}</b> | المتبقي: <b class="text-rose-600">${formatDZD(loan.remainingAmount)}</b></span>` : ''}
-                <span dir="ltr" class="text-slate-400"><i class="fa-regular fa-calendar ml-1"></i>${escapeHtml(loan.date)}</span>
-                ${loan.note ? `<span class="text-slate-400">• ${escapeHtml(loan.note)}</span>` : ''}
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex flex-wrap items-center gap-1 text-[11px]">
+                  <span class="px-1.5 py-0.5 rounded-md border font-bold ${dirBadge}">${dirText}</span>
+                  <span class="px-1.5 py-0.5 rounded-md border font-bold ${statusBadge}">${escapeHtml(loan.status)}</span>
+                  ${(!isPermanent && Number(loan.repaidAmount) > 0) ? `<span class="text-[10px] text-slate-500">متبقي: <b class="text-rose-600">${formatDZD(effectiveAmt)}</b></span>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${loan.type === 'سلفة مؤقتة' && loan.remainingAmount > 0 ? `
+                    <button
+                      onclick="quickRepayLoan(${loan.rowIndex})"
+                      class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 transition"
+                      title="إرجاع السلفة"
+                    >
+                      <i class="fa-solid fa-check text-[9px]"></i>
+                      <span>إرجاع</span>
+                    </button>
+                  ` : ''}
+                  <button
+                    onclick="openLoanModal(${loan.rowIndex})"
+                    class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-blue-50 text-slate-500 hover:text-blue-600 flex items-center justify-center transition"
+                    title="تعديل الاستلاف"
+                  >
+                    <i class="fa-solid fa-pen text-[11px]"></i>
+                  </button>
+                  <button
+                    onclick="handleDeleteLoan(${loan.rowIndex})"
+                    class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition"
+                    title="حذف الاستلاف"
+                  >
+                    <i class="fa-solid fa-trash text-[11px]"></i>
+                  </button>
+                </div>
               </div>
+              ${loan.note ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(loan.note)}</div>` : ''}
             </div>
           </div>
+        `;
+      }
 
-          <div class="flex items-center gap-3 shrink-0 mr-auto sm:mr-0">
-            <div class="text-left">
-              <span class="text-base sm:text-lg font-extrabold ${amountColor}" dir="ltr">${sign} ${formatDZD(loan.amount)}</span>
-              ${(!isPermanent && Number(loan.repaidAmount) > 0) ? `<div class="text-[10px] text-slate-400">الأثر الحالي: ${sign}${formatDZD(effectiveAmt)}</div>` : ''}
+      const exp = item.data;
+      const pm = String(exp.paymentMethod || 'كاش');
+      const isCash = pm === 'كاش';
+      const isEuro = pm.includes('أورو') || pm.includes('يورو');
+      const isUsdt = pm.includes('USDT');
+      const payBadge = isCash
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+        : isEuro
+          ? 'bg-amber-50 text-amber-700 border-amber-200/80'
+          : isUsdt
+            ? 'bg-purple-50 text-purple-700 border-purple-200/80'
+            : 'bg-blue-50 text-blue-700 border-blue-200/80';
+      const payLabel = isCash
+        ? 'كاش'
+        : isEuro
+          ? 'أورو'
+          : isUsdt
+            ? 'USDT'
+            : 'بريدي موب';
+      const expBens = parseBeneficiaries(exp.beneficiaries);
+      const bensBadgesHtml = expBens.length
+        ? expBens.map(b => `<span class="px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/70 font-bold text-[10px]">${escapeHtml(b)}</span>`).join('')
+        : '';
+      const envColor = envColorMap[exp.envelope] || '#e11d48';
+
+      return `
+        <div class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 transition flex items-stretch gap-2.5">
+          <!-- شريط جانبي رفيع بلون الظرف -->
+          <div class="w-1 rounded-full shrink-0" style="background-color: ${envColor}"></div>
+
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <!-- السطر الأول: البيان على اليمين + المبلغ على اليسار -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-bold text-slate-800 text-sm sm:text-[15px] leading-snug break-words">${escapeHtml(exp.statement || exp.envelope)}</div>
+              <span class="text-sm sm:text-base font-extrabold text-rose-600 whitespace-nowrap shrink-0">${formatDZD(exp.amount)}</span>
             </div>
-            <div class="flex items-center gap-1">
-              ${loan.type === 'سلفة مؤقتة' && loan.remainingAmount > 0 ? `
+
+            <!-- السطر الثاني: الوسوم المدمجة + أزرار التعديل والحذف -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1 min-w-0">
+                <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold text-[10px]">${escapeHtml(exp.envelope)}</span>
+                <span class="px-1.5 py-0.5 rounded-md border font-semibold text-[10px] ${payBadge}">${payLabel}</span>
+                ${bensBadgesHtml}
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
                 <button
-                  onclick="quickRepayLoan(${loan.rowIndex})"
-                  class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 transition"
-                  title="إرجاع السلفة"
+                  onclick="openExpenseModal(${exp.rowIndex})"
+                  class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-blue-50 text-slate-500 hover:text-blue-600 flex items-center justify-center transition"
+                  title="تعديل"
                 >
-                  <i class="fa-solid fa-check text-[10px]"></i>
-                  <span class="hidden sm:inline">إرجاع</span>
+                  <i class="fa-solid fa-pen text-[11px]"></i>
                 </button>
-              ` : ''}
-              <button
-                onclick="openLoanModal(${loan.rowIndex})"
-                class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"
-                title="تعديل الاستلاف"
-              >
-                <i class="fa-solid fa-pen text-xs"></i>
-              </button>
-              <button
-                onclick="handleDeleteLoan(${loan.rowIndex})"
-                class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition"
-                title="حذف الاستلاف"
-              >
-                <i class="fa-solid fa-trash text-xs"></i>
-              </button>
+                <button
+                  onclick="handleDeleteExpense(${exp.rowIndex})"
+                  class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition"
+                  title="حذف"
+                >
+                  <i class="fa-solid fa-trash text-[11px]"></i>
+                </button>
+              </div>
             </div>
+
+            ${exp.note ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(exp.note)}</div>` : ''}
           </div>
         </div>
       `;
-    }
-
-    const exp = item.data;
-    const pm = String(exp.paymentMethod || 'كاش');
-    const isCash = pm === 'كاش';
-    const isEuro = pm.includes('أورو') || pm.includes('يورو');
-    const isUsdt = pm.includes('USDT');
-    const payBadge = isCash
-      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-      : isEuro
-        ? 'bg-amber-50 text-amber-700 border-amber-200'
-        : isUsdt
-          ? 'bg-purple-50 text-purple-700 border-purple-200'
-          : 'bg-blue-50 text-blue-700 border-blue-200';
-    const payLabel = isCash
-      ? '💵 كاش'
-      : isEuro
-        ? '💶 حساب أورو'
-        : isUsdt
-          ? '🌐 حساب USDT'
-          : '📱 بريدي موب';
-    const expBens = parseBeneficiaries(exp.beneficiaries);
-    const bensBadgesHtml = expBens.length
-      ? expBens.map(b => `<span class="px-2 py-0.5 rounded-md border bg-teal-50 text-teal-700 border-teal-200 font-bold text-[11px]"><i class="fa-solid fa-user text-[9px] ml-1"></i>${escapeHtml(b)}</span>`).join('')
-      : '';
+    }).join('');
 
     return `
-      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/70 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold shrink-0">
-            <i class="fa-solid fa-bag-shopping"></i>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <!-- رأس اليوم (تاريخ اليوم + إجمالي صرف اليوم) -->
+        <div class="bg-slate-50/90 px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
+            <i class="fa-regular fa-calendar text-emerald-600 text-[11px]"></i>
+            <span>${escapeHtml(formatDayHeaderLabel(group.dateKey))}</span>
+            <span class="text-[10px] font-bold bg-slate-200/70 text-slate-600 px-1.5 py-0.5 rounded-full">${group.items.length}</span>
           </div>
-          <div class="min-w-0">
-            <div class="font-bold text-slate-800 text-sm sm:text-base leading-snug break-words">${escapeHtml(exp.statement || exp.envelope)}</div>
-            <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mt-1">
-              <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold">${escapeHtml(exp.envelope)}</span>
-              <span class="px-2 py-0.5 rounded-md border font-semibold ${payBadge}">${payLabel}</span>
-              ${bensBadgesHtml}
-              <span dir="ltr" class="text-slate-400"><i class="fa-regular fa-calendar ml-1"></i>${escapeHtml(exp.date)}</span>
-              ${exp.note ? `<span class="text-slate-400">• ${escapeHtml(exp.note)}</span>` : ''}
-            </div>
-          </div>
+          ${group.daySpent > 0 ? `<span class="text-xs font-extrabold text-rose-600 whitespace-nowrap">${formatDZD(group.daySpent)}</span>` : ''}
         </div>
-
-        <div class="flex items-center gap-3 shrink-0">
-          <span class="text-base sm:text-lg font-extrabold text-rose-600">${formatDZD(exp.amount)}</span>
-          <div class="flex items-center gap-1">
-            <button
-              onclick="openExpenseModal(${exp.rowIndex})"
-              class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"
-              title="تعديل"
-            >
-              <i class="fa-solid fa-pen text-xs"></i>
-            </button>
-            <button
-              onclick="handleDeleteExpense(${exp.rowIndex})"
-              class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition"
-              title="حذف"
-            >
-              <i class="fa-solid fa-trash text-xs"></i>
-            </button>
-          </div>
+        <!-- قائمة عمليات هذا اليوم -->
+        <div class="divide-y divide-slate-100">
+          ${rowsHtml}
         </div>
       </div>
     `;

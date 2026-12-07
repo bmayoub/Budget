@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v76-wrap-envelope-filter-buttons';
+const CACHE_NAME = 'budget-pwa-v77-fintech-day-grouped-expenses';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
