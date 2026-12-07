@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v91-minimal-expandable-recurring-expense-cards';
+const CACHE_NAME = 'budget-pwa-v92-modern-day-grouped-loans';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
