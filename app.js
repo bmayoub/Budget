@@ -5592,39 +5592,64 @@ function renderRecurringBillsSection() {
         </div>
       `;
 
+    const statusDotClass = isPaid
+      ? 'bg-emerald-500'
+      : isOverdue
+        ? 'bg-rose-500'
+        : isSoon
+          ? 'bg-amber-500'
+          : 'bg-slate-300';
+
     return `
-      <div class="rounded-xl p-2.5 sm:p-3 border ${cardBorder} space-y-1.5 transition">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="flex items-start gap-2.5 min-w-0 flex-1">
-            <div class="w-10 h-10 rounded-xl ${isPaid ? 'bg-emerald-100 text-emerald-700' : (isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700')} flex flex-col items-center justify-center shrink-0 leading-tight">
-              <span class="text-[9px] font-bold opacity-80">يوم</span>
-              <span class="text-sm font-extrabold">${dueDay}</span>
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs sm:text-sm font-extrabold text-slate-800 ${isPaid ? 'line-through opacity-75' : ''}">${escapeHtml(bill.statement)}</span>
-                ${statusBadge}
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap mt-1">
-                <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(bill.envelope)}</span>
-                <span class="text-[10px] text-slate-500 bg-slate-50 border border-slate-200/70 px-1.5 py-0.5 rounded">${escapeHtml(bill.paymentMethod || 'كاش')}</span>
-                ${benHtml}
-                ${noteHtml}
-              </div>
-            </div>
+      <div onclick="toggleRecurringBillDetails(${bill.rowIndex}, event)"
+        class="rounded-xl p-3 border ${cardBorder} cursor-pointer select-none hover:border-indigo-300 transition">
+        <!-- العرض المختصر: العنوان والسعر فقط -->
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${statusDotClass}"></span>
+            <span class="text-sm font-extrabold text-slate-800 leading-snug break-words ${isPaid ? 'line-through opacity-75' : ''}">${escapeHtml(bill.statement)}</span>
           </div>
-          <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
-            <div class="text-right">
-              <div class="text-sm font-extrabold ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">${formatDZD(bill.amount)}</div>
-              ${bill.date ? `<div class="text-[10px] text-slate-400">${escapeHtml(bill.date)}</div>` : ''}
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-sm sm:text-base font-extrabold ${isPaid ? 'text-emerald-700' : 'text-slate-900'} whitespace-nowrap">${formatDZD(bill.amount)}</span>
+            <i id="billChevron-${bill.rowIndex}" class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200"></i>
+          </div>
+        </div>
+
+        <!-- التفاصيل الكاملة والأزرار تظهر عند النقر -->
+        <div id="billDetails-${bill.rowIndex}" class="hidden pt-2.5 mt-2.5 border-t border-slate-100 space-y-2.5" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between flex-wrap gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">📅 يوم ${dueDay}</span>
+              ${statusBadge}
+              <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(bill.envelope)}</span>
+              <span class="text-[10px] text-slate-500 bg-slate-50 border border-slate-200/70 px-1.5 py-0.5 rounded">${escapeHtml(bill.paymentMethod || 'كاش')}</span>
+              ${benHtml}
             </div>
+            ${bill.date ? `<span class="text-[10px] text-slate-400" dir="ltr">${escapeHtml(bill.date)}</span>` : ''}
+          </div>
+          ${noteHtml ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(bill.note)}</div>` : ''}
+          ${coverageBarHtml}
+          <div class="flex items-center justify-end gap-1.5 pt-1">
             ${actionsHtml}
           </div>
         </div>
-        ${coverageBarHtml}
       </div>
     `;
   }).join('');
+}
+
+function toggleRecurringBillDetails(rowIndex, event) {
+  if (event && event.target && event.target.closest('button')) return;
+  const details = document.getElementById(`billDetails-${rowIndex}`);
+  const chevron = document.getElementById(`billChevron-${rowIndex}`);
+  if (!details) return;
+  const wasHidden = details.classList.contains('hidden');
+  document.querySelectorAll('[id^="billDetails-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('[id^="billChevron-"]').forEach(el => el.classList.remove('rotate-180'));
+  if (wasHidden) {
+    details.classList.remove('hidden');
+    if (chevron) chevron.classList.add('rotate-180');
+  }
 }
 
 async function handlePayRecurringBill(rowIndex) {
@@ -6013,6 +6038,7 @@ window.openMobileSidebar = openMobileSidebar;
 window.closeMobileSidebar = closeMobileSidebar;
 window.toggleMobileSidebar = toggleMobileSidebar;
 window.toggleRecurringBillsSection = toggleRecurringBillsSection;
+window.toggleRecurringBillDetails = toggleRecurringBillDetails;
 window.handlePayRecurringBill = handlePayRecurringBill;
 window.handleToggleRecurringBillStatus = handleToggleRecurringBillStatus;
 window.resetRecurringBillsForNewMonth = resetRecurringBillsForNewMonth;

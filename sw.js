@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v86-add-edit-delete-recurring-bill';
+const CACHE_NAME = 'budget-pwa-v87-minimal-expandable-bill-cards';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
