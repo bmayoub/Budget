@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v78-fix-envelope-colors-ref';
+const CACHE_NAME = 'budget-pwa-v79-tap-expense-actions-no-day-total';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

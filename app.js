@@ -2368,7 +2368,8 @@ function renderExpensesList() {
         }
 
         return `
-          <div class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 transition flex items-stretch gap-2.5">
+          <div onclick="toggleExpenseRowActions('loan-${loan.rowIndex}', event)"
+            class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 active:bg-slate-100/70 transition cursor-pointer select-none flex items-stretch gap-2.5">
             <div class="w-1 rounded-full shrink-0" style="background-color: ${accentColor}"></div>
             <div class="flex-1 min-w-0 space-y-1.5">
               <div class="flex items-start justify-between gap-2">
@@ -2376,44 +2377,39 @@ function renderExpensesList() {
                   ${otherEnvLabel}
                   ${loan.reason ? `<span class="text-xs font-normal text-slate-500"> — ${escapeHtml(loan.reason)}</span>` : ''}
                 </div>
-                <div class="text-left shrink-0">
-                  <span class="text-sm sm:text-base font-extrabold ${amountColor} whitespace-nowrap" dir="ltr">${sign} ${formatDZD(loan.amount)}</span>
-                </div>
+                <span class="text-sm sm:text-base font-extrabold ${amountColor} whitespace-nowrap shrink-0" dir="ltr">${sign} ${formatDZD(loan.amount)}</span>
               </div>
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex flex-wrap items-center gap-1 text-[11px]">
-                  <span class="px-1.5 py-0.5 rounded-md border font-bold ${dirBadge}">${dirText}</span>
-                  <span class="px-1.5 py-0.5 rounded-md border font-bold ${statusBadge}">${escapeHtml(loan.status)}</span>
-                  ${(!isPermanent && Number(loan.repaidAmount) > 0) ? `<span class="text-[10px] text-slate-500">متبقي: <b class="text-rose-600">${formatDZD(effectiveAmt)}</b></span>` : ''}
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  ${loan.type === 'سلفة مؤقتة' && loan.remainingAmount > 0 ? `
-                    <button
-                      onclick="quickRepayLoan(${loan.rowIndex})"
-                      class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 transition"
-                      title="إرجاع السلفة"
-                    >
-                      <i class="fa-solid fa-check text-[9px]"></i>
-                      <span>إرجاع</span>
-                    </button>
-                  ` : ''}
-                  <button
-                    onclick="openLoanModal(${loan.rowIndex})"
-                    class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-blue-50 text-slate-500 hover:text-blue-600 flex items-center justify-center transition"
-                    title="تعديل الاستلاف"
-                  >
-                    <i class="fa-solid fa-pen text-[11px]"></i>
-                  </button>
-                  <button
-                    onclick="handleDeleteLoan(${loan.rowIndex})"
-                    class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition"
-                    title="حذف الاستلاف"
-                  >
-                    <i class="fa-solid fa-trash text-[11px]"></i>
-                  </button>
-                </div>
+              <div class="flex flex-wrap items-center gap-1 text-[11px]">
+                <span class="px-1.5 py-0.5 rounded-md border font-bold ${dirBadge}">${dirText}</span>
+                <span class="px-1.5 py-0.5 rounded-md border font-bold ${statusBadge}">${escapeHtml(loan.status)}</span>
+                ${(!isPermanent && Number(loan.repaidAmount) > 0) ? `<span class="text-[10px] text-slate-500">متبقي: <b class="text-rose-600">${formatDZD(effectiveAmt)}</b></span>` : ''}
               </div>
               ${loan.note ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(loan.note)}</div>` : ''}
+              <div id="expActions-loan-${loan.rowIndex}" class="hidden pt-2 mt-1 border-t border-slate-100 flex items-center justify-end gap-1.5" onclick="event.stopPropagation()">
+                ${loan.type === 'سلفة مؤقتة' && loan.remainingAmount > 0 ? `
+                  <button
+                    onclick="quickRepayLoan(${loan.rowIndex})"
+                    class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 transition"
+                  >
+                    <i class="fa-solid fa-check text-[10px]"></i>
+                    <span>إرجاع</span>
+                  </button>
+                ` : ''}
+                <button
+                  onclick="openLoanModal(${loan.rowIndex})"
+                  class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <i class="fa-solid fa-pen text-[11px]"></i>
+                  <span>تعديل</span>
+                </button>
+                <button
+                  onclick="handleDeleteLoan(${loan.rowIndex})"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <i class="fa-solid fa-trash text-[11px]"></i>
+                  <span>حذف</span>
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -2445,44 +2441,44 @@ function renderExpensesList() {
       const envColor = envColorMap[exp.envelope] || '#e11d48';
 
       return `
-        <div class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 transition flex items-stretch gap-2.5">
+        <div onclick="toggleExpenseRowActions('exp-${exp.rowIndex}', event)"
+          class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 active:bg-slate-100/70 transition cursor-pointer select-none flex items-stretch gap-2.5">
           <!-- شريط جانبي رفيع بلون الظرف -->
           <div class="w-1 rounded-full shrink-0" style="background-color: ${envColor}"></div>
 
           <div class="flex-1 min-w-0 space-y-1.5">
-            <!-- السطر الأول: البيان على اليمين + المبلغ على اليسار -->
-            <div class="flex items-start justify-between gap-2">
+            <!-- السطر الأول: البيان على اليمين + المبلغ على اليسار بمساحة كاملة -->
+            <div class="flex items-start justify-between gap-2.5">
               <div class="font-bold text-slate-800 text-sm sm:text-[15px] leading-snug break-words">${escapeHtml(exp.statement || exp.envelope)}</div>
               <span class="text-sm sm:text-base font-extrabold text-rose-600 whitespace-nowrap shrink-0">${formatDZD(exp.amount)}</span>
             </div>
 
-            <!-- السطر الثاني: الوسوم المدمجة + أزرار التعديل والحذف -->
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1 min-w-0">
-                <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold text-[10px]">${escapeHtml(exp.envelope)}</span>
-                <span class="px-1.5 py-0.5 rounded-md border font-semibold text-[10px] ${payBadge}">${payLabel}</span>
-                ${bensBadgesHtml}
-              </div>
-
-              <div class="flex items-center gap-1 shrink-0">
-                <button
-                  onclick="openExpenseModal(${exp.rowIndex})"
-                  class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-blue-50 text-slate-500 hover:text-blue-600 flex items-center justify-center transition"
-                  title="تعديل"
-                >
-                  <i class="fa-solid fa-pen text-[11px]"></i>
-                </button>
-                <button
-                  onclick="handleDeleteExpense(${exp.rowIndex})"
-                  class="w-7 h-7 rounded-lg bg-slate-100/90 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition"
-                  title="حذف"
-                >
-                  <i class="fa-solid fa-trash text-[11px]"></i>
-                </button>
-              </div>
+            <!-- السطر الثاني: الوسوم المدمجة -->
+            <div class="flex flex-wrap items-center gap-1 min-w-0">
+              <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold text-[10px]">${escapeHtml(exp.envelope)}</span>
+              <span class="px-1.5 py-0.5 rounded-md border font-semibold text-[10px] ${payBadge}">${payLabel}</span>
+              ${bensBadgesHtml}
             </div>
 
             ${exp.note ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(exp.note)}</div>` : ''}
+
+            <!-- شريط التعديل والحذف يظهر عند النقر على البطاقة -->
+            <div id="expActions-exp-${exp.rowIndex}" class="hidden pt-2 mt-1 border-t border-slate-100 flex items-center justify-end gap-1.5" onclick="event.stopPropagation()">
+              <button
+                onclick="openExpenseModal(${exp.rowIndex})"
+                class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <i class="fa-solid fa-pen text-[11px]"></i>
+                <span>تعديل</span>
+              </button>
+              <button
+                onclick="handleDeleteExpense(${exp.rowIndex})"
+                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <i class="fa-solid fa-trash text-[11px]"></i>
+                <span>حذف</span>
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -2490,14 +2486,13 @@ function renderExpensesList() {
 
     return `
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <!-- رأس اليوم (تاريخ اليوم + إجمالي صرف اليوم) -->
+        <!-- رأس اليوم -->
         <div class="bg-slate-50/90 px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
             <i class="fa-regular fa-calendar text-emerald-600 text-[11px]"></i>
             <span>${escapeHtml(formatDayHeaderLabel(group.dateKey))}</span>
             <span class="text-[10px] font-bold bg-slate-200/70 text-slate-600 px-1.5 py-0.5 rounded-full">${group.items.length}</span>
           </div>
-          ${group.daySpent > 0 ? `<span class="text-xs font-extrabold text-rose-600 whitespace-nowrap">${formatDZD(group.daySpent)}</span>` : ''}
         </div>
         <!-- قائمة عمليات هذا اليوم -->
         <div class="divide-y divide-slate-100">
@@ -2506,6 +2501,17 @@ function renderExpensesList() {
       </div>
     `;
   }).join('');
+}
+
+function toggleExpenseRowActions(rowKey, event) {
+  if (event && event.target && event.target.closest('button')) return;
+  const target = document.getElementById(`expActions-${rowKey}`);
+  if (!target) return;
+  const wasHidden = target.classList.contains('hidden');
+  document.querySelectorAll('[id^="expActions-"]').forEach(el => el.classList.add('hidden'));
+  if (wasHidden) {
+    target.classList.remove('hidden');
+  }
 }
 
 function getAvailableBalanceForExpense(envName, editingRowIndex = null) {
@@ -5587,6 +5593,7 @@ function openEnvelopeExpenses(envName, event) {
 window.openEnvelopeExpenses = openEnvelopeExpenses;
 window.openBeneficiaryExpenses = openBeneficiaryExpenses;
 window.toggleAccountsSection = toggleAccountsSection;
+window.toggleExpenseRowActions = toggleExpenseRowActions;
 window.openMobileSidebar = openMobileSidebar;
 window.closeMobileSidebar = closeMobileSidebar;
 window.toggleMobileSidebar = toggleMobileSidebar;
