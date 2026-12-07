@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v79-tap-expense-actions-no-day-total';
+const CACHE_NAME = 'budget-pwa-v80-expand-payment-and-beneficiary-on-tap';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

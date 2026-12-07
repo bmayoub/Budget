@@ -2447,37 +2447,41 @@ function renderExpensesList() {
           <div class="w-1 rounded-full shrink-0" style="background-color: ${envColor}"></div>
 
           <div class="flex-1 min-w-0 space-y-1.5">
-            <!-- السطر الأول: البيان على اليمين + المبلغ على اليسار بمساحة كاملة -->
+            <!-- السطر الرئيسي: البيان والظرف على اليمين + المبلغ على اليسار -->
             <div class="flex items-start justify-between gap-2.5">
-              <div class="font-bold text-slate-800 text-sm sm:text-[15px] leading-snug break-words">${escapeHtml(exp.statement || exp.envelope)}</div>
+              <div class="min-w-0 space-y-1">
+                <div class="font-bold text-slate-800 text-sm sm:text-[15px] leading-snug break-words">${escapeHtml(exp.statement || exp.envelope)}</div>
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold text-[10px]">${escapeHtml(exp.envelope)}</span>
+                </div>
+              </div>
               <span class="text-sm sm:text-base font-extrabold text-rose-600 whitespace-nowrap shrink-0">${formatDZD(exp.amount)}</span>
-            </div>
-
-            <!-- السطر الثاني: الوسوم المدمجة -->
-            <div class="flex flex-wrap items-center gap-1 min-w-0">
-              <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold text-[10px]">${escapeHtml(exp.envelope)}</span>
-              <span class="px-1.5 py-0.5 rounded-md border font-semibold text-[10px] ${payBadge}">${payLabel}</span>
-              ${bensBadgesHtml}
             </div>
 
             ${exp.note ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(exp.note)}</div>` : ''}
 
-            <!-- شريط التعديل والحذف يظهر عند النقر على البطاقة -->
-            <div id="expActions-exp-${exp.rowIndex}" class="hidden pt-2 mt-1 border-t border-slate-100 flex items-center justify-end gap-1.5" onclick="event.stopPropagation()">
-              <button
-                onclick="openExpenseModal(${exp.rowIndex})"
-                class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition"
-              >
-                <i class="fa-solid fa-pen text-[11px]"></i>
-                <span>تعديل</span>
-              </button>
-              <button
-                onclick="handleDeleteExpense(${exp.rowIndex})"
-                class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition"
-              >
-                <i class="fa-solid fa-trash text-[11px]"></i>
-                <span>حذف</span>
-              </button>
+            <!-- التفاصيل وأزرار التعديل والحذف تظهر عند النقر على البطاقة -->
+            <div id="expActions-exp-${exp.rowIndex}" class="hidden pt-2 mt-1 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2" onclick="event.stopPropagation()">
+              <div class="flex flex-wrap items-center gap-1 min-w-0">
+                <span class="px-2 py-1 rounded-lg border font-semibold text-[11px] ${payBadge}">${payLabel}</span>
+                ${bensBadgesHtml}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 mr-auto">
+                <button
+                  onclick="openExpenseModal(${exp.rowIndex})"
+                  class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <i class="fa-solid fa-pen text-[11px]"></i>
+                  <span>تعديل</span>
+                </button>
+                <button
+                  onclick="handleDeleteExpense(${exp.rowIndex})"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <i class="fa-solid fa-trash text-[11px]"></i>
+                  <span>حذف</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
