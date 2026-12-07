@@ -2628,40 +2628,31 @@ function renderExpenseRecurringQuickFill(envName) {
   const allRec = (state.data && Array.isArray(state.data.recurringExpenses)) ? state.data.recurringExpenses : [];
   const cleanEnv = String(envName || '').trim();
 
-  if (isEditing || allRec.length === 0) {
+  if (isEditing || !cleanEnv || allRec.length === 0) {
     wrap.classList.add('hidden');
     listEl.innerHTML = '';
     return;
   }
 
-  // إظهار جميع المصاريف الدورية مع وضع مصاريف الظرف المحدد حالياً في البداية
-  const ordered = [
-    ...allRec.filter(item => cleanEnv && String(item.envelope || '').trim() === cleanEnv),
-    ...allRec.filter(item => !cleanEnv || String(item.envelope || '').trim() !== cleanEnv)
-  ];
+  const matched = allRec.filter(item => String(item.envelope || '').trim() === cleanEnv);
+  if (matched.length === 0) {
+    wrap.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
 
-  window._currentRecurringQuickItems = ordered;
-  listEl.innerHTML = ordered.map((item, idx) => {
-    const isSameEnv = cleanEnv && String(item.envelope || '').trim() === cleanEnv;
-    const btnStyle = isSameEnv
-      ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
-      : 'bg-white text-emerald-900 border-emerald-300/90 hover:bg-emerald-600 hover:text-white';
-    const envPill = item.envelope && !isSameEnv
-      ? `<span class="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-semibold">${escapeHtml(item.envelope)}</span>`
-      : '';
-    return `
-      <button
-        type="button"
-        onclick="applyRecurringExpenseTemplate(${idx})"
-        class="${btnStyle} active:scale-95 border rounded-lg px-2.5 py-1 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition"
-        title="تعبئة الحقول تلقائياً (${escapeHtml(item.envelope || '')})"
-      >
-        <span>${escapeHtml(item.statement || item.envelope)}</span>
-        ${Number(item.amount) > 0 ? `<span class="text-[10px] opacity-85 font-extrabold">(${formatDZD(item.amount)})</span>` : ''}
-        ${envPill}
-      </button>
-    `;
-  }).join('');
+  window._currentRecurringQuickItems = matched;
+  listEl.innerHTML = matched.map((item, idx) => `
+    <button
+      type="button"
+      onclick="applyRecurringExpenseTemplate(${idx})"
+      class="bg-white hover:bg-emerald-600 hover:text-white active:scale-95 text-emerald-900 border border-emerald-300/90 rounded-lg px-2.5 py-1 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition"
+      title="تعبئة الحقول تلقائياً بهذا المصروف الدوري"
+    >
+      <span>${escapeHtml(item.statement || item.envelope)}</span>
+      ${Number(item.amount) > 0 ? `<span class="text-[10px] opacity-80 font-extrabold">(${formatDZD(item.amount)})</span>` : ''}
+    </button>
+  `).join('');
   wrap.classList.remove('hidden');
 }
 
@@ -2670,24 +2661,10 @@ function applyRecurringExpenseTemplate(idx) {
   const item = items[idx];
   if (!item) return;
 
-  const envSelect = document.getElementById('expEnvelope');
   const stmtInput = document.getElementById('expStatement');
   const amtInput = document.getElementById('expAmount');
   const paySelect = document.getElementById('expPaymentMethod');
   const noteInput = document.getElementById('expNote');
-
-  // تحديد الظرف الخاص بالمصروف الدوري تلقائياً
-  if (envSelect && item.envelope) {
-    const targetEnv = String(item.envelope).trim();
-    if (![...envSelect.options].some(o => o.value === targetEnv)) {
-      const opt = document.createElement('option');
-      opt.value = targetEnv;
-      opt.textContent = targetEnv;
-      envSelect.appendChild(opt);
-    }
-    envSelect.value = targetEnv;
-    onExpenseEnvelopeChange(targetEnv);
-  }
 
   if (stmtInput && item.statement) stmtInput.value = item.statement;
   if (amtInput && Number(item.amount) > 0) amtInput.value = Number(item.amount);
@@ -2713,7 +2690,7 @@ function applyRecurringExpenseTemplate(idx) {
   }
 
   validateExpenseModalLive();
-  showToast(`⚡ تمت تعبئة: ${item.statement} (${item.envelope || ''})`);
+  showToast(`⚡ تمت تعبئة: ${item.statement}`);
 }
 
 function openRecurringExpenseModal() {
