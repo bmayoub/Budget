@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v73-sidebar-month-and-sync-footer';
+const CACHE_NAME = 'budget-pwa-v74-mobile-card-titles-no-truncate';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

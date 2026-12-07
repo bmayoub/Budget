@@ -282,33 +282,33 @@
       <!-- بطاقات الحسابات الأربعة ومحافظ السيولة (كاش، CCP، أورو، USDT) - قابلة للطي عند النقر -->
       <section onclick="toggleAccountsSection(event)"
         class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 hover:border-slate-300 transition cursor-pointer select-none min-w-0 w-full overflow-hidden">
-        <div id="accountsHeaderBar" class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-          <div class="flex items-center gap-2 min-w-0">
+        <div id="accountsHeaderBar"
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+          <div class="flex items-start sm:items-center gap-2 min-w-0">
             <span
-              class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-bold shrink-0">
+              class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 sm:mt-0">
               <i class="fa-solid fa-wallet"></i>
             </span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">أرصدة الحسابات ومحافظ السيولة</h2>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h2 class="text-sm font-extrabold text-slate-800 leading-snug">أرصدة الحسابات ومحافظ السيولة</h2>
                 <i id="accountsCollapseChevron"
                   class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200 rotate-180"></i>
               </div>
-              <p class="text-[10px] text-slate-400 truncate">الحسابات الأربعة من صفحة "إدارة الحسابات" (انقر للطي أو
-                الفتح)</p>
+              <p class="text-[11px] text-slate-400 leading-snug mt-0.5">الحسابات الأربعة من صفحة "إدارة الحسابات" (انقر للطي أو الفتح)</p>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto shrink-0">
             <button onclick="event.stopPropagation(); openAccountInflowsListModal()"
-              class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-2xs transition shrink-0"
+              class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1.5 shadow-2xs transition"
               title="عرض سجل المداخيل والإيداعات في صفحة إدارة الحسابات وتسجيل دخل جديد">
-              <i class="fa-solid fa-circle-plus text-[10px] text-emerald-100"></i>
+              <i class="fa-solid fa-circle-plus text-[11px] text-emerald-100"></i>
               <span>دخل / إيداع</span>
             </button>
             <button onclick="event.stopPropagation(); openTransfersListModal()"
-              class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-2xs transition shrink-0"
+              class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-xs font-bold px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1.5 shadow-2xs transition"
               title="عرض قائمة كافة التحويلات بين الحسابات وتسجيل تحويل جديد">
-              <i class="fa-solid fa-arrow-right-arrow-left text-[10px] text-emerald-400"></i>
+              <i class="fa-solid fa-arrow-right-arrow-left text-[11px] text-emerald-400"></i>
               <span>سجل التحويلات</span>
             </button>
           </div>
@@ -318,14 +318,14 @@
           <!-- 1. حساب CCP -->
           <div
             class="bg-gradient-to-br from-blue-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-blue-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px]">
-              <span class="font-bold flex items-center gap-1 truncate"><i
+            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
+              <span class="font-bold flex items-center gap-1"><i
                   class="fa-solid fa-building-columns text-blue-600 shrink-0"></i> حساب CCP</span>
               <span class="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.5 rounded font-bold shrink-0">دج</span>
             </div>
-            <div id="accBalance-ccp" class="text-sm sm:text-lg font-extrabold text-blue-900 truncate">54,138 دج</div>
+            <div id="accBalance-ccp" class="text-sm sm:text-lg font-extrabold text-blue-900">54,138 دج</div>
             <div
-              class="flex items-center justify-between text-[10px] text-slate-500 pt-0.5 border-t border-blue-100/60 truncate">
+              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-blue-100/60">
               <span>وارد: <b id="accIn-ccp" class="text-emerald-600 font-bold">104,200</b></span>
               <span>صرف: <b id="accOut-ccp" class="text-rose-600 font-bold">50,062</b></span>
             </div>
@@ -334,15 +334,15 @@
           <!-- 2. كاش -->
           <div
             class="bg-gradient-to-br from-emerald-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-emerald-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px]">
-              <span class="font-bold flex items-center gap-1 truncate"><i
+            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
+              <span class="font-bold flex items-center gap-1"><i
                   class="fa-solid fa-money-bill-wave text-emerald-600 shrink-0"></i> كاش</span>
               <span class="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.5 rounded font-bold shrink-0">دج</span>
             </div>
-            <div id="accBalance-cash" class="text-sm sm:text-lg font-extrabold text-emerald-900 truncate">50,000 دج
+            <div id="accBalance-cash" class="text-sm sm:text-lg font-extrabold text-emerald-900">50,000 دج
             </div>
             <div
-              class="flex items-center justify-between text-[10px] text-slate-500 pt-0.5 border-t border-emerald-100/60 truncate">
+              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-emerald-100/60">
               <span>وارد: <b id="accIn-cash" class="text-emerald-600 font-bold">50,000</b></span>
               <span>صرف: <b id="accOut-cash" class="text-rose-600 font-bold">0</b></span>
             </div>
@@ -351,14 +351,14 @@
           <!-- 3. حساب أورو -->
           <div
             class="bg-gradient-to-br from-amber-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-amber-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px]">
-              <span class="font-bold flex items-center gap-1 truncate"><i
+            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
+              <span class="font-bold flex items-center gap-1"><i
                   class="fa-solid fa-euro-sign text-amber-600 shrink-0"></i> حساب أورو</span>
               <span class="text-[9px] bg-amber-100 text-amber-800 px-1 py-0.5 rounded font-bold shrink-0">EURO</span>
             </div>
-            <div id="accBalance-euro" class="text-sm sm:text-lg font-extrabold text-amber-900 truncate">0.00 €</div>
+            <div id="accBalance-euro" class="text-sm sm:text-lg font-extrabold text-amber-900">0.00 €</div>
             <div
-              class="flex items-center justify-between text-[10px] text-slate-500 pt-0.5 border-t border-amber-100/60 truncate">
+              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-amber-100/60">
               <span>وارد: <b id="accIn-euro" class="text-emerald-600 font-bold">0.00 €</b></span>
               <span>صرف: <b id="accOut-euro" class="text-rose-600 font-bold">0.00 €</b></span>
             </div>
@@ -367,14 +367,14 @@
           <!-- 4. حساب USDT -->
           <div
             class="bg-gradient-to-br from-purple-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-purple-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px]">
-              <span class="font-bold flex items-center gap-1 truncate"><i
+            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
+              <span class="font-bold flex items-center gap-1"><i
                   class="fa-solid fa-coins text-purple-600 shrink-0"></i> حساب USDT</span>
               <span class="text-[9px] bg-purple-100 text-purple-800 px-1 py-0.5 rounded font-bold shrink-0">USDT</span>
             </div>
-            <div id="accBalance-usdt" class="text-sm sm:text-lg font-extrabold text-purple-900 truncate">0.00 $</div>
+            <div id="accBalance-usdt" class="text-sm sm:text-lg font-extrabold text-purple-900">0.00 $</div>
             <div
-              class="flex items-center justify-between text-[10px] text-slate-500 pt-0.5 border-t border-purple-100/60 truncate">
+              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-purple-100/60">
               <span>وارد: <b id="accIn-usdt" class="text-emerald-600 font-bold">0.00 $</b></span>
               <span>صرف: <b id="accOut-usdt" class="text-rose-600 font-bold">0.00 $</b></span>
             </div>
@@ -449,7 +449,7 @@
         <div
           class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
           <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span id="labelMonthFed" class="truncate text-[11px] sm:text-xs font-semibold">الميزانية الشهرية</span>
+            <span id="labelMonthFed" class="text-[11px] sm:text-xs font-semibold leading-snug">الميزانية الشهرية</span>
             <span
               class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-coins text-xs"></i>
@@ -465,7 +465,7 @@
         <div
           class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
           <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span id="labelMonthSpent" class="truncate text-[11px] sm:text-xs font-semibold">مصاريف الشهر</span>
+            <span id="labelMonthSpent" class="text-[11px] sm:text-xs font-semibold leading-snug">مصاريف الشهر</span>
             <span
               class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-cart-shopping text-xs"></i>
@@ -480,7 +480,7 @@
         <div
           class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
           <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span class="truncate text-[11px] sm:text-xs font-semibold">المتبقي من الميزانية</span>
+            <span class="text-[11px] sm:text-xs font-semibold leading-snug">المتبقي من الميزانية</span>
             <span
               class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-scale-balanced text-xs"></i>
@@ -497,7 +497,7 @@
         <div
           class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
           <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span class="truncate text-[11px] sm:text-xs font-semibold">صافي رصيد الأظرفة</span>
+            <span class="text-[11px] sm:text-xs font-semibold leading-snug">صافي رصيد الأظرفة</span>
             <span
               class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-vault text-xs"></i>
@@ -516,9 +516,9 @@
         <div
           class="lg:col-span-2 bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200/70 min-w-0 w-full overflow-hidden">
           <div class="flex items-center justify-between mb-3 min-w-0">
-            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 truncate">
+            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 leading-snug">
               <i class="fa-solid fa-chart-column text-blue-500 shrink-0"></i>
-              <span id="barChartTitle" class="truncate">تغذية الشهر مقابل المصروف الفعلي لكل ظرف</span>
+              <span id="barChartTitle">تغذية الشهر مقابل المصروف الفعلي لكل ظرف</span>
             </h2>
           </div>
           <div class="h-64 sm:h-72 relative w-full overflow-hidden">
@@ -530,9 +530,9 @@
         <div
           class="bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200/70 min-w-0 w-full overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3 min-w-0">
-            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 truncate">
+            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 leading-snug">
               <i class="fa-solid fa-chart-pie text-emerald-500 shrink-0"></i>
-              <span id="pieChartTitle" class="truncate">توزيع المصاريف حسب الظرف</span>
+              <span id="pieChartTitle">توزيع المصاريف حسب الظرف</span>
             </h2>
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
               <!-- فلترة التصنيف -->
@@ -568,7 +568,7 @@
         <div
           class="lg:col-span-2 bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200/70 min-w-0 w-full overflow-hidden">
           <div class="flex items-center justify-between mb-3 min-w-0">
-            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 truncate">
+            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 leading-snug">
               <i class="fa-solid fa-chart-line text-purple-500 shrink-0"></i>
               <span>الخط الزمني للمصاريف اليومية</span>
             </h2>
@@ -582,7 +582,7 @@
         <div
           class="bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200/70 min-w-0 w-full overflow-hidden">
           <div class="flex items-center justify-between mb-3 min-w-0">
-            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 truncate">
+            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2 leading-snug">
               <i class="fa-solid fa-credit-card text-amber-500 shrink-0"></i>
               <span>المصاريف حسب طريقة الدفع</span>
             </h2>
@@ -619,15 +619,16 @@
       <!-- لوحة متابعة الفواتير الدورية الشهرية (من صفحة "الفواتير الدورية") -->
       <section id="recurringBillsSection" onclick="toggleRecurringBillsSection(event)"
         class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 hover:border-slate-300 transition cursor-pointer select-none min-w-0 w-full overflow-hidden">
-        <div id="recurringBillsHeaderBar" class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-          <div class="flex items-center gap-2 min-w-0">
+        <div id="recurringBillsHeaderBar"
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+          <div class="flex items-start sm:items-center gap-2 min-w-0">
             <span
-              class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold shrink-0">
+              class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 sm:mt-0">
               <i class="fa-solid fa-file-invoice-dollar"></i>
             </span>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">لوحة الفواتير الدورية الشهرية</h2>
+                <h2 class="text-sm font-extrabold text-slate-800 leading-snug">لوحة الفواتير الدورية الشهرية</h2>
                 <span id="billsCountBadge"
                   class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">0 / 0</span>
                 <span id="billsAlertBadge"
@@ -635,15 +636,15 @@
                 <i id="recurringBillsChevron"
                   class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200 rotate-180"></i>
               </div>
-              <p class="text-[10px] text-slate-400 truncate">مرتبطة بصفحة "الفواتير الدورية" (دفع سريع بضغطة واحدة)</p>
+              <p class="text-[11px] text-slate-400 leading-snug mt-0.5">مرتبطة بصفحة "الفواتير الدورية" (دفع سريع بضغطة واحدة)</p>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="event.stopPropagation(); resetRecurringBillsForNewMonth()"
-              class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 transition shrink-0"
+              class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1.5 transition shrink-0"
               title="تصفير حالة كل الفواتير إلى قيد الانتظار لبدء شهر جديد">
-              <i class="fa-solid fa-rotate text-[10px] text-indigo-600"></i>
-              <span class="hidden sm:inline">بدء شهر جديد</span>
+              <i class="fa-solid fa-rotate text-[11px] text-indigo-600"></i>
+              <span>بدء شهر جديد</span>
             </button>
           </div>
         </div>
@@ -1461,9 +1462,9 @@
       <!-- العنوان الثابت بالأعلى -->
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 shrink-0">
         <div class="min-w-0">
-          <h3 id="feedingModalTitle" class="font-bold text-base sm:text-lg text-slate-800 truncate">نموذج تغذية الأظرفة
+          <h3 id="feedingModalTitle" class="font-bold text-base sm:text-lg text-slate-800 leading-snug">نموذج تغذية الأظرفة
           </h3>
-          <p id="feedingModalSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">حدد الشهر والسنة ونوع
+          <p id="feedingModalSubtitle" class="text-[11px] sm:text-xs text-slate-500 leading-snug">حدد الشهر والسنة ونوع
             المدخول لتوزيع المبالغ على الأظرفة الـ 23</p>
         </div>
         <button onclick="closeFeedingModal()" class="text-slate-400 hover:text-slate-600 text-lg p-1 shrink-0">
@@ -1938,7 +1939,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=73"></script>
+  <script src="app.js?v=74"></script>
 </body>
 
 </html>
