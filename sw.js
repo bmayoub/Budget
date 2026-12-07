@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v92-modern-day-grouped-loans';
+const CACHE_NAME = 'budget-pwa-v93-move-add-envelope-to-plan';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
