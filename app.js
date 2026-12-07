@@ -2298,7 +2298,7 @@ function renderExpensesList() {
   // خريطة ألوان الأظرفة للشريط الجانبي الأنيق
   const envColorMap = {};
   (state.data.envelopes || []).forEach((env, idx) => {
-    envColorMap[env.name] = env.color || CHART_COLORS[idx % CHART_COLORS.length] || '#e11d48';
+    envColorMap[env.name] = env.color || ENVELOPE_COLORS[idx % ENVELOPE_COLORS.length] || '#e11d48';
   });
 
   // تنسيق عنوان اليوم بالعربية (مع تمييز اليوم وأمس)

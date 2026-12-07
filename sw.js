@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v77-fintech-day-grouped-expenses';
+const CACHE_NAME = 'budget-pwa-v78-fix-envelope-colors-ref';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
