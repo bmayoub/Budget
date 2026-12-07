@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v75-untruncate-envelope-and-card-titles';
+const CACHE_NAME = 'budget-pwa-v76-wrap-envelope-filter-buttons';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
