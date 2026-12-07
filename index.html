@@ -968,140 +968,142 @@
     </div>
 
     <!-- ==================== القسم 8: الخطة المرجعية للميزانية ==================== -->
-    <div id="view-plan" class="hidden space-y-6">
-      <!-- ملخص الأظرفة الموحدة (الخطة المرجعية الرسمية) -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+    <div id="view-plan" class="hidden space-y-4 sm:space-y-5 w-full min-w-0">
+
+      <!-- 1. بطاقة الدخل الشهري الموزون وتوزيع السيولة (تصميم عصري) -->
+      <section class="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white shadow-md space-y-4">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
-              <i class="fa-solid fa-compass text-emerald-600"></i>
-              الخطة المرجعية للميزانية وتوزيع الأظرفة (الأظرفة الموحدة - قراءة فقط)
-            </h2>
-            <p class="text-xs text-slate-400">هذه الأرقام تُقرأ مباشرة من شيت «الأظرفة الموحدة» وتُعتمد كمرجع رسمي
-              لتغذية الأظرفة الشهرية والفصلية</p>
+            <div class="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-compass"></i>
+              <span>الخطة المرجعية للميزانية</span>
+            </div>
+            <div id="ovWeightedAvg" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">121,650 دج</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">المعدل الشهري الموزون المعتمد لتوزيع الأظرفة</div>
           </div>
-          <span class="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-lg">
-            <i class="fa-solid fa-lock ml-1"></i>محمية من التعديل
+          <span class="bg-white/10 border border-white/15 text-slate-200 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0">
+            <i class="fa-solid fa-lock ml-1 text-emerald-300"></i>للقراءة فقط
           </span>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-center">
-          <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-            <div class="text-[11px] text-slate-400">الراتب الشهري الثابت</div>
-            <div id="ovMonthlySalary" class="text-base font-extrabold text-slate-800 mt-1">104,200 دج</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+            <div class="text-[10px] text-slate-300">الراتب الشهري الثابت</div>
+            <div id="ovMonthlySalary" class="text-sm sm:text-base font-extrabold text-white mt-0.5">104,200 دج</div>
           </div>
-          <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-            <div class="text-[11px] text-slate-400">المردودية الفصلية (شهرياً)</div>
-            <div id="ovBonusMonthly" class="text-base font-extrabold text-slate-800 mt-1">17,450 دج</div>
-          </div>
-          <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
-            <div class="text-[11px] text-emerald-700">المعدل الشهري الموزون</div>
-            <div id="ovWeightedAvg" class="text-base font-extrabold text-emerald-700 mt-1">121,650 دج</div>
-          </div>
-          <div class="bg-blue-50 rounded-xl p-3 border border-blue-100">
-            <div class="text-[11px] text-blue-700">ملخص نوع الحساب (السيولة)</div>
-            <div id="ovCashSplit" class="text-xs font-extrabold text-blue-800 mt-1">كاش: 69,150 | جاري: 52,500</div>
+          <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+            <div class="text-[10px] text-slate-300">حصة المردودية (شهرياً)</div>
+            <div id="ovBonusMonthly" class="text-sm sm:text-base font-extrabold text-emerald-300 mt-0.5">17,450 دج</div>
           </div>
         </div>
 
-        <!-- التصنيفات الأربعة المعتمدة من الأظرفة الموحدة: أساسيات، كماليات، استثمار وادخار، احتياطي وتدوير -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-          <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                أساسيات (14 ظرفاً)
-              </div>
-              <div id="ovEssentialsPct" class="text-[11px] text-emerald-700 mt-0.5">59.31% من الدخل الموزون</div>
-            </div>
-            <div id="ovEssentialsTotal" class="text-base sm:text-lg font-extrabold text-emerald-800">72,150 دج</div>
+        <!-- شريط توزيع السيولة (كاش مقابل حساب جاري) -->
+        <div class="bg-black/20 rounded-xl p-2.5 border border-white/10 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
+            <span class="text-slate-300">توزيع السيولة:</span>
+            <span id="ovCashSplit" class="text-white">كاش: 69,150 | جاري: 52,500</span>
           </div>
-
-          <div class="bg-amber-50/70 rounded-xl p-3.5 border border-amber-200 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                كماليات (5 أظرفة)
-              </div>
-              <div id="ovLuxuriesPct" class="text-[11px] text-amber-700 mt-0.5">20.55% من الدخل الموزون</div>
-            </div>
-            <div id="ovLuxuriesTotal" class="text-base sm:text-lg font-extrabold text-amber-900">25,000 دج</div>
+          <div class="w-full h-2 rounded-full bg-sky-400/70 overflow-hidden flex">
+            <div id="ovCashBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 57%"></div>
           </div>
+        </div>
+      </section>
 
-          <div class="bg-indigo-50/70 rounded-xl p-3.5 border border-indigo-200 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-                استثمار وادخار (3 أظرفة)
-              </div>
-              <div id="ovSavingsPct" class="text-[11px] text-indigo-700 mt-0.5">20.14% من الدخل الموزون</div>
+      <!-- 2. توزيع الخطة حسب التصنيفات الأربعة (مع أشرطة نسب وقابلية النقر للفلترة) -->
+      <section class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-pie text-emerald-600"></i>
+            <span>توزيع الميزانية حسب الأولوية</span>
+          </h2>
+          <span class="text-[10px] text-slate-400 font-semibold">انقر على أي فئة لتصفية الأظرفة</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="setFeedingRefCategoryFilter('أساسيات')"
+            class="text-right bg-emerald-50/60 hover:bg-emerald-50 rounded-xl p-3 border border-emerald-200/80 space-y-1.5 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>أساسيات
+              </span>
+              <span id="ovEssentialsTotal" class="text-sm sm:text-base font-extrabold text-emerald-800">72,150 دج</span>
             </div>
-            <div id="ovSavingsTotal" class="text-base sm:text-lg font-extrabold text-indigo-900">24,500 دج</div>
+            <div class="w-full h-1.5 bg-emerald-100 rounded-full overflow-hidden">
+              <div id="ovEssentialsBar" class="h-full bg-emerald-500 rounded-full" style="width: 59%"></div>
+            </div>
+            <div id="ovEssentialsPct" class="text-[10px] font-semibold text-emerald-700">59.31% من الدخل الموزون</div>
+          </button>
+
+          <button type="button" onclick="setFeedingRefCategoryFilter('كماليات')"
+            class="text-right bg-amber-50/60 hover:bg-amber-50 rounded-xl p-3 border border-amber-200/80 space-y-1.5 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>كماليات
+              </span>
+              <span id="ovLuxuriesTotal" class="text-sm sm:text-base font-extrabold text-amber-900">25,000 دج</span>
+            </div>
+            <div class="w-full h-1.5 bg-amber-100 rounded-full overflow-hidden">
+              <div id="ovLuxuriesBar" class="h-full bg-amber-500 rounded-full" style="width: 21%"></div>
+            </div>
+            <div id="ovLuxuriesPct" class="text-[10px] font-semibold text-amber-700">20.55% من الدخل الموزون</div>
+          </button>
+
+          <button type="button" onclick="setFeedingRefCategoryFilter('استثمار وادخار')"
+            class="text-right bg-indigo-50/60 hover:bg-indigo-50 rounded-xl p-3 border border-indigo-200/80 space-y-1.5 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>استثمار وادخار
+              </span>
+              <span id="ovSavingsTotal" class="text-sm sm:text-base font-extrabold text-indigo-900">24,500 دج</span>
+            </div>
+            <div class="w-full h-1.5 bg-indigo-100 rounded-full overflow-hidden">
+              <div id="ovSavingsBar" class="h-full bg-indigo-500 rounded-full" style="width: 20%"></div>
+            </div>
+            <div id="ovSavingsPct" class="text-[10px] font-semibold text-indigo-700">20.14% من الدخل الموزون</div>
+          </button>
+
+          <button type="button" onclick="setFeedingRefCategoryFilter('احتياطي وتدوير')"
+            class="text-right bg-purple-50/60 hover:bg-purple-50 rounded-xl p-3 border border-purple-200/80 space-y-1.5 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>احتياطي وتدوير
+              </span>
+              <span id="ovContingencyTotal" class="text-sm sm:text-base font-extrabold text-purple-900">0 دج</span>
+            </div>
+            <div class="w-full h-1.5 bg-purple-100 rounded-full overflow-hidden">
+              <div id="ovContingencyBar" class="h-full bg-purple-500 rounded-full" style="width: 0%"></div>
+            </div>
+            <div id="ovContingencyPct" class="text-[10px] font-semibold text-purple-700">0.00% من الدخل الموزون</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. بطاقات تفصيل الأظرفة المرجعية (انقر على أي ظرف لعرض حصصه التفصيلية) -->
+      <section class="space-y-3">
+        <div class="bg-white rounded-2xl p-3 sm:p-3.5 shadow-sm border border-slate-200/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-layer-group text-emerald-600"></i>
+              <span>حصص الأظرفة الشهرية</span>
+            </h2>
+            <span class="text-[10px] text-slate-400 font-semibold">انقر على الظرف لعرض التفاصيل</span>
           </div>
-
-          <div class="bg-purple-50/70 rounded-xl p-3.5 border border-purple-200 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
-                احتياطي وتدوير (ظرف 1)
-              </div>
-              <div id="ovContingencyPct" class="text-[11px] text-purple-700 mt-0.5">0.00% من الدخل الموزون</div>
-            </div>
-            <div id="ovContingencyTotal" class="text-base sm:text-lg font-extrabold text-purple-900">0 دج</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setFeedingRefCategoryFilter('ALL')" id="feedRefCat-ALL"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white transition">الكل</button>
+            <button type="button" onclick="setFeedingRefCategoryFilter('أساسيات')" id="feedRefCat-أساسيات"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">🟢 أساسيات</button>
+            <button type="button" onclick="setFeedingRefCategoryFilter('كماليات')" id="feedRefCat-كماليات"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">🟠 كماليات</button>
+            <button type="button" onclick="setFeedingRefCategoryFilter('استثمار وادخار')" id="feedRefCat-استثمار وادخار"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-800 hover:bg-indigo-100 transition">🔵 استثمار وادخار</button>
+            <button type="button" onclick="setFeedingRefCategoryFilter('احتياطي وتدوير')" id="feedRefCat-احتياطي وتدوير"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 text-purple-800 hover:bg-purple-100 transition">🟣 احتياطي وتدوير</button>
           </div>
         </div>
 
-        <!-- جدول تفصيل الرصيد الإجمالي المخصص لكل ظرف من الأظرفة الموحدة -->
-        <div class="pt-3 border-t border-slate-100">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <button type="button"
-              onclick="document.getElementById('sheet1EnvelopesTableWrap').classList.toggle('hidden')"
-              class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-600 py-1 transition">
-              <i class="fa-solid fa-table-list text-emerald-600"></i>
-              <span>جدول تفصيل المخصص المرجعي للأظرفة الموحدة الـ 23</span>
-              <i class="fa-solid fa-chevron-down text-xs"></i>
-            </button>
-
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="setFeedingRefCategoryFilter('ALL')" id="feedRefCat-ALL"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white transition">الكل (23)</button>
-              <button type="button" onclick="setFeedingRefCategoryFilter('أساسيات')" id="feedRefCat-أساسيات"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">أساسيات
-                (14)</button>
-              <button type="button" onclick="setFeedingRefCategoryFilter('كماليات')" id="feedRefCat-كماليات"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">كماليات
-                (5)</button>
-              <button type="button" onclick="setFeedingRefCategoryFilter('استثمار وادخار')"
-                id="feedRefCat-استثمار وادخار"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 hover:bg-indigo-100 transition">استثمار
-                وادخار (3)</button>
-              <button type="button" onclick="setFeedingRefCategoryFilter('احتياطي وتدوير')"
-                id="feedRefCat-احتياطي وتدوير"
-                class="px-3 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-800 hover:bg-purple-100 transition">احتياطي
-                وتدوير (1)</button>
-            </div>
-          </div>
-
-          <div id="sheet1EnvelopesTableWrap" class="mt-2 overflow-x-auto">
-            <table class="w-full text-xs text-right border-collapse">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                  <th class="p-2.5 rounded-tr-xl">الظرف</th>
-                  <th class="p-2.5">التصنيف</th>
-                  <th class="p-2.5">نوع الظرف</th>
-                  <th class="p-2.5">نوع الحساب</th>
-                  <th class="p-2.5">مخصص الراتب (شهرياً)</th>
-                  <th class="p-2.5">حصة المردودية (شهرياً)</th>
-                  <th class="p-2.5 bg-emerald-50 text-emerald-800">المعدل الشهري الموزون</th>
-                  <th class="p-2.5 bg-purple-50 text-purple-800">المردودية الفصلية (×3)</th>
-                  <th class="p-2.5 rounded-tl-xl">دورة التجميع</th>
-                </tr>
-              </thead>
-              <tbody id="sheet1ReferenceTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+        <div id="sheet1ReferenceTableBody" class="space-y-3"></div>
+      </section>
     </div>
 
   </main>
@@ -2088,7 +2090,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=88"></script>
+  <script src="app.js?v=89"></script>
 </body>
 
 </html>

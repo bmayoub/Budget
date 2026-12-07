@@ -4334,6 +4334,12 @@ function renderFeedingView() {
     if (cashSplitEl) {
       cashSplitEl.textContent = `كاش: ${formatDZD(cashVal)} | جاري: ${formatDZD(currentAccVal)}`;
     }
+    const cashBarEl = document.getElementById('ovCashBar');
+    if (cashBarEl) {
+      const totalLiq = cashVal + currentAccVal;
+      const cashPct = totalLiq > 0 ? Math.min(100, Math.round((cashVal / totalLiq) * 100)) : 50;
+      cashBarEl.style.width = `${cashPct}%`;
+    }
 
     const wAvg = Number(ov.weightedMonthlyAvg) || 121650;
     const essTotal = Number(ov.essentialsTotal) || 72150;
@@ -4350,25 +4356,40 @@ function renderFeedingView() {
     if (savEl) savEl.textContent = formatDZD(savTotal);
     if (contEl) contEl.textContent = formatDZD(contTotal);
 
+    const essPct = wAvg > 0 ? ((essTotal / wAvg) * 100) : 0;
+    const luxPct = wAvg > 0 ? ((luxTotal / wAvg) * 100) : 0;
+    const savPct = wAvg > 0 ? ((savTotal / wAvg) * 100) : 0;
+    const contPct = wAvg > 0 ? ((contTotal / wAvg) * 100) : 0;
+
     const essPctEl = document.getElementById('ovEssentialsPct');
     const luxPctEl = document.getElementById('ovLuxuriesPct');
     const savPctEl = document.getElementById('ovSavingsPct');
     const contPctEl = document.getElementById('ovContingencyPct');
-    if (essPctEl) essPctEl.textContent = `${((essTotal / wAvg) * 100).toFixed(2)}% من الدخل الموزون`;
-    if (luxPctEl) luxPctEl.textContent = `${((luxTotal / wAvg) * 100).toFixed(2)}% من الدخل الموزون`;
-    if (savPctEl) savPctEl.textContent = `${((savTotal / wAvg) * 100).toFixed(2)}% من الدخل الموزون`;
-    if (contPctEl) contPctEl.textContent = `${((contTotal / wAvg) * 100).toFixed(2)}% من الدخل الموزون`;
+    if (essPctEl) essPctEl.textContent = `${essPct.toFixed(1)}% من الدخل الموزون`;
+    if (luxPctEl) luxPctEl.textContent = `${luxPct.toFixed(1)}% من الدخل الموزون`;
+    if (savPctEl) savPctEl.textContent = `${savPct.toFixed(1)}% من الدخل الموزون`;
+    if (contPctEl) contPctEl.textContent = `${contPct.toFixed(1)}% من الدخل الموزون`;
+
+    const essBar = document.getElementById('ovEssentialsBar');
+    const luxBar = document.getElementById('ovLuxuriesBar');
+    const savBar = document.getElementById('ovSavingsBar');
+    const contBar = document.getElementById('ovContingencyBar');
+    if (essBar) essBar.style.width = `${Math.min(100, Math.round(essPct))}%`;
+    if (luxBar) luxBar.style.width = `${Math.min(100, Math.round(luxPct))}%`;
+    if (savBar) savBar.style.width = `${Math.min(100, Math.round(savPct))}%`;
+    if (contBar) contBar.style.width = `${Math.min(100, Math.round(contPct))}%`;
   }
 
-  // تعبئة جدول المخصص الشهري الإجمالي للأظرفة الموحدة مقسماً حسب الفئات الأربعة
-  const refTableBody = document.getElementById('sheet1ReferenceTableBody');
-  if (refTableBody) {
+  // عرض الأظرفة المرجعية كبطاقات حديثة قابلة للتوسيع عند النقر (بدلاً من الجدول العريض)
+  const refContainer = document.getElementById('sheet1ReferenceTableBody');
+  if (refContainer) {
     const allCategories = ['أساسيات', 'كماليات', 'استثمار وادخار', 'احتياطي وتدوير'];
     const categoriesToShow = state.feedingRefCategoryFilter === 'ALL'
       ? allCategories
       : [state.feedingRefCategoryFilter];
 
-    refTableBody.innerHTML = categoriesToShow.map(majorCat => {
+    let cardSeq = 0;
+    refContainer.innerHTML = categoriesToShow.map(majorCat => {
       const catEnvs = state.data.envelopes.filter(e => {
         const cat = e.majorCategory || MAJOR_CATEGORY_MAP[e.name] || 'أساسيات';
         if (majorCat === 'استثمار وادخار') return cat === 'استثمار وادخار' || cat === 'إدخار';
@@ -4376,60 +4397,87 @@ function renderFeedingView() {
       });
       if (catEnvs.length === 0) return '';
 
-      const catSalarySum = catEnvs.reduce((s, e) => s + (Number(e.salaryRef) || 0), 0);
-      const catBonusMonthlySum = catEnvs.reduce((s, e) => s + (Number(e.bonusMonthlyRef) || 0), 0);
       const catTotalMonthlySum = catEnvs.reduce((s, e) => s + (Number(e.totalMonthlyAllocated) || 0), 0);
-      const catBonusQuarterlySum = catEnvs.reduce((s, e) => s + (Number(e.bonusRef) || 0), 0);
 
-      const headerBg = majorCat === 'أساسيات'
-        ? 'bg-emerald-50/90 text-emerald-900 border-y border-emerald-200'
+      const catAccent = majorCat === 'أساسيات'
+        ? '#10b981'
         : majorCat === 'كماليات'
-          ? 'bg-amber-50/90 text-amber-900 border-y border-amber-200'
+          ? '#f59e0b'
           : majorCat === 'استثمار وادخار'
-            ? 'bg-indigo-50/90 text-indigo-900 border-y border-indigo-200'
-            : 'bg-purple-50/90 text-purple-900 border-y border-purple-200';
+            ? '#6366f1'
+            : '#a855f7';
+      const catHeaderStyle = majorCat === 'أساسيات'
+        ? 'bg-emerald-50/80 text-emerald-900 border-emerald-100'
+        : majorCat === 'كماليات'
+          ? 'bg-amber-50/80 text-amber-900 border-amber-100'
+          : majorCat === 'استثمار وادخار'
+            ? 'bg-indigo-50/80 text-indigo-900 border-indigo-100'
+            : 'bg-purple-50/80 text-purple-900 border-purple-100';
 
-      const rowsHtml = catEnvs.map(env => {
+      const cardsHtml = catEnvs.map(env => {
+        const cid = ++cardSeq;
         const hasBonus = (Number(env.bonusMonthlyRef) || 0) > 0;
-        const mCat = env.majorCategory || MAJOR_CATEGORY_MAP[env.name] || 'أساسيات';
         const acc = env.accountType || ENVELOPE_ACCOUNT_MAP[env.name] || 'كاش';
         const accBadge = acc.includes('كاش')
-          ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">💵 كاش</span>'
-          : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">🏦 حساب جاري</span>';
-
+          ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80">💵 كاش</span>'
+          : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80">🏦 حساب جاري</span>';
         const envTypeBadge = (Number(env.accumulationMonths) > 0 || env.group === 'الإدخار والتراكم')
-          ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">🎯 إدخار وتراكم</span>'
-          : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">🔄 صرف دوري</span>';
-
-        const durationText = Number(env.accumulationMonths) > 0 ? `${env.accumulationMonths} أشهر` : '—';
+          ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80">🎯 إدخار وتراكم</span>'
+          : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">🔄 صرف دوري</span>';
+        const durationText = Number(env.accumulationMonths) > 0 ? `${env.accumulationMonths} أشهر` : 'صرف شهري';
 
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-bold text-slate-800">${escapeHtml(env.name)}</td>
-            <td class="p-2.5">${getMajorCategoryBadgeHtml(mCat)}</td>
-            <td class="p-2.5">${envTypeBadge}</td>
-            <td class="p-2.5">${accBadge}</td>
-            <td class="p-2.5 font-semibold text-slate-700">${formatDZD(env.salaryRef)}</td>
-            <td class="p-2.5 font-semibold ${hasBonus ? 'text-purple-700' : 'text-slate-400'}">${hasBonus ? formatDZD(env.bonusMonthlyRef) : '—'}</td>
-            <td class="p-2.5 font-extrabold bg-emerald-50/40 text-emerald-700">${formatDZD(env.totalMonthlyAllocated)}</td>
-            <td class="p-2.5 font-bold bg-purple-50/40 ${hasBonus ? 'text-purple-700' : 'text-slate-400'}">
-              ${hasBonus ? `${formatDZD(env.bonusRef)} <span class="text-[10px] font-normal">(${env.bonusMonthlyRef}×3)</span>` : '—'}
-            </td>
-            <td class="p-2.5 font-medium text-slate-600">${durationText}</td>
-          </tr>
+          <div onclick="togglePlanEnvDetails(${cid})"
+            class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 transition cursor-pointer select-none flex items-stretch gap-2.5">
+            <div class="w-1 rounded-full shrink-0" style="background-color: ${catAccent}"></div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-800 text-sm leading-snug break-words">${escapeHtml(env.name)}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-sm font-extrabold text-emerald-700 whitespace-nowrap">${formatDZD(env.totalMonthlyAllocated)}</span>
+                  <i id="planEnvChevron-${cid}" class="fa-solid fa-chevron-down text-slate-400 text-[10px] transition-transform duration-200"></i>
+                </div>
+              </div>
+
+              <div id="planEnvDetails-${cid}" class="hidden pt-2.5 mt-2 border-t border-slate-100 space-y-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${envTypeBadge}
+                  ${accBadge}
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">⏱ ${durationText}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 text-center bg-slate-50 rounded-xl p-2 border border-slate-100">
+                  <div>
+                    <div class="text-[10px] text-slate-400">من الراتب</div>
+                    <div class="text-xs font-extrabold text-slate-800 mt-0.5">${formatDZD(env.salaryRef)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400">مردودية / شهر</div>
+                    <div class="text-xs font-extrabold ${hasBonus ? 'text-purple-700' : 'text-slate-400'} mt-0.5">${hasBonus ? formatDZD(env.bonusMonthlyRef) : '—'}</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400">فصلية (×3)</div>
+                    <div class="text-xs font-extrabold ${hasBonus ? 'text-indigo-700' : 'text-slate-400'} mt-0.5">${hasBonus ? formatDZD(env.bonusRef) : '—'}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         `;
       }).join('');
 
       return `
-        <tr class="${headerBg} font-extrabold text-xs">
-          <td colspan="4" class="p-2.5">📂 تصنيف: ${escapeHtml(majorCat)} (${catEnvs.length} أظرفة)</td>
-          <td class="p-2.5">${formatDZD(catSalarySum)}</td>
-          <td class="p-2.5">${catBonusMonthlySum > 0 ? formatDZD(catBonusMonthlySum) : '—'}</td>
-          <td class="p-2.5">${formatDZD(catTotalMonthlySum)}</td>
-          <td class="p-2.5">${catBonusQuarterlySum > 0 ? formatDZD(catBonusQuarterlySum) : '—'}</td>
-          <td class="p-2.5">—</td>
-        </tr>
-        ${rowsHtml}
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b ${catHeaderStyle} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-extrabold">
+              <span>${escapeHtml(majorCat)}</span>
+              <span class="text-[10px] font-bold bg-white/70 px-1.5 py-0.5 rounded-full">${catEnvs.length}</span>
+            </div>
+            <span class="text-xs font-extrabold whitespace-nowrap">${formatDZD(catTotalMonthlySum)} / شهر</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${cardsHtml}
+          </div>
+        </div>
       `;
     }).join('');
   }
@@ -6036,6 +6084,19 @@ window.closeMobileSidebar = closeMobileSidebar;
 window.toggleMobileSidebar = toggleMobileSidebar;
 window.toggleRecurringBillsSection = toggleRecurringBillsSection;
 window.toggleRecurringBillDetails = toggleRecurringBillDetails;
+function togglePlanEnvDetails(cid) {
+  const details = document.getElementById(`planEnvDetails-${cid}`);
+  const chevron = document.getElementById(`planEnvChevron-${cid}`);
+  if (!details) return;
+  const wasHidden = details.classList.contains('hidden');
+  document.querySelectorAll('[id^="planEnvDetails-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('[id^="planEnvChevron-"]').forEach(el => el.classList.remove('rotate-180'));
+  if (wasHidden) {
+    details.classList.remove('hidden');
+    if (chevron) chevron.classList.add('rotate-180');
+  }
+}
+window.togglePlanEnvDetails = togglePlanEnvDetails;
 window.handlePayRecurringBill = handlePayRecurringBill;
 window.handleToggleRecurringBillStatus = handleToggleRecurringBillStatus;
 window.resetRecurringBillsForNewMonth = resetRecurringBillsForNewMonth;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v88-minimal-expense-cards';
+const CACHE_NAME = 'budget-pwa-v89-modern-reference-plan-cards';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
