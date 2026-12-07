@@ -77,8 +77,11 @@
       font-weight: 700;
     }
 
-    .mobile-nav-active {
-      color: #10b981 !important;
+    .sidebar-nav-active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.14) 100%);
+      color: #34d399 !important;
+      border-right: 3px solid #10b981;
+      font-weight: 800;
     }
 
     .no-scrollbar::-webkit-scrollbar {
@@ -98,24 +101,32 @@
   </style>
 </head>
 
-<body class="pb-24 md:pb-10 text-slate-800">
+<body class="pb-10 text-slate-800">
 
   <!-- الشريط العلوي -->
   <header class="glass-header text-white shadow-lg sticky top-0 z-30 w-full">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <button type="button" id="siteLogoMenuBtn" onclick="toggleMobileSidebar()"
+        class="flex items-center gap-2 sm:gap-3 min-w-0 text-right group cursor-pointer focus:outline-none active:scale-95 transition"
+        title="فتح أو إغلاق القائمة الجانبية">
         <div
-          class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 text-lg sm:text-xl shrink-0">
+          class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/20 group-hover:bg-emerald-500/30 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-lg sm:text-xl shrink-0 transition">
           <i class="fa-solid fa-envelope-open-text"></i>
+          <span
+            class="md:hidden absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[8px] shadow">
+            <i class="fa-solid fa-bars"></i>
+          </span>
         </div>
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-lg font-extrabold leading-tight truncate">ميزانية العائلة</h1>
+          <h1 class="text-sm sm:text-lg font-extrabold leading-tight truncate flex items-center gap-1.5">
+            <span>ميزانية العائلة</span>
+          </h1>
           <div class="flex items-center gap-1.5 text-[10px] sm:text-xs text-slate-300 truncate">
             <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
             <span id="connectionStatusText" class="truncate">جاهز للربط</span>
           </div>
         </div>
-      </div>
+      </button>
 
       <!-- أدوات التحكم العلوية: اختيار الشهر + مزامنة + إعدادات -->
       <div class="flex items-center gap-1.5 shrink-0">
@@ -140,25 +151,119 @@
     </div>
 
     <!-- شريط التنقل لسطح المكتب -->
-    <div class="max-w-7xl mx-auto px-4 hidden md:flex gap-6 border-t border-slate-700/60 text-sm">
+    <div
+      class="max-w-7xl mx-auto px-4 hidden md:flex items-center gap-4 lg:gap-5 border-t border-slate-700/60 text-xs lg:text-sm overflow-x-auto no-scrollbar whitespace-nowrap">
       <button onclick="switchTab('dashboard')" id="deskTab-dashboard"
-        class="py-3 px-2 tab-active flex items-center gap-2 transition">
-        <i class="fa-solid fa-chart-pie"></i> لوحة المؤشرات والرسوم البيانية
+        class="py-3 px-1.5 tab-active flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-wallet"></i> الرئيسية
+      </button>
+      <button onclick="switchTab('envelopes')" id="deskTab-envelopes"
+        class="py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-layer-group"></i> الأظرفة
       </button>
       <button onclick="switchTab('expenses')" id="deskTab-expenses"
-        class="py-3 px-2 text-slate-300 hover:text-white flex items-center gap-2 transition">
-        <i class="fa-solid fa-receipt"></i> المصاريف اليومية
+        class="py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-receipt"></i> المصاريف
+      </button>
+      <button onclick="switchTab('bills')" id="deskTab-bills"
+        class="py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-file-invoice-dollar"></i> الفواتير
+      </button>
+      <button onclick="switchTab('stats')" id="deskTab-stats"
+        class="py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-chart-pie"></i> الإحصائيات
       </button>
       <button onclick="switchTab('loans')" id="deskTab-loans"
-        class="py-3 px-2 text-slate-300 hover:text-white flex items-center gap-2 transition">
-        <i class="fa-solid fa-right-left"></i> استلاف الأظرفة
+        class="py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-right-left"></i> الاستلاف
       </button>
       <button onclick="switchTab('feeding')" id="deskTab-feeding"
-        class="py-3 px-2 text-slate-300 hover:text-white flex items-center gap-2 transition">
-        <i class="fa-solid fa-sack-dollar"></i> تغذية الأظرفة والخطة
+        class="py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-sack-dollar"></i> التغذية
+      </button>
+      <button onclick="switchTab('plan')" id="deskTab-plan"
+        class="py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0">
+        <i class="fa-solid fa-compass"></i> الخطة المرجعية
       </button>
     </div>
   </header>
+
+  <!-- خلفية الشريط الجانبي (تُغلق القائمة عند النقر عليها) -->
+  <div id="mobileSidebarBackdrop" onclick="closeMobileSidebar()"
+    class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-40 hidden opacity-0 transition-opacity duration-200"></div>
+
+  <!-- الشريط الجانبي القابل للفتح والإغلاق عند النقر على أيقونة الموقع -->
+  <aside id="mobileSidebarDrawer"
+    class="fixed inset-y-0 right-0 w-72 max-w-[82vw] bg-slate-900 text-white z-50 translate-x-full transition-transform duration-300 ease-out shadow-2xl flex flex-col border-l border-slate-800">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div
+          class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 text-lg shrink-0">
+          <i class="fa-solid fa-envelope-open-text"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold text-white truncate">ميزانية العائلة</div>
+          <div class="text-[10px] text-slate-400 truncate">القائمة الرئيسية</div>
+        </div>
+      </div>
+      <button type="button" onclick="closeMobileSidebar()"
+        class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition shrink-0"
+        title="إغلاق القائمة">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
+      <button type="button" onclick="switchTab('dashboard')" id="sideTab-dashboard"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-200 hover:bg-slate-800/80 transition text-right sidebar-nav-active">
+        <i class="fa-solid fa-wallet w-5 text-center text-emerald-400"></i>
+        <span>الرئيسية (الحسابات)</span>
+      </button>
+      <button type="button" onclick="switchTab('envelopes')" id="sideTab-envelopes"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 transition text-right">
+        <i class="fa-solid fa-layer-group w-5 text-center text-teal-400"></i>
+        <span>الأظرفة المالية</span>
+      </button>
+      <button type="button" onclick="switchTab('expenses')" id="sideTab-expenses"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 transition text-right">
+        <i class="fa-solid fa-receipt w-5 text-center text-rose-400"></i>
+        <span>المصاريف اليومية</span>
+      </button>
+      <button type="button" onclick="switchTab('bills')" id="sideTab-bills"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 transition text-right">
+        <i class="fa-solid fa-file-invoice-dollar w-5 text-center text-indigo-400"></i>
+        <span>الفواتير الدورية</span>
+      </button>
+      <button type="button" onclick="switchTab('stats')" id="sideTab-stats"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 transition text-right">
+        <i class="fa-solid fa-chart-pie w-5 text-center text-amber-400"></i>
+        <span>الإحصائيات والرسوم</span>
+      </button>
+      <button type="button" onclick="switchTab('loans')" id="sideTab-loans"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 transition text-right">
+        <i class="fa-solid fa-right-left w-5 text-center text-sky-400"></i>
+        <span>استلاف الأظرفة</span>
+      </button>
+      <button type="button" onclick="switchTab('feeding')" id="sideTab-feeding"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 transition text-right">
+        <i class="fa-solid fa-sack-dollar w-5 text-center text-blue-400"></i>
+        <span>تغذية الأظرفة</span>
+      </button>
+      <button type="button" onclick="switchTab('plan')" id="sideTab-plan"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 transition text-right">
+        <i class="fa-solid fa-compass w-5 text-center text-purple-400"></i>
+        <span>الخطة المرجعية</span>
+      </button>
+    </nav>
+
+    <div class="p-3 border-t border-slate-800 space-y-2">
+      <button type="button" onclick="closeMobileSidebar(); openExpenseModal()"
+        class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 shadow transition">
+        <i class="fa-solid fa-plus"></i>
+        <span>تسجيل مصروف سريع</span>
+      </button>
+    </div>
+  </aside>
 
   <!-- المحتوى الرئيسي -->
   <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-5 space-y-4 sm:space-y-6 w-full min-w-0 overflow-x-hidden">
@@ -278,13 +383,16 @@
           </div>
         </div>
       </section>
+    </div>
 
-      <!-- فلتر نوع الأظرفة للرسوم البيانية -->
+    <!-- ==================== القسم 2: الأظرفة المالية ==================== -->
+    <div id="view-envelopes" class="hidden space-y-4 sm:space-y-5 w-full min-w-0">
+      <!-- فلتر نوع الأظرفة -->
       <div
         class="bg-white rounded-2xl p-3 sm:p-3.5 shadow-sm border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0 w-full overflow-hidden">
         <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 shrink-0">
           <i class="fa-solid fa-filter text-emerald-600"></i>
-          <span>عرض الأظرفة في المخططات والأشرطة:</span>
+          <span>تصفية الأظرفة حسب التصنيف:</span>
         </div>
         <div
           class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full sm:w-auto shrink-0 whitespace-nowrap">
@@ -314,6 +422,95 @@
           </button>
         </div>
       </div>
+
+      <!-- بطاقات حالة الأظرفة الـ 23 مقسمة حسب التصنيفات الكبيرة (أساسيات / كماليات / إدخار) -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div>
+            <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-emerald-600"></i>
+              حالة الأظرفة المالية حسب التصنيف (أساسيات / كماليات / إدخار)
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">اضغط على أي ظرف لتسجيل مصروف مباشر منه</p>
+          </div>
+          <button onclick="switchTab('feeding')" class="text-xs text-blue-600 hover:underline font-bold">
+            الانتقال لجدول تغذية الأظرفة <i class="fa-solid fa-arrow-left mr-1"></i>
+          </button>
+        </div>
+
+        <div id="dashboardEnvelopesGrid" class="space-y-5"></div>
+      </div>
+    </div>
+
+    <!-- ==================== القسم 3: الإحصائيات والرسوم البيانية ==================== -->
+    <div id="view-stats" class="hidden space-y-4 sm:space-y-6 w-full min-w-0">
+
+      <!-- البطاقات الإحصائية الأربع للشهر المحدد والتغذية -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 w-full min-w-0">
+        <!-- 1. إجمالي الميزانية المخصصة (الراتب + المردودية) -->
+        <div
+          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span id="labelMonthFed" class="truncate text-[11px] sm:text-xs font-semibold">الميزانية الشهرية</span>
+            <span
+              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-coins text-xs"></i>
+            </span>
+          </div>
+          <div id="statMonthFed" class="text-base sm:text-2xl font-extrabold text-slate-800 truncate">121,650 دج</div>
+          <div id="statMonthFedSub"
+            class="text-[10px] sm:text-[11px] text-emerald-600 font-semibold mt-1 break-words leading-tight">104,200
+            راتب + 17,450 مردودية</div>
+        </div>
+
+        <!-- 2. مصاريف الشهر المحدد -->
+        <div
+          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span id="labelMonthSpent" class="truncate text-[11px] sm:text-xs font-semibold">مصاريف الشهر</span>
+            <span
+              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-cart-shopping text-xs"></i>
+            </span>
+          </div>
+          <div id="statMonthSpent" class="text-base sm:text-2xl font-extrabold text-rose-600 truncate">0 دج</div>
+          <div id="statMonthPaymentSplit"
+            class="text-[10px] sm:text-[11px] text-slate-500 mt-1 break-words leading-tight">كاش: 0 | بريدي: 0</div>
+        </div>
+
+        <!-- 3. متبقي ميزانية الشهر -->
+        <div
+          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span class="truncate text-[11px] sm:text-xs font-semibold">المتبقي من الميزانية</span>
+            <span
+              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-scale-balanced text-xs"></i>
+            </span>
+          </div>
+          <div id="statMonthRemaining" class="text-base sm:text-2xl font-extrabold text-emerald-600 truncate">0 دج</div>
+          <div class="w-full bg-slate-100 h-2.5 sm:h-3 rounded-full mt-2 overflow-hidden shadow-inner">
+            <div id="statProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500"
+              style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 4. صافي الرصيد الفعلي المتاح في كل الأظرفة (صف 11) -->
+        <div
+          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span class="truncate text-[11px] sm:text-xs font-semibold">صافي رصيد الأظرفة</span>
+            <span
+              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-vault text-xs"></i>
+            </span>
+          </div>
+          <div id="statTotalNetAvailable" class="text-base sm:text-2xl font-extrabold text-purple-700 truncate">0 دج
+          </div>
+          <div id="statPendingLoansNote"
+            class="text-[10px] sm:text-[11px] text-slate-500 mt-1 break-words leading-tight">سلف معلقة: 0 دج</div>
+        </div>
+      </section>
 
       <!-- الرسوم البيانية -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 min-w-0 w-full">
@@ -417,29 +614,11 @@
           <div id="beneficiarySummaryList" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
       </div>
-
-      <!-- بطاقات حالة الأظرفة الـ 23 مقسمة حسب التصنيفات الكبيرة (أساسيات / كماليات / إدخار) -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-          <div>
-            <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-              <i class="fa-solid fa-layer-group text-emerald-600"></i>
-              حالة الأظرفة المالية حسب التصنيف (أساسيات / كماليات / إدخار)
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">اضغط على أي ظرف لتسجيل مصروف مباشر منه</p>
-          </div>
-          <button onclick="switchTab('feeding')" class="text-xs text-blue-600 hover:underline font-bold">
-            الانتقال لجدول تغذية الأظرفة <i class="fa-solid fa-arrow-left mr-1"></i>
-          </button>
-        </div>
-
-        <div id="dashboardEnvelopesGrid" class="space-y-5"></div>
-      </div>
     </div>
 
-    <!-- ==================== القسم 2: المصاريف اليومية ==================== -->
-    <div id="view-expenses" class="hidden space-y-4">
-      <!-- لوحة متابعة الفواتير الدورية الشهرية (من صفحة "الفواتير الدورية") - قابلة للطي -->
+    <!-- ==================== القسم 4: الفواتير الدورية الشهرية ==================== -->
+    <div id="view-bills" class="hidden space-y-4 w-full min-w-0">
+      <!-- لوحة متابعة الفواتير الدورية الشهرية (من صفحة "الفواتير الدورية") -->
       <section id="recurringBillsSection" onclick="toggleRecurringBillsSection(event)"
         class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 hover:border-slate-300 transition cursor-pointer select-none min-w-0 w-full overflow-hidden">
         <div id="recurringBillsHeaderBar" class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
@@ -497,7 +676,10 @@
           <div id="recurringBillsListContainer" class="space-y-2"></div>
         </div>
       </section>
+    </div>
 
+    <!-- ==================== القسم 5: المصاريف اليومية ==================== -->
+    <div id="view-expenses" class="hidden space-y-4">
       <div
         class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1">
@@ -695,76 +877,40 @@
       <div id="loansListContainer" class="space-y-3"></div>
     </div>
 
-    <!-- ==================== القسم 4: تغذية الأظرفة والخطة المرجعية ==================== -->
+    <!-- ==================== القسم 7: تغذية الأظرفة ==================== -->
     <div id="view-feeding" class="hidden space-y-6">
-
-      <!-- البطاقات الإحصائية الأربع لشهر المحدد والتغذية -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 w-full min-w-0">
-        <!-- 1. إجمالي الميزانية المخصصة (الراتب + المردودية) -->
-        <div
-          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
-          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span id="labelMonthFed" class="truncate text-[11px] sm:text-xs font-semibold">الميزانية الشهرية</span>
-            <span
-              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-coins text-xs"></i>
-            </span>
+      <!-- جدول الدورات الشهرية ومنح المردودية (الصفوف 12 إلى 27 في تغذية الأظرفة) -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+              <i class="fa-solid fa-calendar-check text-blue-600"></i>
+              تغذية الأظرفة وسجل الدورات
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              اضغط على زر <b>"تغذية الأظرفة"</b> لتحديد الشهر والسنة ونوع المدخول وتوزيع المبالغ على الأظرفة الـ 23
+            </p>
           </div>
-          <div id="statMonthFed" class="text-base sm:text-2xl font-extrabold text-slate-800 truncate">121,650 دج</div>
-          <div id="statMonthFedSub"
-            class="text-[10px] sm:text-[11px] text-emerald-600 font-semibold mt-1 break-words leading-tight">104,200
-            راتب + 17,450 مردودية</div>
-        </div>
-
-        <!-- 2. مصاريف الشهر المحدد -->
-        <div
-          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
-          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span id="labelMonthSpent" class="truncate text-[11px] sm:text-xs font-semibold">مصاريف الشهر</span>
-            <span
-              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-cart-shopping text-xs"></i>
-            </span>
-          </div>
-          <div id="statMonthSpent" class="text-base sm:text-2xl font-extrabold text-rose-600 truncate">0 دج</div>
-          <div id="statMonthPaymentSplit"
-            class="text-[10px] sm:text-[11px] text-slate-500 mt-1 break-words leading-tight">كاش: 0 | بريدي: 0</div>
-        </div>
-
-        <!-- 3. متبقي ميزانية الشهر -->
-        <div
-          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
-          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span class="truncate text-[11px] sm:text-xs font-semibold">المتبقي من الميزانية</span>
-            <span
-              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-scale-balanced text-xs"></i>
-            </span>
-          </div>
-          <div id="statMonthRemaining" class="text-base sm:text-2xl font-extrabold text-emerald-600 truncate">0 دج</div>
-          <div class="w-full bg-slate-100 h-2.5 sm:h-3 rounded-full mt-2 overflow-hidden shadow-inner">
-            <div id="statProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500"
-              style="width: 0%"></div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="openAddEnvelopeModal()"
+              class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
+              <i class="fa-solid fa-folder-plus"></i>
+              إضافة ظرف جديد
+            </button>
+            <button onclick="openFeedingModal()"
+              class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
+              <i class="fa-solid fa-coins"></i>
+              تغذية الأظرفة
+            </button>
           </div>
         </div>
 
-        <!-- 4. صافي الرصيد الفعلي المتاح في كل الأظرفة (صف 11) -->
-        <div
-          class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 min-w-0 overflow-hidden flex flex-col justify-between">
-          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span class="truncate text-[11px] sm:text-xs font-semibold">صافي رصيد الأظرفة</span>
-            <span
-              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-vault text-xs"></i>
-            </span>
-          </div>
-          <div id="statTotalNetAvailable" class="text-base sm:text-2xl font-extrabold text-purple-700 truncate">0 دج
-          </div>
-          <div id="statPendingLoansNote"
-            class="text-[10px] sm:text-[11px] text-slate-500 mt-1 break-words leading-tight">سلف معلقة: 0 دج</div>
-        </div>
-      </section>
+        <div id="feedingCyclesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </div>
 
+    <!-- ==================== القسم 8: الخطة المرجعية للميزانية ==================== -->
+    <div id="view-plan" class="hidden space-y-6">
       <!-- ملخص الأظرفة الموحدة (الخطة المرجعية الرسمية) -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -898,42 +1044,13 @@
           </div>
         </div>
       </div>
-
-      <!-- جدول الدورات الشهرية ومنح المردودية (الصفوف 12 إلى 27 في تغذية الأظرفة) -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
-              <i class="fa-solid fa-calendar-check text-blue-600"></i>
-              تغذية الأظرفة وسجل الدورات
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              اضغط على زر <b>"تغذية الأظرفة"</b> لتحديد الشهر والسنة ونوع المدخول وتوزيع المبالغ على الأظرفة الـ 23
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button onclick="openAddEnvelopeModal()"
-              class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
-              <i class="fa-solid fa-folder-plus"></i>
-              إضافة ظرف جديد
-            </button>
-            <button onclick="openFeedingModal()"
-              class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
-              <i class="fa-solid fa-coins"></i>
-              تغذية الأظرفة
-            </button>
-          </div>
-        </div>
-
-        <div id="feedingCyclesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
-      </div>
     </div>
 
   </main>
 
   <!-- الأزرار العائمة (تصفية الأظرفة / الاستلاف + زر الإضافة السريع) -->
-  <div id="floatingActionsContainer" class="fixed left-4 bottom-20 md:bottom-8 z-30 flex flex-col gap-2.5 items-center">
-    <!-- 1. أيقونة تصفية الأظرفة (في الرئيسية والمصاريف) - أيقونة فقط بدون كلام -->
+  <div id="floatingActionsContainer" class="fixed left-4 bottom-6 md:bottom-8 z-30 flex flex-col gap-2.5 items-center">
+    <!-- 1. أيقونة تصفية الأظرفة (في صفحة الأظرفة والإحصائيات) - أيقونة فقط بدون كلام -->
     <button id="floatingFilterBtn" onclick="cycleEnvelopeCategoryFilter()"
       class="bg-slate-800 hover:bg-slate-700 active:scale-90 text-white rounded-full w-12 h-12 flex items-center justify-center shadow-lg transition border border-white/20"
       title="تصفية الأظرفة (أساسيات / إدخار / كماليات / الجميع)">
@@ -954,31 +1071,6 @@
       <i class="fa-solid fa-plus text-xl sm:text-2xl"></i>
     </button>
   </div>
-
-  <!-- شريط التنقل السفلي للهواتف (Android Bottom Bar) -->
-  <nav
-    class="md:hidden fixed bottom-0 left-0 right-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 flex items-center justify-around py-1.5 shadow-lg safe-area-pb">
-    <button onclick="switchTab('dashboard')" id="mobTab-dashboard"
-      class="flex-1 py-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500 mobile-nav-active">
-      <i class="fa-solid fa-chart-pie text-base"></i>
-      <span>الرئيسية</span>
-    </button>
-    <button onclick="switchTab('expenses')" id="mobTab-expenses"
-      class="flex-1 py-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
-      <i class="fa-solid fa-receipt text-base"></i>
-      <span>المصاريف</span>
-    </button>
-    <button onclick="switchTab('loans')" id="mobTab-loans"
-      class="flex-1 py-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
-      <i class="fa-solid fa-right-left text-base"></i>
-      <span>الاستلاف</span>
-    </button>
-    <button onclick="switchTab('feeding')" id="mobTab-feeding"
-      class="flex-1 py-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
-      <i class="fa-solid fa-sack-dollar text-base"></i>
-      <span>التغذية</span>
-    </button>
-  </nav>
 
   <!-- ==================== 1. نافذة إضافة / تعديل مصروف يومي ==================== -->
   <div id="expenseModal"
@@ -1848,7 +1940,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=71"></script>
+  <script src="app.js?v=72"></script>
 </body>
 
 </html>

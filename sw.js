@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v71-cancel-bill-deletes-expense';
+const CACHE_NAME = 'budget-pwa-v72-mobile-sidebar-and-split-pages';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

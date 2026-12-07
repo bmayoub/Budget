@@ -1002,27 +1002,24 @@ function updateFloatingButtonsVisibility(tabName) {
   const loanFilterBtn = document.getElementById('floatingLoanFilterBtn');
   if (!container) return;
 
-  if (tabName === 'feeding') {
-    // 4. في صفحة تغذية الأظرفة: لا تظهر أي أيقونة إطلاقاً
+  if (tabName === 'feeding' || tabName === 'plan') {
+    // في صفحتي التغذية والخطة المرجعية: لا تظهر أي أيقونة عائمة
     container.classList.add('hidden');
     if (envFilterBtn) envFilterBtn.classList.add('hidden');
     if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
   } else {
     container.classList.remove('hidden');
 
-    if (tabName === 'dashboard') {
-      // 1. في صفحة المؤشرات: تظهر فقط أيقونة فلترة الأظرفة (فوق زر +)
+    if (tabName === 'envelopes' || tabName === 'stats') {
+      // في صفحتي الأظرفة والإحصائيات: تظهر أيقونة فلترة الأظرفة فوق زر (+)
       if (envFilterBtn) envFilterBtn.classList.remove('hidden');
       if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
-    } else if (tabName === 'expenses') {
-      // 2. في صفحة المصاريف: لا تظهر أي أيقونة إضافية فوق زر (+)
-      if (envFilterBtn) envFilterBtn.classList.add('hidden');
-      if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
     } else if (tabName === 'loans') {
-      // 3. في صفحة سجل التحويلات والاستلاف: تظهر فقط أيقونة فلتر أنواع التحويلات
+      // في صفحة الاستلاف: تظهر فقط أيقونة فلتر أنواع التحويلات
       if (envFilterBtn) envFilterBtn.classList.add('hidden');
       if (loanFilterBtn) loanFilterBtn.classList.remove('hidden');
     } else {
+      // الرئيسية والمصاريف والفواتير: يظهر زر (+) فقط
       if (envFilterBtn) envFilterBtn.classList.add('hidden');
       if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
     }
@@ -4873,31 +4870,86 @@ async function confirmEnvelopeSweep() {
   }
 }
 
-// ==================== التنقل بين التبويبات الأربعة ====================
+// ==================== التحكم في الشريط الجانبي القابل للفتح والإغلاق ====================
+function openMobileSidebar() {
+  const drawer = document.getElementById('mobileSidebarDrawer');
+  const backdrop = document.getElementById('mobileSidebarBackdrop');
+  if (!drawer || !backdrop) return;
+  backdrop.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    backdrop.classList.remove('opacity-0');
+    drawer.classList.remove('translate-x-full');
+  });
+}
+
+function closeMobileSidebar() {
+  const drawer = document.getElementById('mobileSidebarDrawer');
+  const backdrop = document.getElementById('mobileSidebarBackdrop');
+  if (!drawer || !backdrop) return;
+  drawer.classList.add('translate-x-full');
+  backdrop.classList.add('opacity-0');
+  setTimeout(() => {
+    if (drawer.classList.contains('translate-x-full')) {
+      backdrop.classList.add('hidden');
+    }
+  }, 220);
+}
+
+function toggleMobileSidebar() {
+  const drawer = document.getElementById('mobileSidebarDrawer');
+  if (!drawer) return;
+  if (drawer.classList.contains('translate-x-full')) {
+    openMobileSidebar();
+  } else {
+    closeMobileSidebar();
+  }
+}
+
+// ==================== التنقل بين الصفحات ====================
+const ALL_APP_TABS = ['dashboard', 'envelopes', 'expenses', 'bills', 'stats', 'loans', 'feeding', 'plan'];
+
 function switchTab(tabName) {
+  if (!ALL_APP_TABS.includes(tabName)) tabName = 'dashboard';
   state.currentTab = tabName;
-  ['dashboard', 'expenses', 'loans', 'feeding'].forEach(t => {
+
+  ALL_APP_TABS.forEach(t => {
     const view = document.getElementById(`view-${t}`);
     const deskTab = document.getElementById(`deskTab-${t}`);
-    const mobTab = document.getElementById(`mobTab-${t}`);
+    const sideTab = document.getElementById(`sideTab-${t}`);
 
     if (t === tabName) {
-      view.classList.remove('hidden');
-      if (deskTab) deskTab.className = 'py-3 px-2 tab-active flex items-center gap-2 transition';
-      if (mobTab) mobTab.classList.add('mobile-nav-active');
+      if (view) view.classList.remove('hidden');
+      if (deskTab) deskTab.className = 'py-3 px-1.5 tab-active flex items-center gap-1.5 transition shrink-0';
+      if (sideTab) {
+        sideTab.classList.add('sidebar-nav-active');
+        sideTab.classList.remove('text-slate-300');
+      }
     } else {
-      view.classList.add('hidden');
-      if (deskTab) deskTab.className = 'py-3 px-2 text-slate-300 hover:text-white flex items-center gap-2 transition';
-      if (mobTab) mobTab.classList.remove('mobile-nav-active');
+      if (view) view.classList.add('hidden');
+      if (deskTab) deskTab.className = 'py-3 px-1.5 text-slate-300 hover:text-white flex items-center gap-1.5 transition shrink-0';
+      if (sideTab) {
+        sideTab.classList.remove('sidebar-nav-active');
+        sideTab.classList.add('text-slate-300');
+      }
     }
   });
 
+  closeMobileSidebar();
   updateFloatingButtonsVisibility(tabName);
 
-  if (tabName === 'dashboard') {
+  if (tabName === 'stats') {
+    renderSummaryCards();
     renderCharts();
+  } else if (tabName === 'envelopes') {
+    renderDashboardEnvelopesGrid();
+  } else if (tabName === 'bills') {
+    renderRecurringBillsSection();
   } else if (tabName === 'loans') {
     renderLoansList();
+  } else if (tabName === 'feeding' || tabName === 'plan') {
+    renderFeedingView();
+  } else if (tabName === 'dashboard') {
+    renderAccountCards();
   }
 }
 
@@ -5480,6 +5532,9 @@ function openEnvelopeExpenses(envName, event) {
 window.openEnvelopeExpenses = openEnvelopeExpenses;
 window.openBeneficiaryExpenses = openBeneficiaryExpenses;
 window.toggleAccountsSection = toggleAccountsSection;
+window.openMobileSidebar = openMobileSidebar;
+window.closeMobileSidebar = closeMobileSidebar;
+window.toggleMobileSidebar = toggleMobileSidebar;
 window.toggleRecurringBillsSection = toggleRecurringBillsSection;
 window.handlePayRecurringBill = handlePayRecurringBill;
 window.handleToggleRecurringBillStatus = handleToggleRecurringBillStatus;
