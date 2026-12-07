@@ -734,6 +734,37 @@ function doPost(e) {
       if (noteCol > 0) recSheet.getRange(targetRow, noteCol).setValue(item.note || '');
     }
 
+    else if (action === 'editRecurringExpense') {
+      const recSheet = getRecurringExpensesSheet(ss);
+      const item = payload.recurring || {};
+      const rowIndex = Number(item.rowIndex);
+      if (recSheet && rowIndex >= 2) {
+        const lastCol = Math.max(6, recSheet.getLastColumn());
+        const headers = recSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+        const findCol = (patterns, fallback) => {
+          for (let c = 0; c < headers.length; c++) {
+            const h = headers[c].toLowerCase();
+            if (patterns.some(p => h.includes(p))) return c + 1;
+          }
+          return fallback;
+        };
+
+        const envCol = findCol(['ظرف', 'envelope'], 1);
+        const stmtCol = findCol(['بيان', 'وصف', 'بند', 'اسم', 'مصروف', 'statement'], 2);
+        const amtCol = findCol(['مبلغ', 'قيمة', 'سعر', 'amount'], 3);
+        const payCol = findCol(['دفع', 'حساب', 'طريقة', 'payment'], -1);
+        const benCol = findCol(['مستفيد', 'beneficiar'], -1);
+        const noteCol = findCol(['ملاحظ', 'note'], -1);
+
+        if (envCol > 0) recSheet.getRange(rowIndex, envCol).setValue(item.envelope || '');
+        if (stmtCol > 0) recSheet.getRange(rowIndex, stmtCol).setValue(item.statement || '');
+        if (amtCol > 0) recSheet.getRange(rowIndex, amtCol).setValue(Number(item.amount) || 0);
+        if (payCol > 0) recSheet.getRange(rowIndex, payCol).setValue(item.paymentMethod || '');
+        if (benCol > 0) recSheet.getRange(rowIndex, benCol).setValue(normalizeBeneficiariesText(item.beneficiaries));
+        if (noteCol > 0) recSheet.getRange(rowIndex, noteCol).setValue(item.note || '');
+      }
+    }
+
     else if (action === 'deleteRecurringExpense') {
       const recSheet = getRecurringExpensesSheet(ss);
       const rowIndex = Number(payload.rowIndex);

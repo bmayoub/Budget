@@ -1231,7 +1231,7 @@
         <div>
           <h3 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-bolt text-amber-500"></i>
-            <span>المصاريف الدورية (قوالب التعبئة السريعة)</span>
+            <span id="recurringModalTitle">المصاريف الدورية (قوالب التعبئة السريعة)</span>
           </h3>
           <p class="text-[11px] text-slate-400 mt-0.5">أضف مصروفاً متكرراً ليظهر تلقائياً عند اختيار ظرفه في نموذج المصاريف</p>
         </div>
@@ -1243,6 +1243,7 @@
       <div class="overflow-y-auto flex-1 min-h-0 space-y-4 pr-0.5">
         <form id="recurringExpenseForm" onsubmit="handleSaveRecurringExpense(event)"
           class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 space-y-3">
+          <input type="hidden" id="recRowIndex" />
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">الظرف *</label>
@@ -1290,9 +1291,14 @@
           </div>
 
           <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="recCancelEditBtn" onclick="openRecurringExpenseModal()"
+              class="hidden px-3 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70 hover:bg-slate-200 transition">
+              إلغاء التعديل
+            </button>
             <button type="submit"
               class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
-              <i class="fa-solid fa-plus"></i> حفظ في المصاريف الدورية
+              <i id="recSubmitBtnIcon" class="fa-solid fa-plus"></i>
+              <span id="recSubmitBtnText">حفظ في المصاريف الدورية</span>
             </button>
           </div>
         </form>
@@ -1992,7 +1998,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=84"></script>
+  <script src="app.js?v=85"></script>
 </body>
 
 </html>
