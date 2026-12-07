@@ -1568,10 +1568,10 @@ function renderDashboardEnvelopesGrid() {
                   class="bg-white p-3 rounded-xl border border-indigo-200/90 hover:border-indigo-400 cursor-pointer transition shadow-2xs space-y-2 select-none group"
                 >
                   <!-- سطر 1: الاسم والرصيد الحالي وأيقونة التوسيع -->
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="text-base shrink-0">🏦</span>
-                      <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">${escapeHtml(env.name)}</h3>
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-start gap-2 min-w-0 flex-1">
+                      <span class="text-base shrink-0 leading-snug">🏦</span>
+                      <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug break-words">${escapeHtml(env.name)}</h3>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                       <span class="text-xs sm:text-sm font-extrabold text-indigo-950 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 whitespace-nowrap">
@@ -1583,8 +1583,8 @@ function renderDashboardEnvelopesGrid() {
 
                   <!-- سطر 2: شريط التقدم ونسبة بلوغ الهدف -->
                   <div class="space-y-1">
-                    <div class="flex justify-between items-center text-[10px]">
-                      <span class="text-slate-600 font-medium truncate">
+                    <div class="flex justify-between items-center gap-2 text-[10px]">
+                      <span class="text-slate-600 font-medium leading-snug">
                         ${isGoalMet
             ? '<span class="text-emerald-700 font-extrabold">🎉 تم بلوغ الهدف!</span>'
             : `باقي: <b class="text-slate-800">${formatDZD(remainingDZD)}</b> <span class="text-slate-400 text-[9px]">(${remainingMonths} ${remainingMonths === 1 ? 'شهر' : 'أشهر'})</span>`}
@@ -1673,10 +1673,10 @@ function renderDashboardEnvelopesGrid() {
                 class="bg-white p-3 rounded-xl border border-slate-200/90 hover:border-emerald-400 cursor-pointer transition shadow-2xs space-y-2 select-none group"
               >
                 <!-- سطر 1: الاسم والرصيد الحالي وأيقونة التوسيع -->
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${env.color}"></span>
-                    <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">${escapeHtml(env.name)}</h3>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2 min-w-0 flex-1">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style="background-color: ${env.color}"></span>
+                    <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug break-words">${escapeHtml(env.name)}</h3>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <span class="text-xs sm:text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 whitespace-nowrap">
@@ -2052,7 +2052,7 @@ function renderCharts() {
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
-                <span class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(item.name)}</span>
+                <span class="font-bold text-slate-800 text-xs sm:text-sm leading-snug break-words">${escapeHtml(item.name)}</span>
               </div>
               <span class="text-xs sm:text-sm font-extrabold text-slate-900 shrink-0">${formatDZD(item.total)}</span>
             </div>
@@ -2339,7 +2339,7 @@ function renderExpensesList() {
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${dirBadge}">${dirText}</span>
-                <span class="font-bold text-slate-800 text-sm sm:text-base truncate">${otherEnvLabel}</span>
+                <span class="font-bold text-slate-800 text-sm sm:text-base leading-snug break-words">${otherEnvLabel}</span>
                 <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${statusBadge}">${escapeHtml(loan.status)}</span>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
@@ -2418,7 +2418,7 @@ function renderExpensesList() {
             <i class="fa-solid fa-bag-shopping"></i>
           </div>
           <div class="min-w-0">
-            <div class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(exp.statement || exp.envelope)}</div>
+            <div class="font-bold text-slate-800 text-sm sm:text-base leading-snug break-words">${escapeHtml(exp.statement || exp.envelope)}</div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mt-1">
               <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold">${escapeHtml(exp.envelope)}</span>
               <span class="px-2 py-0.5 rounded-md border font-semibold ${payBadge}">${payLabel}</span>
@@ -2714,7 +2714,7 @@ function renderRecurringExpensesManagerList() {
       <div class="bg-white rounded-xl p-3 border border-slate-200/80 flex items-center justify-between gap-2.5">
         <div class="min-w-0 space-y-1">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(item.statement || item.envelope)}</span>
+            <span class="font-bold text-slate-800 text-xs sm:text-sm leading-snug break-words">${escapeHtml(item.statement || item.envelope)}</span>
             <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(item.envelope)}</span>
             ${item.paymentMethod ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-semibold">${escapeHtml(item.paymentMethod)}</span>` : ''}
             ${bensHtml}
@@ -3683,7 +3683,7 @@ function renderAccountInflowsList() {
         </div>
 
         <div class="flex items-center justify-between gap-2 text-xs">
-          <span class="font-bold text-slate-800 truncate">${escapeHtml(item.statement || 'إيداع في الحساب')}</span>
+          <span class="font-bold text-slate-800 leading-snug break-words">${escapeHtml(item.statement || 'إيداع في الحساب')}</span>
           <span class="text-slate-400 font-mono text-[11px] shrink-0" dir="ltr">${escapeHtml(item.date || '')}</span>
         </div>
 
@@ -4435,7 +4435,7 @@ function onFeedingHeaderChange() {
               <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(env.name)}</span>
+                    <span class="text-xs font-bold text-slate-800 leading-snug break-words">${escapeHtml(env.name)}</span>
                     <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-600 shrink-0">${escapeHtml(env.group)}</span>
                   </div>
                   ${refHtml}
@@ -4664,7 +4664,7 @@ function openSweepModal() {
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${env.color}"></span>
-              <span class="font-bold text-slate-800 text-sm truncate">${escapeHtml(env.name)}</span>
+              <span class="font-bold text-slate-800 text-sm leading-snug break-words">${escapeHtml(env.name)}</span>
             </div>
             <div class="text-[11px] text-slate-500 mt-0.5">
               الرصيد المتبقي: <b class="${available > 0 ? 'text-emerald-700' : 'text-slate-400'}">${formatDZD(available)}</b>
@@ -5245,7 +5245,7 @@ function renderRecurringBillsSection() {
       ? `
         <div class="pt-2 mt-1 border-t border-slate-100/90 space-y-1">
           <div class="flex items-center justify-between gap-2 text-[10px] font-bold">
-            <span class="${coverageTextClass} truncate">
+            <span class="${coverageTextClass} leading-snug">
               ${isCovered
                 ? `✅ الظرف يغطي الفاتورة (المتوفر: ${formatDZD(envAvailable)})`
                 : `⚠️ ينقص ${formatDZD(shortfall)} (المتوفر بالظرف: ${formatDZD(envAvailable)})`}

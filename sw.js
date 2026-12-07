@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v74-mobile-card-titles-no-truncate';
+const CACHE_NAME = 'budget-pwa-v75-untruncate-envelope-and-card-titles';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
