@@ -1033,6 +1033,8 @@ function handleFloatingAddClick() {
     openLoanModal();
   } else if (currentTab === 'recurring') {
     openRecurringExpenseModal();
+  } else if (currentTab === 'bills') {
+    openRecurringBillModal();
   } else {
     openExpenseModal();
   }
@@ -1289,6 +1291,7 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
 
   const expEnv = document.getElementById('expEnvelope');
   const recEnv = document.getElementById('recEnvelope');
+  const billEnv = document.getElementById('billEnvelope');
   const loanFrom = document.getElementById('loanFromEnvelope');
   const loanTo = document.getElementById('loanToEnvelope');
   const filterEnv = document.getElementById('filterEnvelopeSelect');
@@ -1299,6 +1302,13 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
     recEnv.innerHTML = buildOptionsHtml(false, false, null, null, null);
     if (prevRecEnv && Array.from(recEnv.options).some(o => o.value === prevRecEnv)) {
       recEnv.value = prevRecEnv;
+    }
+  }
+  if (billEnv) {
+    const prevBillEnv = billEnv.value;
+    billEnv.innerHTML = buildOptionsHtml(false, false, null, null, null);
+    if (prevBillEnv && Array.from(billEnv.options).some(o => o.value === prevBillEnv)) {
+      billEnv.value = prevBillEnv;
     }
   }
 
@@ -5538,15 +5548,27 @@ function renderRecurringBillsSection() {
 
     const actionsHtml = isPaid
       ? `
-        <button type="button" onclick="handleToggleRecurringBillStatus(${bill.rowIndex})"
-          class="text-[11px] font-bold text-slate-500 hover:text-amber-700 bg-white hover:bg-amber-50 border border-slate-200 px-2.5 py-1.5 rounded-xl transition shrink-0"
-          title="إرجاع الحالة إلى قيد الانتظار">
-          <i class="fa-solid fa-rotate-left text-[10px]"></i>
-          <span class="mr-1 hidden sm:inline">إلغاء الدفع</span>
-        </button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="handleToggleRecurringBillStatus(${bill.rowIndex})"
+            class="text-[11px] font-bold text-slate-500 hover:text-amber-700 bg-white hover:bg-amber-50 border border-slate-200 px-2.5 py-1.5 rounded-xl transition shrink-0"
+            title="إرجاع الحالة إلى قيد الانتظار">
+            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+            <span class="mr-1 hidden sm:inline">إلغاء الدفع</span>
+          </button>
+          <button type="button" onclick="openRecurringBillModal(${bill.rowIndex})"
+            class="text-[11px] font-bold text-slate-500 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 px-2 py-1.5 rounded-xl transition"
+            title="تعديل الفاتورة">
+            <i class="fa-solid fa-pen text-[10px]"></i>
+          </button>
+          <button type="button" onclick="handleDeleteRecurringBill(${bill.rowIndex})"
+            class="text-[11px] font-bold text-slate-500 hover:text-rose-700 bg-slate-100 hover:bg-rose-50 px-2 py-1.5 rounded-xl transition"
+            title="حذف الفاتورة">
+            <i class="fa-solid fa-trash text-[10px]"></i>
+          </button>
+        </div>
       `
       : `
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1 shrink-0">
           <button type="button" onclick="handlePayRecurringBill(${bill.rowIndex})"
             class="${isCovered ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-400 hover:bg-slate-500'} active:scale-95 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow-2xs transition">
             <i class="fa-solid fa-check-double text-[10px]"></i>
@@ -5556,6 +5578,16 @@ function renderRecurringBillsSection() {
             class="text-[11px] font-bold text-slate-500 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 px-2 py-1.5 rounded-xl transition"
             title="تحديد كمدفوع فقط بدون تسجيل مصروف جديد">
             <i class="fa-solid fa-check text-[10px]"></i>
+          </button>
+          <button type="button" onclick="openRecurringBillModal(${bill.rowIndex})"
+            class="text-[11px] font-bold text-slate-500 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 px-2 py-1.5 rounded-xl transition"
+            title="تعديل الفاتورة">
+            <i class="fa-solid fa-pen text-[10px]"></i>
+          </button>
+          <button type="button" onclick="handleDeleteRecurringBill(${bill.rowIndex})"
+            class="text-[11px] font-bold text-slate-500 hover:text-rose-700 bg-slate-100 hover:bg-rose-50 px-2 py-1.5 rounded-xl transition"
+            title="حذف الفاتورة">
+            <i class="fa-solid fa-trash text-[10px]"></i>
           </button>
         </div>
       `;
@@ -5777,6 +5809,173 @@ async function resetRecurringBillsForNewMonth() {
   }
 }
 
+function openRecurringBillModal(rowIndex = null) {
+  populateEnvelopeSelects();
+  const modal = document.getElementById('recurringBillModal');
+  if (!modal) return;
+
+  const rowInput = document.getElementById('billRowIndex');
+  const titleEl = document.getElementById('recurringBillModalTitle');
+  const btnTextEl = document.getElementById('billSubmitBtnText');
+  const btnIconEl = document.getElementById('billSubmitBtnIcon');
+  const envEl = document.getElementById('billEnvelope');
+  const dueEl = document.getElementById('billDueDay');
+  const stmtEl = document.getElementById('billStatement');
+  const amtEl = document.getElementById('billAmount');
+  const payEl = document.getElementById('billPaymentMethod');
+  const noteEl = document.getElementById('billNote');
+
+  const bills = (state.data && Array.isArray(state.data.recurringBills)) ? state.data.recurringBills : [];
+  const editing = rowIndex ? bills.find(b => Number(b.rowIndex) === Number(rowIndex)) : null;
+
+  if (editing) {
+    if (rowInput) rowInput.value = editing.rowIndex;
+    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-file-invoice-dollar text-indigo-600"></i><span>تعديل فاتورة دورية</span>';
+    if (btnTextEl) btnTextEl.textContent = 'حفظ التعديلات';
+    if (btnIconEl) btnIconEl.className = 'fa-solid fa-check';
+
+    if (envEl && editing.envelope) {
+      const targetEnv = String(editing.envelope).trim();
+      if (![...envEl.options].some(o => o.value === targetEnv)) {
+        const opt = document.createElement('option');
+        opt.value = targetEnv;
+        opt.textContent = targetEnv;
+        envEl.appendChild(opt);
+      }
+      envEl.value = targetEnv;
+    }
+    if (dueEl) dueEl.value = Number(editing.dueDay) || 1;
+    if (stmtEl) stmtEl.value = editing.statement || '';
+    if (amtEl) amtEl.value = Number(editing.amount) || '';
+    if (payEl && editing.paymentMethod && [...payEl.options].some(o => o.value === editing.paymentMethod)) {
+      payEl.value = editing.paymentMethod;
+    }
+    if (noteEl) noteEl.value = editing.note || '';
+    renderBillBeneficiaryCheckboxes(editing.beneficiaries || []);
+  } else {
+    if (rowInput) rowInput.value = '';
+    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-file-invoice-dollar text-indigo-600"></i><span>إضافة فاتورة دورية جديدة</span>';
+    if (btnTextEl) btnTextEl.textContent = 'حفظ الفاتورة';
+    if (btnIconEl) btnIconEl.className = 'fa-solid fa-plus';
+
+    if (envEl && envEl.value) onBillEnvelopeChange(envEl.value);
+    if (dueEl) dueEl.value = new Date().getDate();
+    if (stmtEl) stmtEl.value = '';
+    if (amtEl) amtEl.value = '';
+    if (noteEl) noteEl.value = 'فاتورة شهرية';
+    renderBillBeneficiaryCheckboxes(['العائلة']);
+  }
+
+  modal.classList.remove('hidden');
+}
+
+function closeRecurringBillModal() {
+  const modal = document.getElementById('recurringBillModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function onBillEnvelopeChange(envName) {
+  if (!envName) return;
+  const foundEnv = state.data && state.data.envelopes ? state.data.envelopes.find(e => e.name === envName) : null;
+  const accType = (foundEnv && foundEnv.accountType) || ENVELOPE_ACCOUNT_MAP[envName] || 'كاش';
+  const select = document.getElementById('billPaymentMethod');
+  if (!select) return;
+  if (accType === 'كاش') select.value = 'كاش';
+  else if (accType.includes('USDT') || accType.includes('$')) select.value = 'حساب USDT';
+  else if (accType.includes('أورو') || accType.includes('يورو') || accType.includes('€')) select.value = 'حساب أورو';
+  else select.value = 'بريدي موب';
+}
+
+function renderBillBeneficiaryCheckboxes(selectedList = []) {
+  const container = document.getElementById('billBeneficiariesContainer');
+  if (!container) return;
+  const selectedSet = new Set(parseBeneficiaries(selectedList));
+  const allBens = getAllBeneficiariesList();
+  if (allBens.length === 0) {
+    container.innerHTML = `<span class="text-[11px] text-slate-400">لا يوجد مستفيدون محمّلون بعد</span>`;
+    return;
+  }
+  container.innerHTML = allBens.map(name => {
+    const checked = selectedSet.has(name) ? 'checked' : '';
+    return `
+      <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 cursor-pointer transition text-[11px] font-bold text-slate-700 select-none has-[:checked]:bg-teal-50 has-[:checked]:border-teal-500 has-[:checked]:text-teal-800">
+        <input type="checkbox" class="bill-beneficiary-checkbox accent-teal-600 w-3 h-3 rounded" value="${escapeHtml(name)}" ${checked} />
+        <span>${escapeHtml(name)}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+async function handleSaveRecurringBill(event) {
+  event.preventDefault();
+  const rowIndexInput = document.getElementById('billRowIndex')?.value || '';
+  const isUpdate = Boolean(rowIndexInput);
+  const envelope = String(document.getElementById('billEnvelope')?.value || '').trim();
+  const dueDay = Math.max(1, Math.min(31, parseInt(document.getElementById('billDueDay')?.value, 10) || 1));
+  const statement = String(document.getElementById('billStatement')?.value || '').trim();
+  const amount = Number(document.getElementById('billAmount')?.value) || 0;
+  const paymentMethod = String(document.getElementById('billPaymentMethod')?.value || 'كاش').trim();
+  const note = String(document.getElementById('billNote')?.value || '').trim();
+  const beneficiaries = Array.from(document.querySelectorAll('.bill-beneficiary-checkbox:checked'))
+    .map(cb => String(cb.value || '').trim())
+    .filter(Boolean);
+
+  if (!envelope || !statement || amount <= 0) {
+    showToast('يرجى إدخال الظرف والبيان والمبلغ بشكل صحيح', true);
+    return;
+  }
+
+  if (!state.data.recurringBills) state.data.recurringBills = [];
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const maxRow = state.data.recurringBills.reduce((m, b) => Math.max(m, Number(b.rowIndex) || 5), 5);
+  const existing = isUpdate ? state.data.recurringBills.find(b => Number(b.rowIndex) === Number(rowIndexInput)) : null;
+
+  const billObj = {
+    rowIndex: isUpdate ? Number(rowIndexInput) : maxRow + 1,
+    date: existing ? (existing.date || todayStr) : todayStr,
+    dueDay,
+    envelope,
+    statement,
+    amount,
+    paymentMethod,
+    status: existing ? (existing.status || 'قيد الانتظار') : 'قيد الانتظار',
+    note,
+    beneficiaries
+  };
+
+  if (isUpdate) {
+    const idx = state.data.recurringBills.findIndex(b => Number(b.rowIndex) === Number(rowIndexInput));
+    if (idx !== -1) state.data.recurringBills[idx] = billObj;
+  } else {
+    state.data.recurringBills.push(billObj);
+  }
+
+  saveToLocal();
+  closeRecurringBillModal();
+  renderRecurringBillsSection();
+  showToast(isUpdate ? `✅ تم تعديل فاتورة "${statement}"` : `📄 تمت إضافة فاتورة "${statement}"`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: isUpdate ? 'editRecurringBill' : 'addRecurringBill',
+      bill: billObj
+    });
+  }
+}
+
+async function handleDeleteRecurringBill(rowIndex) {
+  if (!confirm('هل تريد حذف هذه الفاتورة من جدول الفواتير الدورية؟')) return;
+  if (!state.data.recurringBills) return;
+  state.data.recurringBills = state.data.recurringBills.filter(b => Number(b.rowIndex) !== Number(rowIndex));
+  saveToLocal();
+  renderRecurringBillsSection();
+  showToast('تم حذف الفاتورة الدورية');
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({ action: 'deleteRecurringBill', rowIndex });
+  }
+}
+
 function openEnvelopeExpenses(envName, event) {
   if (event) event.stopPropagation();
   const filterEnv = document.getElementById('filterEnvelopeSelect');
@@ -5817,6 +6016,11 @@ window.toggleRecurringBillsSection = toggleRecurringBillsSection;
 window.handlePayRecurringBill = handlePayRecurringBill;
 window.handleToggleRecurringBillStatus = handleToggleRecurringBillStatus;
 window.resetRecurringBillsForNewMonth = resetRecurringBillsForNewMonth;
+window.openRecurringBillModal = openRecurringBillModal;
+window.closeRecurringBillModal = closeRecurringBillModal;
+window.onBillEnvelopeChange = onBillEnvelopeChange;
+window.handleSaveRecurringBill = handleSaveRecurringBill;
+window.handleDeleteRecurringBill = handleDeleteRecurringBill;
 window.openAccountInflowsListModal = openAccountInflowsListModal;
 window.closeAccountInflowsListModal = closeAccountInflowsListModal;
 window.openAccountIncomeModal = openAccountIncomeModal;

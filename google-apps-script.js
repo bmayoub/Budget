@@ -911,6 +911,61 @@ function doPost(e) {
       }
     }
 
+    else if (action === 'addRecurringBill') {
+      const billsSheet = getRecurringBillsSheet(ss);
+      const bill = payload.bill || {};
+      if (billsSheet) {
+        const lastRow = Math.max(5, billsSheet.getLastRow());
+        let targetRow = Math.max(6, lastRow + 1);
+        const existing = billsSheet.getRange('D6:D' + Math.max(6, lastRow + 1)).getValues();
+        for (let i = 0; i < existing.length; i++) {
+          if (!String(existing[i][0] || '').trim()) {
+            targetRow = 6 + i;
+            break;
+          }
+        }
+        const dateStr = bill.date || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+        billsSheet.getRange(targetRow, 1, 1, 9).setValues([[
+          dateStr,
+          Math.max(1, Math.min(31, parseInt(bill.dueDay, 10) || 1)),
+          String(bill.envelope || '').trim(),
+          String(bill.statement || '').trim(),
+          Number(bill.amount) || 0,
+          String(bill.paymentMethod || 'كاش').trim(),
+          'قيد الانتظار',
+          String(bill.note || '').trim(),
+          normalizeBeneficiariesText(bill.beneficiaries)
+        ]]);
+      }
+    }
+
+    else if (action === 'editRecurringBill') {
+      const billsSheet = getRecurringBillsSheet(ss);
+      const bill = payload.bill || {};
+      const rowIndex = Number(bill.rowIndex);
+      if (billsSheet && rowIndex >= 6) {
+        billsSheet.getRange(rowIndex, 2, 1, 5).setValues([[
+          Math.max(1, Math.min(31, parseInt(bill.dueDay, 10) || 1)),
+          String(bill.envelope || '').trim(),
+          String(bill.statement || '').trim(),
+          Number(bill.amount) || 0,
+          String(bill.paymentMethod || 'كاش').trim()
+        ]]);
+        billsSheet.getRange(rowIndex, 8, 1, 2).setValues([[
+          String(bill.note || '').trim(),
+          normalizeBeneficiariesText(bill.beneficiaries)
+        ]]);
+      }
+    }
+
+    else if (action === 'deleteRecurringBill') {
+      const billsSheet = getRecurringBillsSheet(ss);
+      const rowIndex = Number(payload.rowIndex);
+      if (billsSheet && rowIndex >= 6) {
+        billsSheet.getRange(rowIndex, 1, 1, 9).clearContent();
+      }
+    }
+
     // ==================== 2. عمليات استلاف الأظرفة ====================
     else if (action === 'addLoan') {
       const loanSheet = ss.getSheetByName(SHEET_NAMES.LOANS);
