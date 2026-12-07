@@ -48,7 +48,7 @@
 
     html,
     body {
-      overflow-x: hidden !important;
+      overflow-x: clip !important;
       max-width: 100% !important;
       width: 100% !important;
       position: relative;
@@ -104,7 +104,7 @@
 <body class="pb-10 text-slate-800">
 
   <!-- الشريط العلوي -->
-  <header class="glass-header text-white shadow-lg sticky top-0 z-30 w-full">
+  <header class="glass-header text-white shadow-lg fixed top-0 left-0 right-0 z-30 w-full">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
       <button type="button" id="siteLogoMenuBtn" onclick="toggleMobileSidebar()"
         class="flex items-center gap-2 sm:gap-3 min-w-0 text-right group cursor-pointer focus:outline-none active:scale-95 transition"
@@ -264,7 +264,7 @@
   </aside>
 
   <!-- المحتوى الرئيسي -->
-  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-5 space-y-4 sm:space-y-6 w-full min-w-0 overflow-x-hidden">
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-[72px] md:pt-[124px] pb-10 space-y-4 sm:space-y-6 w-full min-w-0 overflow-x-hidden">
 
     <!-- تنبيه في حال وجود تجاوز في أحد الأظرفة -->
     <div id="overBudgetBanner"
@@ -1939,7 +1939,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=80"></script>
+  <script src="app.js?v=81"></script>
 </body>
 
 </html>

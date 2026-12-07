@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v80-expand-payment-and-beneficiary-on-tap';
+const CACHE_NAME = 'budget-pwa-v81-fixed-top-header';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
