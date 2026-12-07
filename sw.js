@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v72-mobile-sidebar-and-split-pages';
+const CACHE_NAME = 'budget-pwa-v73-sidebar-month-and-sync-footer';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

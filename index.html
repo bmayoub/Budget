@@ -113,7 +113,7 @@
           class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/20 group-hover:bg-emerald-500/30 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-lg sm:text-xl shrink-0 transition">
           <i class="fa-solid fa-envelope-open-text"></i>
           <span
-            class="md:hidden absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[8px] shadow">
+            class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[8px] shadow">
             <i class="fa-solid fa-bars"></i>
           </span>
         </div>
@@ -127,27 +127,6 @@
           </div>
         </div>
       </button>
-
-      <!-- أدوات التحكم العلوية: اختيار الشهر + مزامنة + إعدادات -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <select id="monthSelector" onchange="onMonthChange(this.value)"
-          class="bg-slate-800/90 border border-slate-600 text-white text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-emerald-400 max-w-[105px] sm:max-w-none"></select>
-
-        <!-- زر المزامنة -->
-        <button onclick="syncWithGoogleSheets()" id="btnSync"
-          class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-400 w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition shrink-0"
-          title="مزامنة مع Google Sheets">
-          <i id="syncIcon" class="fa-solid fa-arrows-rotate text-xs sm:text-sm"></i>
-        </button>
-
-        <!-- زر إعدادات الربط -->
-        <button onclick="openSettingsModal()"
-          class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow transition shrink-0"
-          title="إعدادات ربط الشيت">
-          <i class="fa-solid fa-link text-xs"></i>
-          <span class="hidden sm:inline">ربط الشيت</span>
-        </button>
-      </div>
     </div>
 
     <!-- شريط التنقل لسطح المكتب -->
@@ -256,12 +235,31 @@
       </button>
     </nav>
 
-    <div class="p-3 border-t border-slate-800 space-y-2">
-      <button type="button" onclick="closeMobileSidebar(); openExpenseModal()"
-        class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 shadow transition">
-        <i class="fa-solid fa-plus"></i>
-        <span>تسجيل مصروف سريع</span>
-      </button>
+    <div class="p-3 border-t border-slate-800 space-y-2.5 bg-slate-950/40">
+      <div class="space-y-1">
+        <label for="monthSelector" class="text-[10px] font-bold text-slate-400 flex items-center gap-1.5 px-1">
+          <i class="fa-solid fa-calendar-days text-emerald-400"></i>
+          <span>الفترة / الشهر المعروض</span>
+        </label>
+        <select id="monthSelector" onchange="onMonthChange(this.value)"
+          class="w-full bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-400"></select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="syncWithGoogleSheets()" id="btnSync"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+          title="مزامنة مع Google Sheets">
+          <i id="syncIcon" class="fa-solid fa-arrows-rotate text-xs"></i>
+          <span>مزامنة</span>
+        </button>
+
+        <button type="button" onclick="closeMobileSidebar(); openSettingsModal()"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow transition"
+          title="إعدادات ربط الشيت">
+          <i class="fa-solid fa-link text-xs"></i>
+          <span>ربط الشيت</span>
+        </button>
+      </div>
     </div>
   </aside>
 
@@ -1940,7 +1938,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=72"></script>
+  <script src="app.js?v=73"></script>
 </body>
 
 </html>
