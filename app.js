@@ -2992,43 +2992,63 @@ function renderRecurringExpensesPage() {
       : '';
 
     return `
-      <div class="bg-white rounded-2xl p-3 sm:p-3.5 shadow-2xs border border-slate-200/80 flex items-stretch gap-2.5">
-        <div class="w-1 rounded-full shrink-0" style="background-color: ${envColor}"></div>
-        <div class="flex-1 min-w-0 space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 space-y-1">
-              <div class="font-bold text-slate-800 text-sm sm:text-[15px] leading-snug break-words">${escapeHtml(item.statement || item.envelope)}</div>
-              <div class="flex flex-wrap items-center gap-1">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(item.envelope)}</span>
-                ${pmHtml}
-                ${bensHtml}
-              </div>
-            </div>
-            ${Number(item.amount) > 0 ? `<span class="text-sm sm:text-base font-extrabold text-indigo-700 whitespace-nowrap shrink-0">${formatDZD(item.amount)}</span>` : ''}
+      <div onclick="toggleRecurringExpenseDetails(${item.rowIndex}, event)"
+        class="bg-white rounded-xl p-3 border border-slate-200/80 hover:border-amber-300 cursor-pointer select-none shadow-2xs transition">
+        <!-- العرض المختصر: العنوان والسعر فقط -->
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${envColor}"></span>
+            <span class="text-sm font-extrabold text-slate-800 leading-snug break-words">${escapeHtml(item.statement || item.envelope)}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${Number(item.amount) > 0 ? `<span class="text-sm sm:text-base font-extrabold text-slate-900 whitespace-nowrap">${formatDZD(item.amount)}</span>` : ''}
+            <i id="recExpChevron-${item.rowIndex}" class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200"></i>
+          </div>
+        </div>
+
+        <!-- التفاصيل الكاملة والأزرار تظهر عند النقر -->
+        <div id="recExpDetails-${item.rowIndex}" class="hidden pt-2.5 mt-2.5 border-t border-slate-100 space-y-2.5" onclick="event.stopPropagation()">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${escapeHtml(item.envelope)}</span>
+            ${pmHtml}
+            ${bensHtml}
           </div>
           ${item.note ? `<div class="text-[11px] text-slate-400 leading-snug">📝 ${escapeHtml(item.note)}</div>` : ''}
-          <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-slate-100">
+          <div class="flex items-center justify-end gap-1.5 pt-1">
             <button type="button" onclick="quickRecordRecurringExpense(${item.rowIndex})"
-              class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-2xs transition">
+              class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow-2xs transition">
               <i class="fa-solid fa-bolt text-[10px]"></i>
               <span>تسجيل كمصروف</span>
             </button>
             <button type="button" onclick="openRecurringExpenseModal(${item.rowIndex})"
-              class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1 transition"
+              class="text-[11px] font-bold text-slate-500 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 px-2 py-1.5 rounded-xl transition"
               title="تعديل المصروف الدوري">
-              <i class="fa-solid fa-pen text-[11px]"></i>
-              <span>تعديل</span>
+              <i class="fa-solid fa-pen text-[10px]"></i>
             </button>
             <button type="button" onclick="handleDeleteRecurringExpense(${item.rowIndex})"
-              class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-xs font-bold flex items-center gap-1 transition"
+              class="text-[11px] font-bold text-slate-500 hover:text-rose-700 bg-slate-100 hover:bg-rose-50 px-2 py-1.5 rounded-xl transition"
               title="حذف المصروف الدوري">
-              <i class="fa-solid fa-trash text-[11px]"></i>
+              <i class="fa-solid fa-trash text-[10px]"></i>
             </button>
           </div>
         </div>
       </div>
     `;
   }).join('');
+}
+
+function toggleRecurringExpenseDetails(rowIndex, event) {
+  if (event && event.target && event.target.closest('button')) return;
+  const details = document.getElementById(`recExpDetails-${rowIndex}`);
+  const chevron = document.getElementById(`recExpChevron-${rowIndex}`);
+  if (!details) return;
+  const wasHidden = details.classList.contains('hidden');
+  document.querySelectorAll('[id^="recExpDetails-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('[id^="recExpChevron-"]').forEach(el => el.classList.remove('rotate-180'));
+  if (wasHidden) {
+    details.classList.remove('hidden');
+    if (chevron) chevron.classList.add('rotate-180');
+  }
 }
 
 function quickRecordRecurringExpense(rowIndex) {
@@ -6124,6 +6144,7 @@ window.onRecurringEnvelopeChange = onRecurringEnvelopeChange;
 window.handleSaveRecurringExpense = handleSaveRecurringExpense;
 window.handleDeleteRecurringExpense = handleDeleteRecurringExpense;
 window.renderRecurringExpensesPage = renderRecurringExpensesPage;
+window.toggleRecurringExpenseDetails = toggleRecurringExpenseDetails;
 window.quickRecordRecurringExpense = quickRecordRecurringExpense;
 window.openExpenseModal = openExpenseModal;
 window.closeExpenseModal = closeExpenseModal;

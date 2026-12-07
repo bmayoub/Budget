@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v90-single-column-accounts-mobile';
+const CACHE_NAME = 'budget-pwa-v91-minimal-expandable-recurring-expense-cards';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
