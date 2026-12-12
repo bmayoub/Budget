@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v95-envelope-3-view-styles';
+const CACHE_NAME = 'budget-pwa-v96-unified-envelopes-list';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

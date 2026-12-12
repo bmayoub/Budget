@@ -428,34 +428,9 @@
             الإدخار والتراكم (10)
           </button>
         </div>
-
-        <!-- شريط اختيار شكل عرض الأظرفة (3 أنماط للمقارنة والاختيار) -->
-        <div class="w-full pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
-            <i class="fa-solid fa-table-cells-large text-emerald-600"></i>
-            <span>شكل العرض:</span>
-          </span>
-          <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto bg-slate-100 p-1 rounded-xl">
-            <button type="button" id="envStyleBtn-list" onclick="setEnvelopeViewStyle('list')"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-emerald-700 shadow-2xs transition flex items-center justify-center gap-1">
-              <i class="fa-solid fa-list text-[10px]"></i>
-              <span>قائمة موحدة</span>
-            </button>
-            <button type="button" id="envStyleBtn-cards" onclick="setEnvelopeViewStyle('cards')"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-1">
-              <i class="fa-regular fa-rectangle-list text-[10px]"></i>
-              <span>بطاقات حرة</span>
-            </button>
-            <button type="button" id="envStyleBtn-grid2" onclick="setEnvelopeViewStyle('grid2')"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-1">
-              <i class="fa-solid fa-grip text-[10px]"></i>
-              <span>شبكة 2×</span>
-            </button>
-          </div>
-        </div>
       </div>
 
-      <!-- قائمة الأظرفة بكامل عرض الشاشة بدون صناديق متداخلة -->
+      <!-- قائمة الأظرفة الموحدة بكامل عرض الشاشة -->
       <div id="dashboardEnvelopesGrid" class="space-y-4"></div>
     </div>
 
@@ -2098,7 +2073,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=95"></script>
+  <script src="app.js?v=96"></script>
 </body>
 
 </html>

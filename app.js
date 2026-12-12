@@ -1485,37 +1485,10 @@ function toggleCategoryCollapse(majorCat, event) {
   renderDashboardEnvelopesGrid();
 }
 
-function setEnvelopeViewStyle(style) {
-  const valid = ['list', 'cards', 'grid2'];
-  const chosen = valid.includes(style) ? style : 'list';
-  state.envelopeViewStyle = chosen;
-  try {
-    localStorage.setItem('budget_env_view_style', chosen);
-  } catch (e) {}
-  updateEnvelopeViewStyleButtons();
-  renderDashboardEnvelopesGrid();
-}
-
-function updateEnvelopeViewStyleButtons() {
-  const activeStyle = state.envelopeViewStyle || localStorage.getItem('budget_env_view_style') || 'list';
-  state.envelopeViewStyle = activeStyle;
-  ['list', 'cards', 'grid2'].forEach(s => {
-    const btn = document.getElementById(`envStyleBtn-${s}`);
-    if (!btn) return;
-    if (s === activeStyle) {
-      btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-emerald-700 shadow-2xs transition flex items-center justify-center gap-1';
-    } else {
-      btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-1';
-    }
-  });
-}
-
-// عرض الأظرفة الـ 23 مقسمة حسب الفئات المعتمدة بـ 3 أنماط عرض قابلة للتبديل
+// عرض الأظرفة الـ 23 مقسمة حسب الفئات المعتمدة بنمط القائمة الموحدة
 function renderDashboardEnvelopesGrid() {
   const container = document.getElementById('dashboardEnvelopesGrid');
   if (!container) return;
-  updateEnvelopeViewStyleButtons();
-  const viewStyle = state.envelopeViewStyle || 'list';
   const { envStats } = getPeriodEnvelopeStats();
 
   const isCategoryMatch = (envCat, f) => {
@@ -1634,39 +1607,9 @@ function renderDashboardEnvelopesGrid() {
         </div>
       ` : '';
 
-      // 3) نمط الشبكة المدمجة (2× على الهاتف)
-      if (viewStyle === 'grid2') {
-        return `
-          <div onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)"
-            class="${isExpanded ? 'col-span-2' : ''} bg-white p-3 rounded-2xl border ${isSavingsGoal ? 'border-indigo-200/80' : 'border-slate-200/80'} hover:border-emerald-400 cursor-pointer transition shadow-2xs space-y-2 select-none flex flex-col justify-between">
-            <div class="space-y-1.5">
-              <div class="flex items-start justify-between gap-1.5">
-                <div class="flex items-start gap-1.5 min-w-0 flex-1">
-                  ${isSavingsGoal ? '<span class="text-xs shrink-0">🏦</span>' : `<span class="w-2 h-2 rounded-full shrink-0 mt-1.5" style="background-color: ${env.color}"></span>`}
-                  <h3 class="font-bold text-slate-800 text-xs sm:text-sm leading-snug break-words">${escapeHtml(env.name)}</h3>
-                </div>
-                <i class="fa-solid fa-chevron-down text-slate-400 text-[9px] mt-1 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-emerald-600' : ''}"></i>
-              </div>
-              <div class="flex items-baseline justify-between gap-1">
-                <span class="text-sm sm:text-base font-extrabold ${isSavingsGoal ? 'text-indigo-800' : (currentBal > 0 ? 'text-emerald-700' : 'text-slate-400')}">${formatDZD(env.netBalance)}</span>
-                <span class="text-[10px] font-black ${isSavingsGoal ? (isGoalMet ? 'text-emerald-600' : 'text-indigo-600') : (remPct > 20 ? 'text-emerald-700' : 'text-rose-600')}">${isSavingsGoal ? goalPct : remPct}%</span>
-              </div>
-              <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-500 ${barColor}" style="width: ${barPct}%"></div>
-              </div>
-            </div>
-            ${expandedHtml}
-          </div>
-        `;
-      }
-
-      // 1) القائمة الموحدة (صفوف متصلة داخل بطاقة واحدة) أو 2) بطاقات حرة بعرض الشاشة
-      const itemWrapperClass = viewStyle === 'list'
-        ? 'p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 cursor-pointer transition select-none space-y-2'
-        : `bg-white p-3.5 rounded-2xl border ${isSavingsGoal ? 'border-indigo-200/80' : 'border-slate-200/80'} hover:border-emerald-400 cursor-pointer transition shadow-2xs select-none space-y-2`;
-
       return `
-        <div onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)" class="${itemWrapperClass}">
+        <div onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)"
+          class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 cursor-pointer transition select-none space-y-2">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2 min-w-0 flex-1">
               ${isSavingsGoal ? '<span class="text-base shrink-0 leading-snug">🏦</span>' : `<span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style="background-color: ${env.color}"></span>`}
@@ -1703,42 +1646,18 @@ function renderDashboardEnvelopesGrid() {
 
     const itemsHtml = catEnvs.map(renderEnvItem).join('');
 
-    // نمط 1: قائمة موحدة (بطاقة واحدة لكل تصنيف بدون تداخل)
-    if (viewStyle === 'list') {
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-          <div onclick="toggleCategoryCollapse('${escapeHtml(majorCat)}', event)"
-            class="${headerStyle} px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:opacity-95 transition">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-sm">${icon}</span>
-              <span class="font-extrabold text-xs sm:text-sm truncate">${majorCat} (${catEnvs.length})</span>
-              <i class="fa-solid fa-chevron-down text-white/80 text-[11px] transition-transform duration-200 ${isCatCollapsed ? 'rotate-180' : ''}"></i>
-            </div>
-            <span class="text-xs font-extrabold bg-white/15 px-2.5 py-0.5 rounded-lg whitespace-nowrap shrink-0">${formatDZD(catNet)}</span>
-          </div>
-          ${!isCatCollapsed ? `<div class="divide-y divide-slate-100">${itemsHtml}</div>` : ''}
-        </div>
-      `;
-    }
-
-    // نمط 2 (بطاقات حرة) أو نمط 3 (شبكة 2×): عنوان خفيف قابل للطي بدون أي صندوق محيط
-    const gridClass = viewStyle === 'grid2'
-      ? 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-2.5'
-      : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5';
-
     return `
-      <div class="space-y-2">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div onclick="toggleCategoryCollapse('${escapeHtml(majorCat)}', event)"
-          class="px-1 py-1 flex items-center justify-between gap-2 cursor-pointer select-none">
-          <div class="flex items-center gap-2">
+          class="${headerStyle} px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:opacity-95 transition">
+          <div class="flex items-center gap-2 min-w-0">
             <span class="text-sm">${icon}</span>
-            <span class="font-extrabold text-sm text-slate-800">${majorCat}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${softBadge}">${catEnvs.length}</span>
-            <i class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200 ${isCatCollapsed ? 'rotate-180' : ''}"></i>
+            <span class="font-extrabold text-xs sm:text-sm truncate">${majorCat} (${catEnvs.length})</span>
+            <i class="fa-solid fa-chevron-down text-white/80 text-[11px] transition-transform duration-200 ${isCatCollapsed ? 'rotate-180' : ''}"></i>
           </div>
-          <span class="text-xs font-extrabold text-slate-600">${formatDZD(catNet)}</span>
+          <span class="text-xs font-extrabold bg-white/15 px-2.5 py-0.5 rounded-lg whitespace-nowrap shrink-0">${formatDZD(catNet)}</span>
         </div>
-        ${!isCatCollapsed ? `<div class="${gridClass}">${itemsHtml}</div>` : ''}
+        ${!isCatCollapsed ? `<div class="divide-y divide-slate-100">${itemsHtml}</div>` : ''}
       </div>
     `;
   }).join('');
@@ -6294,7 +6213,6 @@ window.handleSaveNewEnvelope = handleSaveNewEnvelope;
 window.resetToSheetSnapshot = resetToSheetSnapshot;
 window.toggleEnvelopeExpand = toggleEnvelopeExpand;
 window.toggleCategoryCollapse = toggleCategoryCollapse;
-window.setEnvelopeViewStyle = setEnvelopeViewStyle;
 window.cycleEnvelopeCategoryFilter = cycleEnvelopeCategoryFilter;
 window.cycleLoanTypeFilter = cycleLoanTypeFilter;
 window.onLoanTypeFilterChange = onLoanTypeFilterChange;
