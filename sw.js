@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v94-plan-priority-donut-chart';
+const CACHE_NAME = 'budget-pwa-v95-envelope-3-view-styles';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

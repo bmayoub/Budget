@@ -1485,9 +1485,37 @@ function toggleCategoryCollapse(majorCat, event) {
   renderDashboardEnvelopesGrid();
 }
 
-// عرض الأظرفة الـ 23 في لوحة التحكم مقسمة حسب الفئات المعتمدة في "الأظرفة الموحدة"
+function setEnvelopeViewStyle(style) {
+  const valid = ['list', 'cards', 'grid2'];
+  const chosen = valid.includes(style) ? style : 'list';
+  state.envelopeViewStyle = chosen;
+  try {
+    localStorage.setItem('budget_env_view_style', chosen);
+  } catch (e) {}
+  updateEnvelopeViewStyleButtons();
+  renderDashboardEnvelopesGrid();
+}
+
+function updateEnvelopeViewStyleButtons() {
+  const activeStyle = state.envelopeViewStyle || localStorage.getItem('budget_env_view_style') || 'list';
+  state.envelopeViewStyle = activeStyle;
+  ['list', 'cards', 'grid2'].forEach(s => {
+    const btn = document.getElementById(`envStyleBtn-${s}`);
+    if (!btn) return;
+    if (s === activeStyle) {
+      btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-emerald-700 shadow-2xs transition flex items-center justify-center gap-1';
+    } else {
+      btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-1';
+    }
+  });
+}
+
+// عرض الأظرفة الـ 23 مقسمة حسب الفئات المعتمدة بـ 3 أنماط عرض قابلة للتبديل
 function renderDashboardEnvelopesGrid() {
   const container = document.getElementById('dashboardEnvelopesGrid');
+  if (!container) return;
+  updateEnvelopeViewStyleButtons();
+  const viewStyle = state.envelopeViewStyle || 'list';
   const { envStats } = getPeriodEnvelopeStats();
 
   const isCategoryMatch = (envCat, f) => {
@@ -1509,7 +1537,7 @@ function renderDashboardEnvelopesGrid() {
           ? envStats.filter(e => Number(e.accumulationMonths) > 0)
           : envStats.filter(e => e.group === filterVal);
 
-  container.className = 'space-y-5';
+  container.className = 'space-y-4';
   const majorCats = ['أساسيات', 'كماليات', 'استثمار وادخار', 'احتياطي وتدوير'];
 
   container.innerHTML = majorCats.map(majorCat => {
@@ -1520,11 +1548,7 @@ function renderDashboardEnvelopesGrid() {
     });
     if (catEnvs.length === 0) return '';
 
-    const catAlloc = catEnvs.reduce((s, e) => s + e.totalMonthlyAllocated, 0);
-    const catFed = catEnvs.reduce((s, e) => s + e.periodFed, 0);
-    const catSpent = catEnvs.reduce((s, e) => s + e.periodSpent, 0);
     const catNet = catEnvs.reduce((s, e) => s + (Number(e.netBalance) || 0), 0);
-    const catPct = catAlloc > 0 ? Math.round((catSpent / catAlloc) * 100) : 0;
 
     const headerStyle = majorCat === 'أساسيات'
       ? 'bg-emerald-900 text-white'
@@ -1534,38 +1558,22 @@ function renderDashboardEnvelopesGrid() {
           ? 'bg-indigo-900 text-white'
           : 'bg-purple-900 text-white';
 
+    const softBadge = majorCat === 'أساسيات'
+      ? 'bg-emerald-100 text-emerald-800'
+      : majorCat === 'كماليات'
+        ? 'bg-amber-100 text-amber-800'
+        : majorCat === 'استثمار وادخار'
+          ? 'bg-indigo-100 text-indigo-800'
+          : 'bg-purple-100 text-purple-800';
+
     const icon = majorCat === 'أساسيات' ? '🟢' : majorCat === 'كماليات' ? '🟠' : majorCat === 'استثمار وادخار' ? '🔵' : '🟣';
     const isCatCollapsed = state.collapsedCategories && state.collapsedCategories.has(majorCat);
 
-    return `
-      <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50/50">
-        <!-- شريط عنوان التصنيف الكبير وإجمالياته (قابل للطي عند النقر) -->
-        <div
-          onclick="toggleCategoryCollapse('${escapeHtml(majorCat)}', event)"
-          class="${headerStyle} px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer select-none hover:opacity-95 transition"
-          title="انقر لطي أو فتح هذا التصنيف"
-        >
-          <div class="flex items-center gap-2">
-            <span class="text-base">${icon}</span>
-            <span class="font-extrabold text-sm sm:text-base">تصنيف: ${majorCat} (${catEnvs.length} أظرفة)</span>
-            <i class="fa-solid fa-chevron-down text-white/80 text-xs transition-transform duration-200 mr-1 ${isCatCollapsed ? 'rotate-180' : ''}"></i>
-          </div>
-          <div class="hidden lg:flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
-            <span class="bg-white/15 px-2.5 py-1 rounded-lg">المخصص: <b>${formatDZD(catAlloc)}</b></span>
-            <span class="bg-white/15 px-2.5 py-1 rounded-lg">تغذية الشهر: <b>${formatDZD(catFed)}</b></span>
-            <span class="bg-white/15 px-2.5 py-1 rounded-lg">مصروف الشهر: <b>${formatDZD(catSpent)} (${catPct}%)</b></span>
-            <span class="bg-emerald-400/25 border border-emerald-300/40 px-2.5 py-1 rounded-lg font-extrabold">صافي المتاح: ${formatDZD(catNet)}</span>
-          </div>
-        </div>
-
-        <!-- شبكة أظرفة هذا التصنيف -->
-        <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 ${isCatCollapsed ? 'hidden' : ''}">
-          ${catEnvs.map(env => {
-      // الأظرفة التي أشهر تراكمها 0 هي أظرفة صرف دوري وليس لها هدف (فقط الأظرفة ذات التراكم > 0 تعتبر حصالات تراكمية)
+    const renderEnvItem = (env) => {
       const isSavingsGoal = Number(env.accumulationMonths) > 0;
       const isExpanded = state.expandedEnvelopes && state.expandedEnvelopes.has(env.name);
       const accType = env.accountType || ENVELOPE_ACCOUNT_MAP[env.name] || 'كاش';
-      const accBadge = accType === 'كاش'
+      const accBadge = accType.includes('كاش')
         ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">💵 كاش</span>'
         : (accType.includes('USDT') || accType.includes('$'))
           ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 shrink-0">🌐 USDT</span>'
@@ -1573,202 +1581,164 @@ function renderDashboardEnvelopesGrid() {
             ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 shrink-0">💶 يورو</span>'
             : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 shrink-0">🏦 حساب CCP</span>';
 
-      // إذا كان الظرف من نوع حصالة ادخار وتراكم موسمي (شهور التراكم من شيت الأظرفة الموحدة)
-      if (isSavingsGoal) {
-        const accMonths = Number(env.accumulationMonths);
-        const target = env.targetAmount || (env.totalMonthlyAllocated * accMonths);
-        const currentSaved = Math.max(0, Number(env.netBalance) || 0);
-        const goalPct = target > 0 ? Math.round((currentSaved / target) * 100) : 0;
-        const remainingDZD = Math.max(0, target - currentSaved);
-        const remainingMonths = env.totalMonthlyAllocated > 0 ? Math.ceil(remainingDZD / env.totalMonthlyAllocated) : 0;
-        const isGoalMet = currentSaved >= target && target > 0;
+      const accMonths = Number(env.accumulationMonths) || 0;
+      const target = env.targetAmount || (env.totalMonthlyAllocated * accMonths);
+      const currentBal = Math.max(0, Number(env.netBalance) || 0);
+      const goalPct = target > 0 ? Math.round((currentBal / target) * 100) : 0;
+      const remainingDZD = Math.max(0, target - currentBal);
+      const remainingMonths = env.totalMonthlyAllocated > 0 ? Math.ceil(remainingDZD / env.totalMonthlyAllocated) : 0;
+      const isGoalMet = isSavingsGoal && currentBal >= target && target > 0;
 
+      const alloc = env.totalMonthlyAllocated || 0;
+      const remPct = alloc > 0 ? Math.min(100, Math.round((currentBal / alloc) * 100)) : (currentBal > 0 ? 100 : 0);
+      const barPct = isSavingsGoal ? Math.min(goalPct, 100) : remPct;
+      const barColor = isSavingsGoal
+        ? (isGoalMet ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-600')
+        : (remPct > 50 ? 'bg-emerald-500' : remPct > 20 ? 'bg-amber-500' : 'bg-rose-500');
+
+      const expandedHtml = isExpanded ? `
+        <div class="pt-2.5 mt-2 border-t border-slate-100 space-y-2.5" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${accBadge}
+              ${isSavingsGoal ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">🎯 ${getDurationBadge(accMonths)}</span>` : ''}
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600">المخصص: ${formatDZD(env.totalMonthlyAllocated)}/ش</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openEnvelopeExpenses('${escapeHtml(env.name)}', event)"
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 border border-slate-200 transition active:scale-95">
+                <i class="fa-solid fa-receipt text-[10px] text-emerald-600"></i>
+                <span>سجل المصاريف</span>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); openExpenseModal(null, '${escapeHtml(env.name)}')"
+                class="${isSavingsGoal ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-emerald-600 hover:bg-emerald-500'} text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-2xs transition active:scale-95">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>تسجيل مصروف</span>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1 text-center text-[11px] bg-slate-50 rounded-xl p-2 border border-slate-100">
+            <div>
+              <span class="text-slate-400 block text-[10px]">${isSavingsGoal ? 'الهدف المالي' : 'المخصص'}</span>
+              <b class="text-slate-800">${formatDZD(isSavingsGoal ? target : env.totalMonthlyAllocated)}</b>
+            </div>
+            <div>
+              <span class="text-slate-400 block text-[10px]">${isSavingsGoal ? 'القسط الشهري' : 'تغذية الشهر'}</span>
+              <b class="text-blue-700">${formatDZD(isSavingsGoal ? env.totalMonthlyAllocated : env.periodFed)}</b>
+            </div>
+            <div>
+              <span class="text-slate-400 block text-[10px]">مصروف الشهر</span>
+              <b class="text-rose-600">${formatDZD(env.periodSpent)}</b>
+            </div>
+          </div>
+        </div>
+      ` : '';
+
+      // 3) نمط الشبكة المدمجة (2× على الهاتف)
+      if (viewStyle === 'grid2') {
         return `
-                <div
-                  onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)"
-                  class="bg-white p-3 rounded-xl border border-indigo-200/90 hover:border-indigo-400 cursor-pointer transition shadow-2xs space-y-2 select-none group"
-                >
-                  <!-- سطر 1: الاسم والرصيد الحالي وأيقونة التوسيع -->
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-start gap-2 min-w-0 flex-1">
-                      <span class="text-base shrink-0 leading-snug">🏦</span>
-                      <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug break-words">${escapeHtml(env.name)}</h3>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <span class="text-xs sm:text-sm font-extrabold text-indigo-950 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 whitespace-nowrap">
-                        المجمّع: ${formatDZD(env.netBalance)}
-                      </span>
-                      <i class="fa-solid fa-chevron-down text-indigo-400 text-[11px] transition-transform duration-200 ${isExpanded ? 'rotate-180 text-indigo-700' : ''}"></i>
-                    </div>
-                  </div>
-
-                  <!-- سطر 2: شريط التقدم ونسبة بلوغ الهدف -->
-                  <div class="space-y-1">
-                    <div class="flex justify-between items-center gap-2 text-[10px]">
-                      <span class="text-slate-600 font-medium leading-snug">
-                        ${isGoalMet
-            ? '<span class="text-emerald-700 font-extrabold">🎉 تم بلوغ الهدف!</span>'
-            : `باقي: <b class="text-slate-800">${formatDZD(remainingDZD)}</b> <span class="text-slate-400 text-[9px]">(${remainingMonths} ${remainingMonths === 1 ? 'شهر' : 'أشهر'})</span>`}
-                      </span>
-                      <span class="font-black ${isGoalMet ? 'text-emerald-600' : 'text-indigo-700'} shrink-0">${goalPct}%</span>
-                    </div>
-                    <div class="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200/70 shadow-inner">
-                      <div
-                        class="h-full rounded-full transition-all duration-500 ${isGoalMet ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-600'}"
-                        style="width: ${Math.min(goalPct, 100)}%"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <!-- التفاصيل الموسعة تظهر فقط عند النقر -->
-                  ${isExpanded ? `
-                    <div class="pt-2.5 border-t border-indigo-100 space-y-2.5" onclick="event.stopPropagation()">
-                      <div class="flex items-center justify-between flex-wrap gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          ${accBadge}
-                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
-                            🎯 ${getDurationBadge(accMonths)}
-                          </span>
-                          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
-                            قسط: ${formatDZD(env.totalMonthlyAllocated)}/ش
-                          </span>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onclick="openEnvelopeExpenses('${escapeHtml(env.name)}', event)"
-                            class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 border border-slate-200 transition active:scale-95"
-                            title="عرض قائمة المصاريف المفلترة حسب هذا الظرف"
-                          >
-                            <i class="fa-solid fa-receipt text-[10px] text-indigo-600"></i>
-                            <span>سجل المصاريف</span>
-                          </button>
-                          <button
-                            type="button"
-                            onclick="event.stopPropagation(); openExpenseModal(null, '${escapeHtml(env.name)}')"
-                            class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-2xs transition active:scale-95"
-                          >
-                            <i class="fa-solid fa-plus text-[10px]"></i>
-                            <span>تسجيل مصروف</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div class="grid grid-cols-3 gap-1 text-center text-[11px] bg-indigo-50/40 rounded-lg p-1.5 border border-indigo-100/60">
-                        <div>
-                          <span class="text-slate-400 block text-[10px]">الهدف المالي</span>
-                          <b class="text-indigo-950 font-extrabold">${formatDZD(target)}</b>
-                        </div>
-                        <div>
-                          <span class="text-slate-400 block text-[10px]">القسط الشهري</span>
-                          <b class="text-blue-700 font-bold">${formatDZD(env.totalMonthlyAllocated)}</b>
-                        </div>
-                        <div>
-                          <span class="text-slate-400 block text-[10px]">مصروف الشهر</span>
-                          <b class="text-rose-600 font-bold">${formatDZD(env.periodSpent)}</b>
-                        </div>
-                      </div>
-                    </div>
-                  ` : ''}
+          <div onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)"
+            class="${isExpanded ? 'col-span-2' : ''} bg-white p-3 rounded-2xl border ${isSavingsGoal ? 'border-indigo-200/80' : 'border-slate-200/80'} hover:border-emerald-400 cursor-pointer transition shadow-2xs space-y-2 select-none flex flex-col justify-between">
+            <div class="space-y-1.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="flex items-start gap-1.5 min-w-0 flex-1">
+                  ${isSavingsGoal ? '<span class="text-xs shrink-0">🏦</span>' : `<span class="w-2 h-2 rounded-full shrink-0 mt-1.5" style="background-color: ${env.color}"></span>`}
+                  <h3 class="font-bold text-slate-800 text-xs sm:text-sm leading-snug break-words">${escapeHtml(env.name)}</h3>
                 </div>
-              `;
+                <i class="fa-solid fa-chevron-down text-slate-400 text-[9px] mt-1 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-emerald-600' : ''}"></i>
+              </div>
+              <div class="flex items-baseline justify-between gap-1">
+                <span class="text-sm sm:text-base font-extrabold ${isSavingsGoal ? 'text-indigo-800' : (currentBal > 0 ? 'text-emerald-700' : 'text-slate-400')}">${formatDZD(env.netBalance)}</span>
+                <span class="text-[10px] font-black ${isSavingsGoal ? (isGoalMet ? 'text-emerald-600' : 'text-indigo-600') : (remPct > 20 ? 'text-emerald-700' : 'text-rose-600')}">${isSavingsGoal ? goalPct : remPct}%</span>
+              </div>
+              <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500 ${barColor}" style="width: ${barPct}%"></div>
+              </div>
+            </div>
+            ${expandedHtml}
+          </div>
+        `;
       }
 
-      // التصميم القياسي لأظرفة الصرف الدوري: شريط الرصيد المتبقي (يبدأ ممتلئ 100% ويتناقص عند الصرف حتى ينعدم)
-      const alloc = env.totalMonthlyAllocated || 0;
-      const currentBal = Math.max(0, Number(env.netBalance) || 0);
-      const remPct = alloc > 0 ? Math.min(100, Math.round((currentBal / alloc) * 100)) : (currentBal > 0 ? 100 : 0);
-      const barColor = remPct > 50
-        ? 'bg-emerald-500'
-        : remPct > 20
-          ? 'bg-amber-500'
-          : 'bg-rose-500';
-
-      const groupBadge = env.group === 'الصرف الدوري'
-        ? 'bg-blue-50 text-blue-700'
-        : 'bg-slate-100 text-slate-600';
+      // 1) القائمة الموحدة (صفوف متصلة داخل بطاقة واحدة) أو 2) بطاقات حرة بعرض الشاشة
+      const itemWrapperClass = viewStyle === 'list'
+        ? 'p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 cursor-pointer transition select-none space-y-2'
+        : `bg-white p-3.5 rounded-2xl border ${isSavingsGoal ? 'border-indigo-200/80' : 'border-slate-200/80'} hover:border-emerald-400 cursor-pointer transition shadow-2xs select-none space-y-2`;
 
       return `
-              <div
-                onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)"
-                class="bg-white p-3 rounded-xl border border-slate-200/90 hover:border-emerald-400 cursor-pointer transition shadow-2xs space-y-2 select-none group"
-              >
-                <!-- سطر 1: الاسم والرصيد الحالي وأيقونة التوسيع -->
-                <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-start gap-2 min-w-0 flex-1">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style="background-color: ${env.color}"></span>
-                    <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug break-words">${escapeHtml(env.name)}</h3>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-xs sm:text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 whitespace-nowrap">
-                      المتاح: ${formatDZD(env.netBalance)}
-                    </span>
-                    <i class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200 ${isExpanded ? 'rotate-180 text-emerald-600' : ''}"></i>
-                  </div>
-                </div>
+        <div onclick="toggleEnvelopeExpand('${escapeHtml(env.name)}', event)" class="${itemWrapperClass}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2 min-w-0 flex-1">
+              ${isSavingsGoal ? '<span class="text-base shrink-0 leading-snug">🏦</span>' : `<span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5" style="background-color: ${env.color}"></span>`}
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug break-words">${escapeHtml(env.name)}</h3>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs sm:text-sm font-extrabold ${isSavingsGoal ? 'text-indigo-950 bg-indigo-50 border-indigo-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200'} px-2.5 py-0.5 rounded-lg border whitespace-nowrap">
+                ${formatDZD(env.netBalance)}
+              </span>
+              <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] transition-transform duration-200 ${isExpanded ? 'rotate-180 text-emerald-600' : ''}"></i>
+            </div>
+          </div>
 
-                <!-- سطر 2: شريط الرصيد المتبقي (يبدأ ممتلئاً ويتناقص مع الصرف حتى ينعدم) -->
-                <div class="space-y-1">
-                  <div class="flex justify-between text-[10px] text-slate-500 font-medium">
-                    <span>المتبقي من المخصص</span>
-                    <span class="font-bold ${remPct > 20 ? 'text-emerald-700' : 'text-rose-600'}">${remPct}%</span>
-                  </div>
-                  <div class="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200/60 shadow-inner">
-                    <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${remPct}%"></div>
-                  </div>
-                </div>
+          <div class="space-y-1">
+            <div class="flex justify-between items-center gap-2 text-[10px]">
+              <span class="text-slate-500 font-medium leading-snug">
+                ${isSavingsGoal
+                  ? (isGoalMet
+                    ? '<span class="text-emerald-700 font-extrabold">🎉 تم بلوغ الهدف!</span>'
+                    : `باقي: <b class="text-slate-700">${formatDZD(remainingDZD)}</b> <span class="text-slate-400">(${remainingMonths} ${remainingMonths === 1 ? 'شهر' : 'أشهر'})</span>`)
+                  : 'المتبقي من المخصص'}
+              </span>
+              <span class="font-black ${isSavingsGoal ? (isGoalMet ? 'text-emerald-600' : 'text-indigo-700') : (remPct > 20 ? 'text-emerald-700' : 'text-rose-600')} shrink-0">${isSavingsGoal ? goalPct : remPct}%</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500 ${barColor}" style="width: ${barPct}%"></div>
+            </div>
+          </div>
 
-                <!-- التفاصيل الموسعة تظهر فقط عند النقر -->
-                ${isExpanded ? `
-                  <div class="pt-2.5 border-t border-slate-100 space-y-2.5" onclick="event.stopPropagation()">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        ${accBadge}
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${groupBadge} shrink-0">
-                          ${escapeHtml(env.group)}
-                        </span>
-                      </div>
-                      <div class="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onclick="openEnvelopeExpenses('${escapeHtml(env.name)}', event)"
-                          class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 border border-slate-200 transition active:scale-95"
-                          title="عرض قائمة المصاريف المفلترة حسب هذا الظرف"
-                        >
-                          <i class="fa-solid fa-receipt text-[10px] text-emerald-600"></i>
-                          <span>سجل المصاريف</span>
-                        </button>
-                        <button
-                          type="button"
-                          onclick="event.stopPropagation(); openExpenseModal(null, '${escapeHtml(env.name)}')"
-                          class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-2xs transition active:scale-95"
-                        >
-                          <i class="fa-solid fa-plus text-[10px]"></i>
-                          <span>تسجيل مصروف</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-1 text-center text-[11px] bg-slate-50 rounded-lg p-1.5 border border-slate-100">
-                      <div>
-                        <span class="text-slate-400 block text-[10px]">المخصص</span>
-                        <b class="text-blue-700">${formatDZD(env.totalMonthlyAllocated)}</b>
-                      </div>
-                      <div>
-                        <span class="text-slate-400 block text-[10px]">تغذية الشهر</span>
-                        <b class="text-slate-700">${formatDZD(env.periodFed)}</b>
-                      </div>
-                      <div>
-                        <span class="text-slate-400 block text-[10px]">مصاريف الشهر</span>
-                        <b class="text-rose-600">${formatDZD(env.periodSpent)}</b>
-                      </div>
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-    }).join('')}
+          ${expandedHtml}
         </div>
+      `;
+    };
+
+    const itemsHtml = catEnvs.map(renderEnvItem).join('');
+
+    // نمط 1: قائمة موحدة (بطاقة واحدة لكل تصنيف بدون تداخل)
+    if (viewStyle === 'list') {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div onclick="toggleCategoryCollapse('${escapeHtml(majorCat)}', event)"
+            class="${headerStyle} px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:opacity-95 transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm">${icon}</span>
+              <span class="font-extrabold text-xs sm:text-sm truncate">${majorCat} (${catEnvs.length})</span>
+              <i class="fa-solid fa-chevron-down text-white/80 text-[11px] transition-transform duration-200 ${isCatCollapsed ? 'rotate-180' : ''}"></i>
+            </div>
+            <span class="text-xs font-extrabold bg-white/15 px-2.5 py-0.5 rounded-lg whitespace-nowrap shrink-0">${formatDZD(catNet)}</span>
+          </div>
+          ${!isCatCollapsed ? `<div class="divide-y divide-slate-100">${itemsHtml}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // نمط 2 (بطاقات حرة) أو نمط 3 (شبكة 2×): عنوان خفيف قابل للطي بدون أي صندوق محيط
+    const gridClass = viewStyle === 'grid2'
+      ? 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-2.5'
+      : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5';
+
+    return `
+      <div class="space-y-2">
+        <div onclick="toggleCategoryCollapse('${escapeHtml(majorCat)}', event)"
+          class="px-1 py-1 flex items-center justify-between gap-2 cursor-pointer select-none">
+          <div class="flex items-center gap-2">
+            <span class="text-sm">${icon}</span>
+            <span class="font-extrabold text-sm text-slate-800">${majorCat}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${softBadge}">${catEnvs.length}</span>
+            <i class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200 ${isCatCollapsed ? 'rotate-180' : ''}"></i>
+          </div>
+          <span class="text-xs font-extrabold text-slate-600">${formatDZD(catNet)}</span>
+        </div>
+        ${!isCatCollapsed ? `<div class="${gridClass}">${itemsHtml}</div>` : ''}
       </div>
     `;
   }).join('');
@@ -6324,6 +6294,7 @@ window.handleSaveNewEnvelope = handleSaveNewEnvelope;
 window.resetToSheetSnapshot = resetToSheetSnapshot;
 window.toggleEnvelopeExpand = toggleEnvelopeExpand;
 window.toggleCategoryCollapse = toggleCategoryCollapse;
+window.setEnvelopeViewStyle = setEnvelopeViewStyle;
 window.cycleEnvelopeCategoryFilter = cycleEnvelopeCategoryFilter;
 window.cycleLoanTypeFilter = cycleLoanTypeFilter;
 window.onLoanTypeFilterChange = onLoanTypeFilterChange;

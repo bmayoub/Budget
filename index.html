@@ -428,25 +428,35 @@
             الإدخار والتراكم (10)
           </button>
         </div>
-      </div>
 
-      <!-- بطاقات حالة الأظرفة الـ 23 مقسمة حسب التصنيفات الكبيرة (أساسيات / كماليات / إدخار) -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-          <div>
-            <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-              <i class="fa-solid fa-layer-group text-emerald-600"></i>
-              حالة الأظرفة المالية حسب التصنيف (أساسيات / كماليات / إدخار)
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">اضغط على أي ظرف لتسجيل مصروف مباشر منه</p>
+        <!-- شريط اختيار شكل عرض الأظرفة (3 أنماط للمقارنة والاختيار) -->
+        <div class="w-full pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+            <i class="fa-solid fa-table-cells-large text-emerald-600"></i>
+            <span>شكل العرض:</span>
+          </span>
+          <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="envStyleBtn-list" onclick="setEnvelopeViewStyle('list')"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-emerald-700 shadow-2xs transition flex items-center justify-center gap-1">
+              <i class="fa-solid fa-list text-[10px]"></i>
+              <span>قائمة موحدة</span>
+            </button>
+            <button type="button" id="envStyleBtn-cards" onclick="setEnvelopeViewStyle('cards')"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-1">
+              <i class="fa-regular fa-rectangle-list text-[10px]"></i>
+              <span>بطاقات حرة</span>
+            </button>
+            <button type="button" id="envStyleBtn-grid2" onclick="setEnvelopeViewStyle('grid2')"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-800 transition flex items-center justify-center gap-1">
+              <i class="fa-solid fa-grip text-[10px]"></i>
+              <span>شبكة 2×</span>
+            </button>
           </div>
-          <button onclick="switchTab('feeding')" class="text-xs text-blue-600 hover:underline font-bold">
-            الانتقال لجدول تغذية الأظرفة <i class="fa-solid fa-arrow-left mr-1"></i>
-          </button>
         </div>
-
-        <div id="dashboardEnvelopesGrid" class="space-y-5"></div>
       </div>
+
+      <!-- قائمة الأظرفة بكامل عرض الشاشة بدون صناديق متداخلة -->
+      <div id="dashboardEnvelopesGrid" class="space-y-4"></div>
     </div>
 
     <!-- ==================== القسم 3: الإحصائيات والرسوم البيانية ==================== -->
@@ -2088,7 +2098,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=94"></script>
+  <script src="app.js?v=95"></script>
 </body>
 
 </html>
