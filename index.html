@@ -1004,7 +1004,7 @@
         </div>
       </section>
 
-      <!-- 2. توزيع الخطة حسب التصنيفات الأربعة (مع أشرطة نسب وقابلية النقر للفلترة) -->
+      <!-- 2. توزيع الخطة حسب التصنيفات الأربعة (مخطط دائري + بطاقات تفاعلية) -->
       <section class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/70 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
@@ -1014,62 +1014,58 @@
           <span class="text-[10px] text-slate-400 font-semibold">انقر على أي فئة لتصفية الأظرفة</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button type="button" onclick="setFeedingRefCategoryFilter('أساسيات')"
-            class="text-right bg-emerald-50/60 hover:bg-emerald-50 rounded-xl p-3 border border-emerald-200/80 space-y-1.5 transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>أساسيات
-              </span>
-              <span id="ovEssentialsTotal" class="text-sm sm:text-base font-extrabold text-emerald-800">72,150 دج</span>
-            </div>
-            <div class="w-full h-1.5 bg-emerald-100 rounded-full overflow-hidden">
-              <div id="ovEssentialsBar" class="h-full bg-emerald-500 rounded-full" style="width: 59%"></div>
-            </div>
-            <div id="ovEssentialsPct" class="text-[10px] font-semibold text-emerald-700">59.31% من الدخل الموزون</div>
-          </button>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+          <!-- الدائرة التفاعلية -->
+          <div class="md:col-span-2 h-52 sm:h-56 relative w-full flex items-center justify-center">
+            <canvas id="planPriorityPieChart"></canvas>
+          </div>
 
-          <button type="button" onclick="setFeedingRefCategoryFilter('كماليات')"
-            class="text-right bg-amber-50/60 hover:bg-amber-50 rounded-xl p-3 border border-amber-200/80 space-y-1.5 transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>كماليات
-              </span>
-              <span id="ovLuxuriesTotal" class="text-sm sm:text-base font-extrabold text-amber-900">25,000 دج</span>
-            </div>
-            <div class="w-full h-1.5 bg-amber-100 rounded-full overflow-hidden">
-              <div id="ovLuxuriesBar" class="h-full bg-amber-500 rounded-full" style="width: 21%"></div>
-            </div>
-            <div id="ovLuxuriesPct" class="text-[10px] font-semibold text-amber-700">20.55% من الدخل الموزون</div>
-          </button>
+          <!-- بطاقات النسب والمبالغ التفاعلية -->
+          <div class="md:col-span-3 grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="setFeedingRefCategoryFilter('أساسيات')"
+              class="text-right bg-emerald-50/70 hover:bg-emerald-50 rounded-xl p-3 border border-emerald-200/80 space-y-1 transition">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>أساسيات
+                </span>
+                <span id="ovEssentialsPct" class="text-[11px] font-extrabold text-emerald-700 bg-white/80 px-1.5 py-0.5 rounded-md">59.3%</span>
+              </div>
+              <div id="ovEssentialsTotal" class="text-sm sm:text-base font-extrabold text-emerald-800">72,150 دج</div>
+            </button>
 
-          <button type="button" onclick="setFeedingRefCategoryFilter('استثمار وادخار')"
-            class="text-right bg-indigo-50/60 hover:bg-indigo-50 rounded-xl p-3 border border-indigo-200/80 space-y-1.5 transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>استثمار وادخار
-              </span>
-              <span id="ovSavingsTotal" class="text-sm sm:text-base font-extrabold text-indigo-900">24,500 دج</span>
-            </div>
-            <div class="w-full h-1.5 bg-indigo-100 rounded-full overflow-hidden">
-              <div id="ovSavingsBar" class="h-full bg-indigo-500 rounded-full" style="width: 20%"></div>
-            </div>
-            <div id="ovSavingsPct" class="text-[10px] font-semibold text-indigo-700">20.14% من الدخل الموزون</div>
-          </button>
+            <button type="button" onclick="setFeedingRefCategoryFilter('كماليات')"
+              class="text-right bg-amber-50/70 hover:bg-amber-50 rounded-xl p-3 border border-amber-200/80 space-y-1 transition">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>كماليات
+                </span>
+                <span id="ovLuxuriesPct" class="text-[11px] font-extrabold text-amber-700 bg-white/80 px-1.5 py-0.5 rounded-md">20.6%</span>
+              </div>
+              <div id="ovLuxuriesTotal" class="text-sm sm:text-base font-extrabold text-amber-900">25,000 دج</div>
+            </button>
 
-          <button type="button" onclick="setFeedingRefCategoryFilter('احتياطي وتدوير')"
-            class="text-right bg-purple-50/60 hover:bg-purple-50 rounded-xl p-3 border border-purple-200/80 space-y-1.5 transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>احتياطي وتدوير
-              </span>
-              <span id="ovContingencyTotal" class="text-sm sm:text-base font-extrabold text-purple-900">0 دج</span>
-            </div>
-            <div class="w-full h-1.5 bg-purple-100 rounded-full overflow-hidden">
-              <div id="ovContingencyBar" class="h-full bg-purple-500 rounded-full" style="width: 0%"></div>
-            </div>
-            <div id="ovContingencyPct" class="text-[10px] font-semibold text-purple-700">0.00% من الدخل الموزون</div>
-          </button>
+            <button type="button" onclick="setFeedingRefCategoryFilter('استثمار وادخار')"
+              class="text-right bg-indigo-50/70 hover:bg-indigo-50 rounded-xl p-3 border border-indigo-200/80 space-y-1 transition">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0"></span>استثمار وادخار
+                </span>
+                <span id="ovSavingsPct" class="text-[11px] font-extrabold text-indigo-700 bg-white/80 px-1.5 py-0.5 rounded-md">20.1%</span>
+              </div>
+              <div id="ovSavingsTotal" class="text-sm sm:text-base font-extrabold text-indigo-900">24,500 دج</div>
+            </button>
+
+            <button type="button" onclick="setFeedingRefCategoryFilter('احتياطي وتدوير')"
+              class="text-right bg-purple-50/70 hover:bg-purple-50 rounded-xl p-3 border border-purple-200/80 space-y-1 transition">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0"></span>احتياطي وتدوير
+                </span>
+                <span id="ovContingencyPct" class="text-[11px] font-extrabold text-purple-700 bg-white/80 px-1.5 py-0.5 rounded-md">0.0%</span>
+              </div>
+              <div id="ovContingencyTotal" class="text-sm sm:text-base font-extrabold text-purple-900">0 دج</div>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -2092,7 +2088,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=93"></script>
+  <script src="app.js?v=94"></script>
 </body>
 
 </html>

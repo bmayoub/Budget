@@ -4497,19 +4497,63 @@ function renderFeedingView() {
     const luxPctEl = document.getElementById('ovLuxuriesPct');
     const savPctEl = document.getElementById('ovSavingsPct');
     const contPctEl = document.getElementById('ovContingencyPct');
-    if (essPctEl) essPctEl.textContent = `${essPct.toFixed(1)}% من الدخل الموزون`;
-    if (luxPctEl) luxPctEl.textContent = `${luxPct.toFixed(1)}% من الدخل الموزون`;
-    if (savPctEl) savPctEl.textContent = `${savPct.toFixed(1)}% من الدخل الموزون`;
-    if (contPctEl) contPctEl.textContent = `${contPct.toFixed(1)}% من الدخل الموزون`;
+    if (essPctEl) essPctEl.textContent = `${essPct.toFixed(1)}%`;
+    if (luxPctEl) luxPctEl.textContent = `${luxPct.toFixed(1)}%`;
+    if (savPctEl) savPctEl.textContent = `${savPct.toFixed(1)}%`;
+    if (contPctEl) contPctEl.textContent = `${contPct.toFixed(1)}%`;
 
-    const essBar = document.getElementById('ovEssentialsBar');
-    const luxBar = document.getElementById('ovLuxuriesBar');
-    const savBar = document.getElementById('ovSavingsBar');
-    const contBar = document.getElementById('ovContingencyBar');
-    if (essBar) essBar.style.width = `${Math.min(100, Math.round(essPct))}%`;
-    if (luxBar) luxBar.style.width = `${Math.min(100, Math.round(luxPct))}%`;
-    if (savBar) savBar.style.width = `${Math.min(100, Math.round(savPct))}%`;
-    if (contBar) contBar.style.width = `${Math.min(100, Math.round(contPct))}%`;
+    // رسم الدائرة التفاعلية لنسب أنواع المصاريف في صفحة الخطة المرجعية
+    const planPieCanvas = document.getElementById('planPriorityPieChart');
+    if (planPieCanvas && typeof Chart !== 'undefined') {
+      if (state.charts && state.charts.planPriorityPie) {
+        state.charts.planPriorityPie.destroy();
+      }
+      const planCats = [
+        { label: 'أساسيات', value: essTotal, color: '#10b981' },
+        { label: 'كماليات', value: luxTotal, color: '#f59e0b' },
+        { label: 'استثمار وادخار', value: savTotal, color: '#6366f1' },
+        { label: 'احتياطي وتدوير', value: contTotal, color: '#a855f7' }
+      ].filter(c => c.value > 0);
+      const planGrand = planCats.reduce((s, c) => s + c.value, 0) || wAvg;
+
+      if (!state.charts) state.charts = {};
+      state.charts.planPriorityPie = new Chart(planPieCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: planCats.length ? planCats.map(c => c.label) : ['لا توجد بيانات'],
+          datasets: [{
+            data: planCats.length ? planCats.map(c => c.value) : [1],
+            backgroundColor: planCats.length ? planCats.map(c => c.color) : ['#e2e8f0'],
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0 && planCats[elements[0].index]) {
+              setFeedingRefCategoryFilter(planCats[elements[0].index].label);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (!planCats.length) return ' لا توجد بيانات';
+                  const val = Number(ctx.raw) || 0;
+                  const pct = planGrand > 0 ? ((val / planGrand) * 100).toFixed(1) : '0.0';
+                  return ` ${ctx.label}: ${formatDZD(val)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
   }
 
   // عرض الأظرفة المرجعية كبطاقات حديثة قابلة للتوسيع عند النقر (بدلاً من الجدول العريض)
