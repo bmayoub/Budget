@@ -995,34 +995,40 @@ function updateFloatingLoanFilterBtnUI(filterVal, showToastNotification = false)
   }
 }
 
-// التحكم في ظهور واختفاء الأزرار العائمة حسب الصفحة النشطة
+// التحكم في ظهور واختفاء الأزرار العائمة حسب الصفحة النشطة فقط
 function updateFloatingButtonsVisibility(tabName) {
   const container = document.getElementById('floatingActionsContainer');
   const envFilterBtn = document.getElementById('floatingFilterBtn');
   const loanFilterBtn = document.getElementById('floatingLoanFilterBtn');
+  const addBtn = document.getElementById('floatingAddBtn');
   if (!container) return;
 
-  if (tabName === 'feeding' || tabName === 'plan') {
-    // في صفحتي التغذية والخطة المرجعية: لا تظهر أي أيقونة عائمة
+  if (tabName === 'dashboard' || tabName === 'stats' || tabName === 'feeding' || tabName === 'plan') {
+    // في الرئيسية والإحصائيات والتغذية والخطة المرجعية: إخفاء الأزرار العائمة الخاصة بصفحات أخرى
     container.classList.add('hidden');
     if (envFilterBtn) envFilterBtn.classList.add('hidden');
     if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
-  } else {
-    container.classList.remove('hidden');
+    if (addBtn) addBtn.classList.add('hidden');
+    return;
+  }
 
-    if (tabName === 'envelopes' || tabName === 'stats') {
-      // في صفحتي الأظرفة والإحصائيات: تظهر أيقونة فلترة الأظرفة فوق زر (+)
-      if (envFilterBtn) envFilterBtn.classList.remove('hidden');
-      if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
-    } else if (tabName === 'loans') {
-      // في صفحة الاستلاف: تظهر فقط أيقونة فلتر أنواع التحويلات
-      if (envFilterBtn) envFilterBtn.classList.add('hidden');
-      if (loanFilterBtn) loanFilterBtn.classList.remove('hidden');
-    } else {
-      // الرئيسية والمصاريف والفواتير: يظهر زر (+) فقط
-      if (envFilterBtn) envFilterBtn.classList.add('hidden');
-      if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
-    }
+  container.classList.remove('hidden');
+
+  if (tabName === 'envelopes') {
+    // في صفحة الأظرفة: إظهار زر تصفية الأظرفة فقط (بدون زر إضافة مصروف)
+    if (envFilterBtn) envFilterBtn.classList.remove('hidden');
+    if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
+    if (addBtn) addBtn.classList.add('hidden');
+  } else if (tabName === 'loans') {
+    // في صفحة الاستلاف: زر فلتر أنواع التحويلات + زر إضافة سلفة
+    if (envFilterBtn) envFilterBtn.classList.add('hidden');
+    if (loanFilterBtn) loanFilterBtn.classList.remove('hidden');
+    if (addBtn) addBtn.classList.remove('hidden');
+  } else {
+    // في المصاريف / المصاريف الدورية / الفواتير الدورية: زر الإضافة الخاص بكل صفحة فقط
+    if (envFilterBtn) envFilterBtn.classList.add('hidden');
+    if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
+    if (addBtn) addBtn.classList.remove('hidden');
   }
 }
 

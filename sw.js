@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v96-unified-envelopes-list';
+const CACHE_NAME = 'budget-pwa-v97-remove-cross-page-buttons';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
