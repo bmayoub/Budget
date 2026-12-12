@@ -1003,8 +1003,8 @@ function updateFloatingButtonsVisibility(tabName) {
   const addBtn = document.getElementById('floatingAddBtn');
   if (!container) return;
 
-  if (tabName === 'dashboard' || tabName === 'stats' || tabName === 'feeding' || tabName === 'plan') {
-    // في الرئيسية والإحصائيات والتغذية والخطة المرجعية: إخفاء الأزرار العائمة الخاصة بصفحات أخرى
+  if (tabName === 'stats' || tabName === 'feeding' || tabName === 'plan') {
+    // في الإحصائيات والتغذية والخطة المرجعية: إخفاء الأزرار العائمة
     container.classList.add('hidden');
     if (envFilterBtn) envFilterBtn.classList.add('hidden');
     if (loanFilterBtn) loanFilterBtn.classList.add('hidden');
@@ -1149,6 +1149,7 @@ function formatDZD(num) {
 function updateConnectionStatusUI() {
   const dot = document.getElementById('connectionDot');
   const text = document.getElementById('connectionStatusText');
+  if (!dot || !text) return;
   if (state.scriptUrl) {
     dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
     text.textContent = 'متصل مباشرة بملف "ميزانية العائلة"';

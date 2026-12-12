@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v97-remove-cross-page-buttons';
+const CACHE_NAME = 'budget-pwa-v98-clean-header-and-home-add-btn';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
