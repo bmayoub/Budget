@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v104-home-smart-alerts-center';
+const CACHE_NAME = 'budget-pwa-v105-fix-accum-envelope-alerts';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

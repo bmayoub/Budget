@@ -6059,24 +6059,44 @@ function renderSmartAlerts() {
   const alerts = []; // { level: 'danger'|'warning'|'info'|'success', priority, icon, title, detail, action, actionLabel }
   const overBudgetNames = new Set();
 
-  // 1. 🔴 ظرف تجاوز مخصصه الشهري
+  // 1. 🔴 ظرف تجاوز مخصصه (للصرف الدوري: المخصص الشهري | للتراكم: الهدف التراكمي الكامل فقط)
   if (!isAllPeriods) {
     envStats.forEach(e => {
-      const alloc = Number(e.totalMonthlyAllocated) || 0;
       const spent = Number(e.periodSpent) || 0;
-      if (alloc > 0 && spent > alloc) {
-        overBudgetNames.add(e.name);
-        const pct = Math.round((spent / alloc) * 100);
-        const excess = spent - alloc;
-        alerts.push({
-          level: 'danger',
-          priority: 1,
-          icon: 'fa-fire',
-          title: `تجاوز المخصص: ${e.name}`,
-          detail: `صُرف ${formatDZD(spent)} من أصل ${formatDZD(alloc)} (${pct}% — بزيادة ${formatDZD(excess)})`,
-          action: 'envelopes',
-          actionLabel: 'الأظرفة'
-        });
+      if (spent <= 0) return;
+
+      if (e.group === 'الإدخار والتراكم') {
+        const target = Number(e.targetAmount) || 0;
+        if (target > 0 && spent > target) {
+          overBudgetNames.add(e.name);
+          const pct = Math.round((spent / target) * 100);
+          const excess = spent - target;
+          alerts.push({
+            level: 'danger',
+            priority: 1,
+            icon: 'fa-fire',
+            title: `تجاوز الهدف التراكمي: ${e.name}`,
+            detail: `صُرف ${formatDZD(spent)} بينما الهدف التراكمي ${formatDZD(target)} (${pct}% — بزيادة ${formatDZD(excess)})`,
+            action: 'envelopes',
+            actionLabel: 'الأظرفة'
+          });
+        }
+      } else {
+        const alloc = Number(e.totalMonthlyAllocated) || 0;
+        if (alloc > 0 && spent > alloc) {
+          overBudgetNames.add(e.name);
+          const pct = Math.round((spent / alloc) * 100);
+          const excess = spent - alloc;
+          alerts.push({
+            level: 'danger',
+            priority: 1,
+            icon: 'fa-fire',
+            title: `تجاوز المخصص: ${e.name}`,
+            detail: `صُرف ${formatDZD(spent)} من أصل ${formatDZD(alloc)} (${pct}% — بزيادة ${formatDZD(excess)})`,
+            action: 'envelopes',
+            actionLabel: 'الأظرفة'
+          });
+        }
       }
     });
   }
