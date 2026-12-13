@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v99-auto-borrow-via-savings-hub';
+const CACHE_NAME = 'budget-pwa-v100-floating-bottom-right-menu-btn';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
