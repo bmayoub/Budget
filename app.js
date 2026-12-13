@@ -1303,7 +1303,7 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
   const loanTo = document.getElementById('loanToEnvelope');
   const filterEnv = document.getElementById('filterEnvelopeSelect');
 
-  if (expEnv) expEnv.innerHTML = buildOptionsHtml(false, true, expenseKeepEnvName, null, null, 'لا توجد أظرفة بها رصيد متاح حالياً');
+  if (expEnv) expEnv.innerHTML = buildOptionsHtml(true, false, expenseKeepEnvName, null, null, 'لا توجد أظرفة');
   if (recEnv) {
     const prevRecEnv = recEnv.value;
     recEnv.innerHTML = buildOptionsHtml(false, false, null, null, null);
@@ -2446,40 +2446,187 @@ function getAvailableBalanceForExpense(envName, editingRowIndex = null) {
   return available;
 }
 
+function computeExpenseAutoBorrowPlan(envName, amountVal, available, preferredAccumEnv = '') {
+  const deficit = Math.max(0, (Number(amountVal) || 0) - Math.max(0, Number(available) || 0));
+  const envs = (state.data && Array.isArray(state.data.envelopes)) ? state.data.envelopes : [];
+  const savingsEnv = envs.find(e => isSavingsHubEnvelope(e.name));
+  const savingsName = savingsEnv ? savingsEnv.name : 'إدخار';
+  const savingsBal = savingsEnv ? Math.max(0, Number(savingsEnv.netBalance) || 0) : 0;
+  const targetIsSavings = isSavingsHubEnvelope(envName);
+
+  const neededFromAccum = targetIsSavings ? deficit : Math.max(0, deficit - savingsBal);
+
+  // أظرفة التراكم المؤهلة لإقراض ظرف الإدخار (لا يُسمح بإقراض مباشر بين الأظرفة الأخرى)
+  const eligibleAccumEnvs = envs.filter(e => {
+    const isAccum = Number(e.accumulationMonths) > 0 || e.group === 'الإدخار والتراكم';
+    if (!isAccum) return false;
+    if (isSavingsHubEnvelope(e.name)) return false;
+    if (e.name === envName) return false;
+    return (Number(e.netBalance) || 0) >= neededFromAccum && (Number(e.netBalance) || 0) > 0;
+  });
+
+  const chosenAccum = eligibleAccumEnvs.some(e => e.name === preferredAccumEnv)
+    ? preferredAccumEnv
+    : (eligibleAccumEnvs[0] ? eligibleAccumEnvs[0].name : '');
+
+  const loans = [];
+  let canCover = false;
+  if (deficit > 0 && savingsEnv) {
+    if (targetIsSavings) {
+      if (chosenAccum) {
+        loans.push({ fromEnvelope: chosenAccum, toEnvelope: savingsName, amount: deficit });
+        canCover = true;
+      }
+    } else if (neededFromAccum <= 0) {
+      loans.push({ fromEnvelope: savingsName, toEnvelope: envName, amount: deficit });
+      canCover = true;
+    } else if (chosenAccum) {
+      loans.push({ fromEnvelope: chosenAccum, toEnvelope: savingsName, amount: neededFromAccum });
+      loans.push({ fromEnvelope: savingsName, toEnvelope: envName, amount: deficit });
+      canCover = true;
+    }
+  }
+
+  return {
+    deficit,
+    savingsEnv,
+    savingsName,
+    savingsBal,
+    targetIsSavings,
+    neededFromAccum,
+    eligibleAccumEnvs,
+    chosenAccum,
+    loans,
+    canCover
+  };
+}
+
 function validateExpenseModalLive() {
   const rowIndexInput = document.getElementById('expRowIndex')?.value || null;
+  const isUpdate = Boolean(rowIndexInput);
   const envName = document.getElementById('expEnvelope')?.value || '';
   const amountVal = Number(document.getElementById('expAmount')?.value) || 0;
 
   const hintBox = document.getElementById('expenseBalanceHintBox');
   const hintText = document.getElementById('expenseBalanceHintText');
   const maxBadge = document.getElementById('expenseBalanceMaxBadge');
+  const autoBorrowBox = document.getElementById('expAutoBorrowBox');
+  const autoBorrowCheck = document.getElementById('expEnableAutoBorrow');
+  const autoBorrowTitle = document.getElementById('expAutoBorrowTitle');
+  const autoBorrowSubtitle = document.getElementById('expAutoBorrowSubtitle');
+  const accumWrap = document.getElementById('expBorrowAccumWrap');
+  const accumLabel = document.getElementById('expBorrowAccumLabel');
+  const accumSelect = document.getElementById('expBorrowAccumSelect');
+  const borrowPreview = document.getElementById('expBorrowPreview');
+
   if (!hintBox || !hintText || !maxBadge) return true;
+
+  const hideAutoBorrow = () => {
+    if (autoBorrowBox) autoBorrowBox.classList.add('hidden');
+    if (accumWrap) accumWrap.classList.add('hidden');
+    if (borrowPreview) borrowPreview.classList.add('hidden');
+  };
 
   const available = getAvailableBalanceForExpense(envName, rowIndexInput);
 
   if (!envName) {
-    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
-    hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> لا توجد أظرفة بها رصيد متاح حالياً (يجب تغذية الأظرفة أولاً)`;
+    hideAutoBorrow();
+    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between gap-2';
+    hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> يرجى اختيار الظرف أولاً`;
     maxBadge.textContent = `المتاح: 0 دج`;
     return false;
   }
 
-  if (available <= 0) {
-    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
-    hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> ظرف <b>"${escapeHtml(envName)}"</b> رصيده الفعلي 0 دج (يجب تغذيته أو الاستلاف له أولاً)`;
+  const needsBorrow = !isUpdate && (available <= 0 || amountVal > available);
+
+  if (needsBorrow) {
+    const effectiveAmount = amountVal > 0 ? amountVal : 0;
+    const prevAccum = accumSelect ? accumSelect.value : '';
+    const plan = computeExpenseAutoBorrowPlan(envName, effectiveAmount, available, prevAccum);
+
+    if (effectiveAmount > 0 && autoBorrowBox) {
+      autoBorrowBox.classList.remove('hidden');
+
+      if (plan.neededFromAccum > 0) {
+        if (accumWrap) accumWrap.classList.remove('hidden');
+        if (accumLabel) {
+          accumLabel.textContent = `اختر ظرف تراكم يُقرض ظرف «${plan.savingsName}» مبلغ (${formatDZD(plan.neededFromAccum)}):`;
+        }
+        if (accumSelect) {
+          if (plan.eligibleAccumEnvs.length > 0) {
+            accumSelect.innerHTML = plan.eligibleAccumEnvs
+              .map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)} (المتاح: ${formatDZD(e.netBalance)})</option>`)
+              .join('');
+            accumSelect.value = plan.chosenAccum;
+            accumSelect.disabled = false;
+          } else {
+            accumSelect.innerHTML = `<option value="">لا يوجد ظرف تراكم برصيد يكفي (${formatDZD(plan.neededFromAccum)})</option>`;
+            accumSelect.disabled = true;
+          }
+        }
+        if (autoBorrowTitle) {
+          autoBorrowTitle.textContent = plan.targetIsSavings
+            ? `استلاف سلفة مؤقتة (${formatDZD(plan.deficit)}) من ظرف تراكم إلى «${plan.savingsName}»`
+            : `تغطية العجز (${formatDZD(plan.deficit)}) عبر ظرف «${plan.savingsName}» وظرف تراكم`;
+        }
+        if (autoBorrowSubtitle) {
+          autoBorrowSubtitle.textContent = plan.targetIsSavings
+            ? `رصيد ظرف «${plan.savingsName}» غير كافٍ — يجب استلاف الفرق من ظرف تراكم.`
+            : `المتاح في «${plan.savingsName}»: ${formatDZD(plan.savingsBal)} — سيتم إقراض «${plan.savingsName}» أولاً ثم إقراض «${envName}».`;
+        }
+      } else {
+        if (accumWrap) accumWrap.classList.add('hidden');
+        if (autoBorrowTitle) {
+          autoBorrowTitle.textContent = `استلاف سلفة مؤقتة (${formatDZD(plan.deficit)}) من ظرف «${plan.savingsName}»`;
+        }
+        if (autoBorrowSubtitle) {
+          autoBorrowSubtitle.textContent = `المتاح في ظرف «${plan.savingsName}»: ${formatDZD(plan.savingsBal)} (يكفي لتغطية العجز).`;
+        }
+      }
+
+      const isBorrowChecked = Boolean(autoBorrowCheck && autoBorrowCheck.checked);
+      if (isBorrowChecked && plan.canCover) {
+        if (borrowPreview) {
+          borrowPreview.innerHTML = `
+            <div class="font-extrabold text-amber-900 mb-1">مسار السلف المؤقتة التي ستُسجّل تلقائياً:</div>
+            ${plan.loans.map((l, i) => `
+              <div class="flex items-center justify-between gap-2">
+                <span>${plan.loans.length > 1 ? `${i + 1}. ` : '• '}<b>${escapeHtml(l.fromEnvelope)}</b> <i class="fa-solid fa-arrow-left text-[9px] text-amber-600 mx-0.5"></i> <b>${escapeHtml(l.toEnvelope)}</b></span>
+                <span class="font-extrabold text-amber-800 whitespace-nowrap">${formatDZD(l.amount)}</span>
+              </div>
+            `).join('')}
+          `;
+          borrowPreview.classList.remove('hidden');
+        }
+        hintBox.className = 'rounded-xl p-3 text-xs border bg-amber-50 border-amber-300 text-amber-900 flex items-center justify-between gap-2';
+        hintText.innerHTML = `<i class="fa-solid fa-hand-holding-dollar ml-1 text-amber-600"></i> سيتم تغطية العجز (<b>${formatDZD(plan.deficit)}</b>) تلقائياً عبر ظرف <b>«${escapeHtml(plan.savingsName)}»</b> وتسجيل المصروف`;
+        maxBadge.textContent = `المتاح: ${formatDZD(available)}`;
+        return true;
+      } else {
+        if (borrowPreview) borrowPreview.classList.add('hidden');
+      }
+    } else {
+      hideAutoBorrow();
+    }
+
+    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between gap-2';
+    hintText.innerHTML = available <= 0
+      ? `<i class="fa-solid fa-triangle-exclamation ml-1"></i> ظرف <b>"${escapeHtml(envName)}"</b> رصيده 0 دج — أدخل المبلغ وفعّل خيار الاستلاف أدناه لتغطيته`
+      : `<i class="fa-solid fa-triangle-exclamation ml-1"></i> العجز <b>${formatDZD(plan.deficit)}</b> — فعّل خيار الاستلاف أدناه لتغطيته عبر ظرف «${escapeHtml(plan.savingsName)}»`;
     maxBadge.textContent = `المتاح: ${formatDZD(available)}`;
     return false;
   }
 
-  if (amountVal > available) {
-    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between';
+  hideAutoBorrow();
+
+  if (isUpdate && amountVal > available) {
+    hintBox.className = 'rounded-xl p-3 text-xs border bg-red-50 border-red-300 text-red-700 flex items-center justify-between gap-2';
     hintText.innerHTML = `<i class="fa-solid fa-ban ml-1"></i> <b>مرفوض:</b> المبلغ أكبر من الرصيد الموجود في ظرف <b>"${escapeHtml(envName)}"</b> ولا يمكن أن يصبح الظرف سالباً!`;
     maxBadge.textContent = `الحد الأقصى: ${formatDZD(available)}`;
     return false;
   }
 
-  hintBox.className = 'rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800 flex items-center justify-between';
+  hintBox.className = 'rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800 flex items-center justify-between gap-2';
   hintText.innerHTML = `<i class="fa-solid fa-circle-check ml-1 text-emerald-600"></i> الرصيد المتاح في <b>"${escapeHtml(envName)}"</b> كافٍ${amountVal > 0 ? ` (المتبقي بعد الصرف: <b>${formatDZD(available - amountVal)}</b>)` : ''}`;
   maxBadge.textContent = `المتاح: ${formatDZD(available)}`;
   return true;
@@ -2513,11 +2660,15 @@ function openExpenseModal(rowIndex = null, preselectedEnvelope = null) {
     document.getElementById('expDate').value = new Date().toISOString().split('T')[0];
     renderExpenseBeneficiaryCheckboxes([]);
 
-    const nonEmptyEnvs = (state.data.envelopes || []).filter(e => (Number(e.netBalance) || 0) > 0);
-    const hasPreselected = preselectedEnvelope && nonEmptyEnvs.some(e => e.name === preselectedEnvelope);
+    const autoBorrowCb = document.getElementById('expEnableAutoBorrow');
+    if (autoBorrowCb) autoBorrowCb.checked = false;
+
+    const allEnvs = state.data.envelopes || [];
+    const hasPreselected = preselectedEnvelope && allEnvs.some(e => e.name === preselectedEnvelope);
+    const nonEmptyEnv = allEnvs.find(e => (Number(e.netBalance) || 0) > 0);
     const targetEnv = hasPreselected
       ? preselectedEnvelope
-      : (nonEmptyEnvs[0] ? nonEmptyEnvs[0].name : '');
+      : (nonEmptyEnv ? nonEmptyEnv.name : (allEnvs[0] ? allEnvs[0].name : ''));
 
     if (targetEnv) {
       document.getElementById('expEnvelope').value = targetEnv;
@@ -3032,7 +3183,52 @@ async function handleSaveExpense(event) {
     showToast('يرجى إدخال مبلغ صحيح أكبر من الصفر', true);
     return;
   }
-  if (available <= 0 || amount > available) {
+
+  let loansToCreate = [];
+  const needsAutoBorrow = !isUpdate && (available <= 0 || amount > available);
+
+  if (needsAutoBorrow) {
+    const isBorrowEnabled = Boolean(document.getElementById('expEnableAutoBorrow')?.checked);
+    const chosenAccum = document.getElementById('expBorrowAccumSelect')?.value || '';
+    const plan = computeExpenseAutoBorrowPlan(envelope, amount, available, chosenAccum);
+
+    if (!isBorrowEnabled) {
+      validateExpenseModalLive();
+      const errMsg = `❌ الرصيد المتاح في ظرف "${envelope}" (${formatDZD(available)}) غير كافٍ. يرجى تفعيل خيار الاستلاف المؤقت عبر ظرف «${plan.savingsName}» داخل النافذة أولاً.`;
+      showToast(errMsg, true);
+      alert(errMsg);
+      return;
+    }
+    if (!plan.canCover || plan.loans.length === 0) {
+      validateExpenseModalLive();
+      const errMsg = `❌ تعذر تغطية العجز (${formatDZD(plan.deficit)}): لا يوجد رصيد كافٍ في ظرف «${plan.savingsName}» ولا في أظرفة التراكم المتاحة!`;
+      showToast(errMsg, true);
+      alert(errMsg);
+      return;
+    }
+
+    const expDateStr = document.getElementById('expDate').value;
+    const expStmtStr = document.getElementById('expStatement').value.trim();
+    let maxLoanRow = (state.data.loans || []).reduce((m, l) => Math.max(m, Number(l.rowIndex) || 1), 1);
+
+    loansToCreate = plan.loans.map(l => {
+      maxLoanRow += 1;
+      return {
+        rowIndex: maxLoanRow,
+        date: expDateStr,
+        type: 'سلفة مؤقتة',
+        fromEnvelope: l.fromEnvelope,
+        toEnvelope: l.toEnvelope,
+        amount: l.amount,
+        reason: `تغطية مصروف: ${expStmtStr || envelope}`,
+        dueDate: '',
+        status: 'معلق',
+        repaidAmount: 0,
+        remainingAmount: l.amount,
+        note: 'استلاف تلقائي عبر الإدخار عند تسجيل المصروف'
+      };
+    });
+  } else if (isUpdate && (available <= 0 || amount > available)) {
     validateExpenseModalLive();
     const errMsg = `❌ عملية مرفوضة: المبلغ المطلوب (${formatDZD(amount)}) أكبر من الرصيد الموجود في ظرف "${envelope}" (${formatDZD(available)}). لا يُسمح بظهور الظرف بقيمة سالبة!`;
     showToast(errMsg, true);
@@ -3056,8 +3252,12 @@ async function handleSaveExpense(event) {
     beneficiaries: selectedBeneficiaries
   };
 
-  // محاكاة العملية أولاً للتأكد بنسبة 100% من عدم تحول الظرف المستهدف إلى قيمة سالبة
+  // محاكاة العملية (مع السلف التلقائية إن وُجدت) للتأكد بنسبة 100% من عدم تحول أي ظرف إلى قيمة سالبة
   const simData = JSON.parse(JSON.stringify(state.data));
+  if (loansToCreate.length > 0) {
+    if (!simData.loans) simData.loans = [];
+    loansToCreate.forEach(l => simData.loans.push(l));
+  }
   if (isUpdate) {
     const idx = simData.expenses.findIndex(e => Number(e.rowIndex) === Number(rowIndexInput));
     if (idx !== -1) simData.expenses[idx] = expenseObj;
@@ -3065,7 +3265,8 @@ async function handleSaveExpense(event) {
     simData.expenses.push(expenseObj);
   }
   recalculateSheetFormulasLocally(simData);
-  const negEnv = simData.envelopes.find(e => e.name === envelope && Number(e.netBalance) < 0);
+  const involvedEnvNames = new Set([envelope, ...loansToCreate.map(l => l.fromEnvelope), ...loansToCreate.map(l => l.toEnvelope)]);
+  const negEnv = simData.envelopes.find(e => involvedEnvNames.has(e.name) && Number(e.netBalance) < 0);
   if (negEnv) {
     const errMsg = `❌ عملية مرفوضة: هذه العملية ستجعل رصيد ظرف "${negEnv.name}" سالباً (${formatDZD(negEnv.netBalance)}) وهو غير مسموح!`;
     showToast(errMsg, true);
@@ -3085,6 +3286,11 @@ async function handleSaveExpense(event) {
     }
   };
 
+  if (loansToCreate.length > 0) {
+    if (!state.data.loans) state.data.loans = [];
+    loansToCreate.forEach(l => state.data.loans.push(l));
+  }
+
   if (isUpdate) {
     const idx = state.data.expenses.findIndex(e => Number(e.rowIndex) === Number(rowIndexInput));
     if (idx !== -1) {
@@ -3101,13 +3307,25 @@ async function handleSaveExpense(event) {
   populateMonthSelector();
   closeExpenseModal();
   renderAll();
-  showToast(isUpdate ? 'تم تعديل المصروف بنجاح' : 'تمت إضافة المصروف في سجل المصاريف اليومية');
+  if (loansToCreate.length > 0) {
+    showToast(`✅ تم إنشاء ${loansToCreate.length === 1 ? 'سلفة مؤقتة' : 'سلفتين مؤقتتين'} عبر الإدخار وتسجيل المصروف بنجاح`);
+  } else {
+    showToast(isUpdate ? 'تم تعديل المصروف بنجاح' : 'تمت إضافة المصروف في سجل المصاريف اليومية');
+  }
 
   if (state.scriptUrl) {
-    await postToGoogleSheet({
-      action: isUpdate ? 'editExpense' : 'addExpense',
-      expense: expenseObj
-    });
+    if (loansToCreate.length > 0) {
+      await postToGoogleSheet({
+        action: 'addExpenseWithLoans',
+        loans: loansToCreate,
+        expense: expenseObj
+      });
+    } else {
+      await postToGoogleSheet({
+        action: isUpdate ? 'editExpense' : 'addExpense',
+        expense: expenseObj
+      });
+    }
   }
 }
 

@@ -655,6 +655,101 @@ function doPost(e) {
       }
     }
 
+    else if (action === 'addExpenseWithLoans') {
+      const expSheet = ss.getSheetByName(SHEET_NAMES.EXPENSES);
+      const loanSheet = ss.getSheetByName(SHEET_NAMES.LOANS);
+      const feedSheet = ss.getSheetByName(SHEET_NAMES.FEEDING);
+      const loansList = Array.isArray(payload.loans) ? payload.loans : [];
+      const item = payload.expense || {};
+
+      // 1. تسجيل السلف المؤقتة التلقائية أولاً (عبر ظرف الإدخار)
+      if (loanSheet && loansList.length > 0) {
+        loansList.forEach(loanItem => {
+          const lastLoanRow = loanSheet.getLastRow();
+          let targetLoanRow = Math.max(2, lastLoanRow + 1);
+          const existingLoans = loanSheet.getRange('A2:A' + Math.max(2, lastLoanRow + 1)).getValues();
+          for (let i = 0; i < existingLoans.length; i++) {
+            if (!existingLoans[i][0]) {
+              targetLoanRow = i + 2;
+              break;
+            }
+          }
+
+          loanSheet.getRange(targetLoanRow, 1, 1, 7).setValues([[
+            loanItem.date || item.date,
+            loanItem.type || 'سلفة مؤقتة',
+            loanItem.fromEnvelope,
+            loanItem.toEnvelope,
+            Number(loanItem.amount) || 0,
+            loanItem.reason || '',
+            loanItem.dueDate || ''
+          ]]);
+          loanSheet.getRange(targetLoanRow, 9).setValue(Number(loanItem.repaidAmount) || 0);
+          loanSheet.getRange(targetLoanRow, 11).setValue(loanItem.note || '');
+
+          if (!loanSheet.getRange(targetLoanRow, 8).getFormula()) {
+            loanSheet.getRange(targetLoanRow, 8).setFormula(
+              `=IF(E${targetLoanRow}="","", IF(B${targetLoanRow}="تحويل للادخار", "تم التحويل", IF(I${targetLoanRow}>E${targetLoanRow}, "خطأ", IF(N(I${targetLoanRow})=0, "معلق", IF(J${targetLoanRow}<=0, "تم الإرجاع", "مسترجع جزئيا")))))`
+            );
+          }
+          if (!loanSheet.getRange(targetLoanRow, 10).getFormula()) {
+            loanSheet.getRange(targetLoanRow, 10).setFormula(
+              `=IF(E${targetLoanRow}="","", IF(B${targetLoanRow}="تحويل للادخار", 0, E${targetLoanRow}-N(I${targetLoanRow})))`
+            );
+          }
+        });
+        SpreadsheetApp.flush();
+      }
+
+      // 2. التحقق بعد تحديث الأرصدة من توفر المبلغ في الظرف المستهدف
+      if (feedSheet) {
+        const numEnvCols = Math.max(23, feedSheet.getLastColumn() - 7);
+        const headerNames = feedSheet.getRange(7, 8, 1, numEnvCols).getValues()[0];
+        const netBalances = feedSheet.getRange(11, 8, 1, numEnvCols).getValues()[0];
+        const envIdx = headerNames.findIndex(n => String(n || '').trim() === String(item.envelope || '').trim());
+        if (envIdx !== -1) {
+          const availableInEnv = parseNum(netBalances[envIdx]);
+          if (Number(item.amount) > availableInEnv) {
+            return createJsonResponse({
+              status: 'error',
+              message: `عملية مرفوضة: المبلغ (${item.amount}) لا يزال أكبر من الرصيد المتاح في ظرف "${item.envelope}" (${availableInEnv}) بعد السلفة`
+            });
+          }
+        }
+      }
+
+      // 3. تسجيل المصروف اليومي
+      if (expSheet) {
+        const lastRow = expSheet.getLastRow();
+        let targetRow = Math.max(2, lastRow + 1);
+        const existing = expSheet.getRange('A2:A' + Math.max(2, lastRow + 1)).getValues();
+        for (let i = 0; i < existing.length; i++) {
+          if (!existing[i][0]) {
+            targetRow = i + 2;
+            break;
+          }
+        }
+
+        expSheet.getRange(targetRow, 1, 1, 6).setValues([[
+          item.date,
+          item.envelope,
+          item.statement || '',
+          Number(item.amount) || 0,
+          item.paymentMethod || 'كاش',
+          item.note || ''
+        ]]);
+
+        const benCol = getExpenseBeneficiaryColIndex(expSheet);
+        const benText = normalizeBeneficiariesText(item.beneficiaries);
+        if (benCol > 6) {
+          if (!expSheet.getRange(1, benCol).getValue()) {
+            expSheet.getRange(1, benCol).setValue('المستفيد');
+          }
+          expSheet.getRange(targetRow, benCol).setValue(benText);
+        }
+      }
+    }
+
     else if (action === 'editExpense' || action === 'updateExpense') {
       const expSheet = ss.getSheetByName(SHEET_NAMES.EXPENSES);
       const item = payload.expense;

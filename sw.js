@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v98-clean-header-and-home-add-btn';
+const CACHE_NAME = 'budget-pwa-v99-auto-borrow-via-savings-hub';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

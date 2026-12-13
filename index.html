@@ -1165,9 +1165,39 @@
 
         <!-- مؤشر الرصيد المتاح في الظرف عند تسجيل مصروف -->
         <div id="expenseBalanceHintBox"
-          class="rounded-xl p-3 text-xs border bg-slate-50 border-slate-200 text-slate-700 flex items-center justify-between">
+          class="rounded-xl p-3 text-xs border bg-slate-50 border-slate-200 text-slate-700 flex items-center justify-between gap-2">
           <span id="expenseBalanceHintText">الرصيد المتاح في الظرف: —</span>
-          <span id="expenseBalanceMaxBadge" class="font-extrabold"></span>
+          <span id="expenseBalanceMaxBadge" class="font-extrabold shrink-0"></span>
+        </div>
+
+        <!-- خيار الاستلاف التلقائي عبر ظرف الإدخار لتغطية العجز عند عدم كفاية رصيد الظرف -->
+        <div id="expAutoBorrowBox"
+          class="hidden rounded-xl p-3 text-xs border border-amber-300 bg-amber-50/80 space-y-2.5">
+          <label class="flex items-start gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="expEnableAutoBorrow" onchange="validateExpenseModalLive()"
+              class="mt-0.5 w-4 h-4 accent-amber-600 rounded shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div id="expAutoBorrowTitle" class="font-extrabold text-amber-950 leading-snug">
+                تغطية العجز بسلفة مؤقتة من ظرف «إدخار»
+              </div>
+              <div id="expAutoBorrowSubtitle" class="text-[11px] text-amber-800 mt-0.5 leading-snug"></div>
+            </div>
+          </label>
+
+          <!-- اختيار ظرف التراكم في حال عدم كفاية رصيد ظرف الإدخار -->
+          <div id="expBorrowAccumWrap" class="hidden space-y-1.5 pt-2 border-t border-amber-200/80">
+            <label for="expBorrowAccumSelect" id="expBorrowAccumLabel"
+              class="block text-[11px] font-extrabold text-amber-950">
+              اختر ظرف تراكم يُقرض ظرف «إدخار»:
+            </label>
+            <select id="expBorrowAccumSelect" onchange="validateExpenseModalLive()"
+              class="w-full border border-amber-300 bg-white rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-amber-500"></select>
+          </div>
+
+          <!-- معاينة مسار السلف التي سيتم إنشاؤها تلقائياً -->
+          <div id="expBorrowPreview"
+            class="hidden bg-white/90 border border-amber-200 rounded-xl p-2.5 text-[11px] text-slate-700 space-y-1 leading-relaxed">
+          </div>
         </div>
 
         <div>
@@ -2065,7 +2095,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=98"></script>
+  <script src="app.js?v=99"></script>
 </body>
 
 </html>
