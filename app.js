@@ -6043,6 +6043,39 @@ function handleSmartAlertClick(actionType) {
   }
 }
 
+const DISMISSED_ALERTS_KEY = 'budget_dismissed_alerts_v1';
+
+function getDismissedAlertIds() {
+  try {
+    const raw = localStorage.getItem(DISMISSED_ALERTS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function dismissSmartAlert(alertId) {
+  if (!alertId) return;
+  const set = getDismissedAlertIds();
+  set.add(String(alertId));
+  try {
+    // الاحتفاظ بآخر 200 تنبيه مخفي فقط لمنع تضخم التخزين
+    const trimmed = Array.from(set).slice(-200);
+    localStorage.setItem(DISMISSED_ALERTS_KEY, JSON.stringify(trimmed));
+  } catch (e) {}
+  renderSmartAlerts();
+  showToast('تم إخفاء التنبيه');
+}
+
+function restoreDismissedSmartAlerts() {
+  try {
+    localStorage.removeItem(DISMISSED_ALERTS_KEY);
+  } catch (e) {}
+  renderSmartAlerts();
+  showToast('تم استعادة كافة التنبيهات المخفية');
+}
+
 function renderSmartAlerts() {
   const bodyWrap = document.getElementById('smartAlertsBodyWrap');
   const countBadge = document.getElementById('smartAlertsCountBadge');
@@ -6052,11 +6085,12 @@ function renderSmartAlerts() {
 
   const { matchingCycles, envStats } = getPeriodEnvelopeStats();
   const isAllPeriods = state.selectedPeriod === 'ALL';
+  const periodKey = String(state.selectedPeriod || 'ALL');
   const today = new Date();
   const todayDay = today.getDate();
   const todayIso = today.toISOString().slice(0, 10);
 
-  const alerts = []; // { level: 'danger'|'warning'|'info'|'success', priority, icon, title, detail, action, actionLabel }
+  const alerts = []; // { id, level, priority, icon, title, detail, action, actionLabel }
   const overBudgetNames = new Set();
 
   // 1. 🔴 ظرف تجاوز مخصصه (للصرف الدوري: المخصص الشهري | للتراكم: الهدف التراكمي الكامل فقط)
@@ -6072,6 +6106,7 @@ function renderSmartAlerts() {
           const pct = Math.round((spent / target) * 100);
           const excess = spent - target;
           alerts.push({
+            id: `over-accum::${periodKey}::${e.name}`,
             level: 'danger',
             priority: 1,
             icon: 'fa-fire',
@@ -6088,6 +6123,7 @@ function renderSmartAlerts() {
           const pct = Math.round((spent / alloc) * 100);
           const excess = spent - alloc;
           alerts.push({
+            id: `over-spend::${periodKey}::${e.name}`,
             level: 'danger',
             priority: 1,
             icon: 'fa-fire',
@@ -6110,10 +6146,12 @@ function renderSmartAlerts() {
     const dueDay = Number(b.dueDay) || 1;
     const envObj = envStats.find(e => e.name === b.envelope);
     const envBal = envObj ? (Number(envObj.netBalance) || 0) : 0;
+    const billKey = `${todayIso.slice(0, 7)}::${b.rowIndex || b.statement}`;
 
     if (todayDay > dueDay) {
       const lateDays = todayDay - dueDay;
       alerts.push({
+        id: `bill-late::${billKey}`,
         level: 'danger',
         priority: 0,
         icon: 'fa-file-invoice-dollar',
@@ -6127,6 +6165,7 @@ function renderSmartAlerts() {
       const daysText = diff === 0 ? 'اليوم' : diff === 1 ? 'غداً' : diff === 2 ? 'بعد يومين' : `خلال ${diff} أيام`;
       if (amt > 0 && envBal < amt) {
         alerts.push({
+          id: `bill-short::${billKey}`,
           level: 'danger',
           priority: 1,
           icon: 'fa-triangle-exclamation',
@@ -6137,6 +6176,7 @@ function renderSmartAlerts() {
         });
       } else {
         alerts.push({
+          id: `bill-soon::${billKey}`,
           level: 'warning',
           priority: 2,
           icon: 'fa-clock',
@@ -6158,6 +6198,7 @@ function renderSmartAlerts() {
     if (base <= 0) return;
     if (netBal <= 0) {
       alerts.push({
+        id: `env-empty::${periodKey}::${e.name}`,
         level: 'warning',
         priority: 3,
         icon: 'fa-battery-empty',
@@ -6169,6 +6210,7 @@ function renderSmartAlerts() {
     } else if ((netBal / base) <= 0.15) {
       const remPct = Math.round((netBal / base) * 100);
       alerts.push({
+        id: `env-low::${periodKey}::${e.name}`,
         level: 'warning',
         priority: 3,
         icon: 'fa-battery-quarter',
@@ -6187,6 +6229,7 @@ function renderSmartAlerts() {
     const overdueLoans = pendingLoans.filter(l => l.dueDate && String(l.dueDate) < todayIso);
     const totalPendingRem = pendingLoans.reduce((s, l) => s + (Number(l.remainingAmount) || 0), 0);
     alerts.push({
+      id: `loans-pending::${overdueLoans.length}::${pendingLoans.length}::${totalPendingRem}`,
       level: overdueLoans.length > 0 ? 'danger' : 'warning',
       priority: overdueLoans.length > 0 ? 1 : 3,
       icon: 'fa-right-left',
@@ -6204,6 +6247,7 @@ function renderSmartAlerts() {
     const totalReceivedInMonth = matchingCycles.reduce((s, c) => s + (Number(c.receivedAmount) || 0), 0);
     if (matchingCycles.length === 0 || totalReceivedInMonth <= 0) {
       alerts.push({
+        id: `no-feeding::${periodKey}`,
         level: 'info',
         priority: 4,
         icon: 'fa-sack-dollar',
@@ -6222,6 +6266,7 @@ function renderSmartAlerts() {
     const bal = Number(acc.balance) || 0;
     if (bal < 5000) {
       alerts.push({
+        id: `low-acc::${periodKey}::${acc.name}`,
         level: bal <= 0 ? 'danger' : 'warning',
         priority: bal <= 0 ? 2 : 4,
         icon: 'fa-wallet',
@@ -6240,6 +6285,7 @@ function renderSmartAlerts() {
     const netBal = Number(e.netBalance) || 0;
     if (target > 0 && netBal >= target) {
       alerts.push({
+        id: `goal-done::${e.name}::${target}`,
         level: 'success',
         priority: 5,
         icon: 'fa-trophy',
@@ -6253,11 +6299,15 @@ function renderSmartAlerts() {
 
   alerts.sort((a, b) => a.priority - b.priority);
 
-  const dangerCount = alerts.filter(a => a.level === 'danger').length;
-  const warningCount = alerts.filter(a => a.level === 'warning').length;
+  const dismissedSet = getDismissedAlertIds();
+  const visibleAlerts = alerts.filter(a => !dismissedSet.has(a.id));
+  const dismissedCount = alerts.length - visibleAlerts.length;
+
+  const dangerCount = visibleAlerts.filter(a => a.level === 'danger').length;
+  const warningCount = visibleAlerts.filter(a => a.level === 'warning').length;
 
   if (countBadge) {
-    countBadge.textContent = alerts.length;
+    countBadge.textContent = visibleAlerts.length;
     countBadge.className = dangerCount > 0
       ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700'
       : warningCount > 0
@@ -6280,12 +6330,25 @@ function renderSmartAlerts() {
     pillsWrap.innerHTML = pills.join('');
   }
 
-  if (alerts.length === 0) {
+  const restoreBarHtml = dismissedCount > 0
+    ? `
+      <div class="flex items-center justify-between pt-1.5 text-[11px] text-slate-400">
+        <span><i class="fa-regular fa-eye-slash ml-1"></i>تم إخفاء ${dismissedCount === 1 ? 'تنبيه واحد مقروء' : dismissedCount === 2 ? 'تنبيهين مقروءين' : `${dismissedCount} تنبيهات مقروءة`}</span>
+        <button type="button" onclick="event.stopPropagation(); restoreDismissedSmartAlerts()"
+          class="text-emerald-600 hover:text-emerald-700 font-bold hover:underline">
+          إظهار الكل
+        </button>
+      </div>
+    `
+    : '';
+
+  if (visibleAlerts.length === 0) {
     bodyWrap.innerHTML = `
       <div class="flex items-center gap-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 text-emerald-800 text-xs font-bold">
         <i class="fa-solid fa-circle-check text-emerald-600 text-base shrink-0"></i>
-        <span>وضعك المالي مستقر — لا توجد تنبيهات عاجلة حالياً.</span>
+        <span>${dismissedCount > 0 ? 'تمت قراءة وإخفاء كافة التنبيهات الحالية.' : 'وضعك المالي مستقر — لا توجد تنبيهات عاجلة حالياً.'}</span>
       </div>
+      ${restoreBarHtml}
     `;
     return;
   }
@@ -6321,11 +6384,12 @@ function renderSmartAlerts() {
     }
   };
 
-  bodyWrap.innerHTML = alerts.map(a => {
+  bodyWrap.innerHTML = visibleAlerts.map(a => {
     const st = levelStyles[a.level] || levelStyles.info;
+    const safeIdAttr = escapeHtml(a.id).replace(/'/g, '&#39;');
     return `
       <div data-alert-item="1" onclick="event.stopPropagation(); handleSmartAlertClick('${escapeHtml(a.action)}')"
-        class="flex items-start justify-between gap-2.5 p-2.5 sm:p-3 rounded-xl border ${st.wrap} transition cursor-pointer active:scale-[0.99]">
+        class="flex items-start justify-between gap-2 p-2.5 sm:p-3 rounded-xl border ${st.wrap} transition cursor-pointer active:scale-[0.99]">
         <div class="flex items-start gap-2.5 min-w-0 flex-1">
           <span class="w-7 h-7 rounded-lg ${st.icon} flex items-center justify-center text-xs shrink-0 mt-0.5">
             <i class="fa-solid ${escapeHtml(a.icon)}"></i>
@@ -6335,12 +6399,19 @@ function renderSmartAlerts() {
             <div class="text-[11px] ${st.detail} mt-0.5 leading-snug break-words">${escapeHtml(a.detail)}</div>
           </div>
         </div>
-        <span class="text-[10px] font-bold px-2 py-1 rounded-lg ${st.btn} shrink-0 self-center">
-          ${escapeHtml(a.actionLabel)} <i class="fa-solid fa-chevron-left text-[9px] mr-0.5"></i>
-        </span>
+        <div class="flex items-center gap-1 shrink-0 self-center">
+          <span class="text-[10px] font-bold px-2 py-1 rounded-lg ${st.btn}">
+            ${escapeHtml(a.actionLabel)} <i class="fa-solid fa-chevron-left text-[9px] mr-0.5"></i>
+          </span>
+          <button type="button" onclick="event.stopPropagation(); dismissSmartAlert('${safeIdAttr}')"
+            class="w-7 h-7 rounded-lg bg-white/80 hover:bg-white border border-slate-200/80 text-slate-400 hover:text-emerald-600 flex items-center justify-center transition active:scale-90"
+            title="تمت القراءة — إخفاء هذا التنبيه">
+            <i class="fa-solid fa-check text-xs"></i>
+          </button>
+        </div>
       </div>
     `;
-  }).join('');
+  }).join('') + restoreBarHtml;
 }
 
 function toggleAccountsSection(event) {
@@ -7012,6 +7083,8 @@ window.handleSaveRecurringBill = handleSaveRecurringBill;
 window.handleDeleteRecurringBill = handleDeleteRecurringBill;
 window.toggleSmartAlertsSection = toggleSmartAlertsSection;
 window.handleSmartAlertClick = handleSmartAlertClick;
+window.dismissSmartAlert = dismissSmartAlert;
+window.restoreDismissedSmartAlerts = restoreDismissedSmartAlerts;
 window.setBeneficiaryStatsFilter = setBeneficiaryStatsFilter;
 window.openAddAccountModal = openAddAccountModal;
 window.closeAddAccountModal = closeAddAccountModal;

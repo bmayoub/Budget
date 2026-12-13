@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v105-fix-accum-envelope-alerts';
+const CACHE_NAME = 'budget-pwa-v106-dismissable-smart-alerts';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
