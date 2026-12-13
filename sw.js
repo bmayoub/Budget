@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v102-dynamic-accounts-and-deposits-sheet';
+const CACHE_NAME = 'budget-pwa-v103-beneficiary-stats-filters';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

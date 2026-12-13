@@ -529,13 +529,35 @@
       <!-- الرسم 5: توزيع المصاريف حسب المستفيد -->
       <div id="beneficiaryStatsSection"
         class="bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200/70 min-w-0 w-full overflow-hidden space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2">
-              <i class="fa-solid fa-users text-teal-600 shrink-0"></i>
-              <span>توزيع المصاريف حسب المستفيد</span>
-            </h2>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="font-bold text-slate-800 text-xs sm:text-base flex items-center gap-2">
+                <i class="fa-solid fa-users text-teal-600 shrink-0"></i>
+                <span>توزيع المصاريف حسب المستفيد</span>
+              </h2>
+              <span id="beneficiaryFilterTotalBadge"
+                class="text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200/80 px-2 py-0.5 rounded-lg"></span>
+            </div>
             <p class="text-[11px] text-slate-400 mt-0.5">يُقسَّم مبلغ المصروف المشترك بالتساوي على المستفيدين المختارين</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="تصفية المستفيدين">
+            <button type="button" id="benFilter-ALL" onclick="setBeneficiaryStatsFilter('ALL')"
+              class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-teal-600 text-white shadow-2xs transition">
+              الكل
+            </button>
+            <button type="button" id="benFilter-INDIVIDUALS" onclick="setBeneficiaryStatsFilter('INDIVIDUALS')"
+              class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+              الأفراد فقط
+            </button>
+            <button type="button" id="benFilter-FAMILY_RELATIVES" onclick="setBeneficiaryStatsFilter('FAMILY_RELATIVES')"
+              class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+              العائلة والأقارب
+            </button>
+            <button type="button" id="benFilter-PARENTS_KIDS" onclick="setBeneficiaryStatsFilter('PARENTS_KIDS')"
+              class="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+              الأبوين والأبناء
+            </button>
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
@@ -2124,7 +2146,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=102"></script>
+  <script src="app.js?v=103"></script>
 </body>
 
 </html>

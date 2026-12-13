@@ -2035,27 +2035,54 @@ function renderCharts() {
       }
     });
 
-    const benEntries = Object.keys(benTotals)
-      .map(name => ({ name, total: Math.round(benTotals[name]), count: benCounts[name] || 0 }))
-      .sort((a, b) => b.total - a.total);
+    const normAr = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
+    const BEN_FILTER_GROUPS = {
+      INDIVIDUALS: ['أيوب', 'أسماء', 'أمجد', 'أكرم', 'أنس'],
+      FAMILY_RELATIVES: ['العائلة', 'الأقارب'],
+      PARENTS_KIDS: ['الأبوين', 'الأبناء']
+    };
+    const activeBenFilter = state.beneficiaryStatsFilter || 'ALL';
+    updateBeneficiaryFilterButtonsUI(activeBenFilter);
 
-    if (unassignedTotal > 0) {
-      benEntries.push({ name: 'غير محدد', total: Math.round(unassignedTotal), count: unassignedCount, isUnassigned: true });
+    let benEntries = Object.keys(benTotals)
+      .map(name => ({ name, total: Math.round(benTotals[name]), count: benCounts[name] || 0 }));
+
+    if (activeBenFilter !== 'ALL' && BEN_FILTER_GROUPS[activeBenFilter]) {
+      const targetNames = BEN_FILTER_GROUPS[activeBenFilter];
+      const targetNormSet = new Set(targetNames.map(normAr));
+      benEntries = benEntries.filter(x => targetNormSet.has(normAr(x.name)));
+      // إظهار كافة أفراد الفئة المختارة حتى لو لم يسجل لهم مصروف بعد (0 دج)
+      targetNames.forEach(canonical => {
+        if (!benEntries.some(x => normAr(x.name) === normAr(canonical))) {
+          benEntries.push({ name: canonical, total: 0, count: 0 });
+        }
+      });
+      benEntries.sort((a, b) => b.total - a.total);
+    } else {
+      benEntries.sort((a, b) => b.total - a.total);
+      if (unassignedTotal > 0) {
+        benEntries.push({ name: 'غير محدد', total: Math.round(unassignedTotal), count: unassignedCount, isUnassigned: true });
+      }
     }
 
     const benGrandTotal = benEntries.reduce((s, x) => s + x.total, 0);
+    const totalBadgeEl = document.getElementById('beneficiaryFilterTotalBadge');
+    if (totalBadgeEl) {
+      totalBadgeEl.textContent = `المجموع: ${formatDZD(benGrandTotal)}`;
+    }
     const benPalette = ['#0d9488', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#10b981', '#ef4444', '#6366f1', '#14b8a6', '#f97316'];
+    const chartEntries = benEntries.filter(x => x.total > 0);
 
     const ctxBen = benCanvas.getContext('2d');
     if (charts.beneficiaryPie) charts.beneficiaryPie.destroy();
     charts.beneficiaryPie = new Chart(ctxBen, {
       type: 'doughnut',
       data: {
-        labels: benEntries.length ? benEntries.map(x => x.name) : ['لا توجد مصاريف مسجلة'],
+        labels: chartEntries.length ? chartEntries.map(x => x.name) : ['لا توجد مصاريف مسجلة'],
         datasets: [{
-          data: benEntries.length ? benEntries.map(x => x.total) : [1],
-          backgroundColor: benEntries.length
-            ? benEntries.map((x, i) => x.isUnassigned ? '#cbd5e1' : benPalette[i % benPalette.length])
+          data: chartEntries.length ? chartEntries.map(x => x.total) : [1],
+          backgroundColor: chartEntries.length
+            ? chartEntries.map((x, i) => x.isUnassigned ? '#cbd5e1' : benPalette[benEntries.indexOf(x) % benPalette.length])
             : ['#e2e8f0'],
           borderWidth: 2,
           borderColor: '#ffffff'
@@ -2070,7 +2097,7 @@ function renderCharts() {
           tooltip: {
             callbacks: {
               label: function(ctx) {
-                if (!benEntries.length) return ' لا توجد بيانات';
+                if (!chartEntries.length) return ' لا توجد بيانات';
                 const val = ctx.raw || 0;
                 const pct = benGrandTotal > 0 ? Math.round((val / benGrandTotal) * 100) : 0;
                 return ` ${ctx.label}: ${formatDZD(val)} (${pct}%)`;
@@ -2115,6 +2142,24 @@ function renderCharts() {
       }).join('');
     }
   }
+}
+
+function updateBeneficiaryFilterButtonsUI(activeKey) {
+  ['ALL', 'INDIVIDUALS', 'FAMILY_RELATIVES', 'PARENTS_KIDS'].forEach(k => {
+    const btn = document.getElementById(`benFilter-${k}`);
+    if (!btn) return;
+    if (k === activeKey) {
+      btn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-teal-600 text-white shadow-2xs transition';
+    } else {
+      btn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+    }
+  });
+}
+
+function setBeneficiaryStatsFilter(filterKey) {
+  state.beneficiaryStatsFilter = filterKey || 'ALL';
+  updateBeneficiaryFilterButtonsUI(state.beneficiaryStatsFilter);
+  renderCharts();
 }
 
 function onPieChartFilterChange(val) {
@@ -6636,6 +6681,7 @@ window.closeRecurringBillModal = closeRecurringBillModal;
 window.onBillEnvelopeChange = onBillEnvelopeChange;
 window.handleSaveRecurringBill = handleSaveRecurringBill;
 window.handleDeleteRecurringBill = handleDeleteRecurringBill;
+window.setBeneficiaryStatsFilter = setBeneficiaryStatsFilter;
 window.openAddAccountModal = openAddAccountModal;
 window.closeAddAccountModal = closeAddAccountModal;
 window.handleSaveNewAccount = handleSaveNewAccount;
