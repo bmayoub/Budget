@@ -16,12 +16,47 @@ const SHEET_NAMES = {
   LOANS: 'استلاف الأظرفة',
   FEEDING: 'تغذية الأظرفة',
   ACCOUNTS: 'إدارة الحسابات',
+  DEPOSITS: 'سجل الإيداعات',
   TRANSFERS: 'التحويلات المالية',
   BENEFICIARIES: 'تقرير المستفيدين',
   BENEFICIARIES_FALLBACK: 'المستفيدين',
   RECURRING_EXPENSES: 'المصاريف الدورية',
   RECURRING_BILLS: 'الفواتير الدورية'
 };
+
+// البحث المرن عن ورقة سجل الإيداعات
+function getDepositsSheet(ss) {
+  return ss.getSheetByName(SHEET_NAMES.DEPOSITS)
+    || ss.getSheets().find(s => String(s.getName() || '').includes('إيداع'))
+    || null;
+}
+
+// استنتاج مفتاح وأيقونة الحساب بشكل ديناميكي
+function inferAccountMeta(name, type, currency, rowIndex) {
+  const n = String(name || '').toLowerCase();
+  const t = String(type || '').toLowerCase();
+  const c = String(currency || '').toLowerCase();
+
+  if (n.includes('ccp') || n.includes('بريد') || t.includes('بريد')) {
+    return { key: 'ccp', icon: 'fa-building-columns' };
+  }
+  if (n.includes('كاش') || n.includes('نقد') || t.includes('نقد')) {
+    return { key: 'cash', icon: 'fa-money-bill-wave' };
+  }
+  if (n.includes('أورو') || n.includes('اورو') || n.includes('euro') || c.includes('€') || c.includes('eur')) {
+    return { key: 'euro', icon: 'fa-euro-sign' };
+  }
+  if (n.includes('usdt') || n.includes('دولار') || c.includes('$') || c.includes('usd')) {
+    return { key: 'usdt', icon: 'fa-coins' };
+  }
+  if (n.includes('بنك') || t.includes('بنك')) {
+    return { key: 'acc_' + rowIndex, icon: 'fa-landmark' };
+  }
+  if (t.includes('رقم') || t.includes('إلكترون') || t.includes('الكترون')) {
+    return { key: 'acc_' + rowIndex, icon: 'fa-credit-card' };
+  }
+  return { key: 'acc_' + rowIndex, icon: 'fa-wallet' };
+}
 
 // البحث المرن عن ورقة المصاريف الدورية (دون الخلط مع ورقة الفواتير الدورية)
 function getRecurringExpensesSheet(ss) {
@@ -199,54 +234,69 @@ function readAllBudgetData() {
     }
   }
 
-  // 2. قراءة شيت "إدارة الحسابات" (الأرصدة الأربعة ومحافظ السيولة)
-  const accounts = {
-    ccp: { key: 'ccp', name: 'حساب CCP', fullName: 'حساب بريدي جاري (CCP)', balance: 0, totalIn: 0, totalOut: 0, currency: 'دج', icon: 'fa-building-columns' },
-    cash: { key: 'cash', name: 'كاش', fullName: 'كاش (نقدي)', balance: 0, totalIn: 0, totalOut: 0, currency: 'دج', icon: 'fa-money-bill-wave' },
-    euro: { key: 'euro', name: 'حساب أورو', fullName: 'حساب يورو (EURO)', balance: 0, totalIn: 0, totalOut: 0, currency: '€', icon: 'fa-euro-sign' },
-    usdt: { key: 'usdt', name: 'حساب USDT', fullName: 'حساب دولار رقمي (USDT)', balance: 0, totalIn: 0, totalOut: 0, currency: '$', icon: 'fa-coins' }
-  };
+  // 2. قراءة شيت "إدارة الحسابات" (جدول الحسابات الديناميكي بدءاً من الصف 5: B..I)
+  const accountsList = [];
+  const accounts = {};
 
-  const accountInflows = [];
   if (accountsSheet) {
     const accVals = accountsSheet.getDataRange().getValues();
-    if (accVals.length >= 6) {
-      // الصف 4 (index 3): B4 (CCP), E4 (Cash), H4 (Euro), K4/L4 (USDT)
-      accounts.ccp.balance = parseNum(accVals[3][1]);
-      accounts.cash.balance = parseNum(accVals[3][4]);
-      accounts.euro.balance = parseNum(accVals[3][7]);
-      accounts.usdt.balance = parseNum(accVals[3][10]);
-
-      // الصف 5 (index 4): C5 (CCP وارد), F5 (Cash وارد), I5 (Euro وارد), L5 (USDT وارد)
-      accounts.ccp.totalIn = parseNum(accVals[4][2]);
-      accounts.cash.totalIn = parseNum(accVals[4][5]);
-      accounts.euro.totalIn = parseNum(accVals[4][8]);
-      accounts.usdt.totalIn = parseNum(accVals[4][11]);
-
-      // الصف 6 (index 5): C6 (CCP منصرف), F6 (Cash منصرف), I6 (Euro منصرف), L6 (USDT منصرف)
-      accounts.ccp.totalOut = parseNum(accVals[5][2]);
-      accounts.cash.totalOut = parseNum(accVals[5][5]);
-      accounts.euro.totalOut = parseNum(accVals[5][8]);
-      accounts.usdt.totalOut = parseNum(accVals[5][11]);
-    }
-
-    // سجل تغذية الحسابات بالدخل والإيداعات (الصف 10 فما فوق)
-    for (let r = 9; r < accVals.length; r++) {
+    for (let r = 4; r < accVals.length; r++) {
       const row = accVals[r];
-      const dateVal = formatDateVal(row[1], tz);
-      const statement = String(row[2] || '').trim();
-      const amount = parseNum(row[5]);
+      const name = String(row[1] || '').trim(); // B: اسم الحساب
+      if (!name || name === 'اسم الحساب' || name.includes('المجموع')) continue;
+
+      const type = String(row[2] || '').trim();          // C: النوع
+      const currency = String(row[3] || 'دج').trim();    // D: العملة
+      const openingBalance = parseNum(row[4]);           // E: الرصيد الافتتاحي
+      const paymentMethod = String(row[5] || '').trim(); // F: طريقة الدفع المرتبطة
+      const totalIn = parseNum(row[6]);                  // G: إجمالي الوارد
+      const totalOut = parseNum(row[7]);                 // H: إجمالي المنصرف
+      const balance = parseNum(row[8]);                  // I: الرصيد الحالي
+
+      const meta = inferAccountMeta(name, type, currency, r + 1);
+      const uniqueKey = accounts[meta.key] ? ('acc_' + (r + 1)) : meta.key;
+
+      const accObj = {
+        rowIndex: r + 1,
+        key: uniqueKey,
+        name: name,
+        fullName: type ? `${name} (${type})` : name,
+        type: type || 'حساب مالي',
+        currency: currency || 'دج',
+        openingBalance: openingBalance,
+        paymentMethod: paymentMethod || name,
+        totalIn: totalIn,
+        totalOut: totalOut,
+        balance: balance,
+        icon: meta.icon
+      };
+
+      accountsList.push(accObj);
+      accounts[uniqueKey] = accObj;
+    }
+  }
+
+  // قراءة شيت "سجل الإيداعات" (بدءاً من الصف 8: B..H)
+  const accountInflows = [];
+  const depositsSheet = getDepositsSheet(ss);
+  if (depositsSheet) {
+    const depVals = depositsSheet.getDataRange().getValues();
+    for (let r = 7; r < depVals.length; r++) {
+      const row = depVals[r];
+      const dateVal = formatDateVal(row[1], tz);         // B: التاريخ
+      const statement = String(row[2] || '').trim();     // C: مصدر الدخل / البيان
+      const amount = parseNum(row[5]);                   // F: المبلغ المودع
       if (!statement && !amount) continue;
 
       accountInflows.push({
         rowIndex: r + 1,
         date: dateVal,
         statement: statement,
-        incomeType: String(row[3] || '').trim(),
-        toAccount: String(row[4] || '').trim(),
+        incomeType: String(row[3] || '').trim(),         // D: نوع الدخل
+        toAccount: String(row[4] || '').trim(),          // E: الحساب المستلم
         amount: amount,
-        currency: String(row[6] || 'دج').trim(),
-        note: String(row[7] || '').trim()
+        currency: String(row[6] || 'دج').trim(),         // G: العملة
+        note: String(row[7] || '').trim()                // H: ملاحظات
       });
     }
   }
@@ -576,6 +626,7 @@ function readAllBudgetData() {
     expenses,
     loans,
     accounts,
+    accountsList,
     accountInflows,
     transfers,
     beneficiaries,
@@ -1248,30 +1299,120 @@ function doPost(e) {
       }
     }
 
-    // ==================== 4. تغذية الحسابات بالدخل والإيداعات ====================
+    // ==================== 4. تغذية الحسابات بالدخل والإيداعات (ورقة سجل الإيداعات) ====================
     else if (action === 'addAccountIncome') {
+      const depositsSheet = getDepositsSheet(ss);
+      if (!depositsSheet) {
+        return createJsonResponse({ status: 'error', message: 'ورقة "سجل الإيداعات" غير موجودة في الملف' });
+      }
+      const item = payload.income || {};
+      const lastRow = Math.max(8, depositsSheet.getLastRow());
+      let targetRow = lastRow + 1;
+      const existing = depositsSheet.getRange('B8:C' + Math.max(8, lastRow + 1)).getValues();
+      for (let i = 0; i < existing.length; i++) {
+        if (!existing[i][0] && !existing[i][1]) {
+          targetRow = i + 8;
+          break;
+        }
+      }
+
+      depositsSheet.getRange(targetRow, 2, 1, 7).setValues([[
+        item.date || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
+        item.statement || '',
+        item.incomeType || 'راتب شهري',
+        item.toAccount || 'حساب CCP',
+        Number(item.amount) || 0,
+        item.currency || 'دج',
+        item.note || ''
+      ]]);
+    }
+
+    else if (action === 'deleteAccountIncome') {
+      const depositsSheet = getDepositsSheet(ss);
+      const r = Number(payload.rowIndex);
+      if (depositsSheet && r >= 8) {
+        depositsSheet.getRange(r, 2, 1, 7).clearContent();
+      }
+    }
+
+    // ==================== 4b. إدارة الحسابات (إضافة / حذف حساب مع حماية المعادلات) ====================
+    else if (action === 'addAccount') {
+      const accountsSheet = ss.getSheetByName(SHEET_NAMES.ACCOUNTS);
+      if (!accountsSheet) {
+        return createJsonResponse({ status: 'error', message: 'ورقة "إدارة الحسابات" غير موجودة في الملف' });
+      }
+      const acc = payload.account || {};
+      const name = String(acc.name || '').trim();
+      if (!name) {
+        return createJsonResponse({ status: 'error', message: 'يرجى إدخال اسم الحساب' });
+      }
+
+      const lastRow = Math.max(5, accountsSheet.getLastRow());
+      const existingNames = accountsSheet.getRange('B5:B' + Math.max(20, lastRow + 1)).getValues();
+      let targetRow = -1;
+      for (let i = 0; i < existingNames.length; i++) {
+        const cellName = String(existingNames[i][0] || '').trim();
+        if (cellName === name) {
+          return createJsonResponse({ status: 'error', message: `الحساب "${name}" موجود بالفعل` });
+        }
+        if (!cellName && targetRow === -1) {
+          targetRow = i + 5;
+        }
+      }
+      if (targetRow === -1) {
+        targetRow = Math.max(5, lastRow + 1);
+      }
+
+      const type = String(acc.type || 'حساب مالي').trim();
+      const currency = String(acc.currency || 'دج').trim();
+      const openingBalance = Number(acc.openingBalance) || 0;
+      const paymentMethod = String(acc.paymentMethod || name).trim();
+
+      // كتابة الأعمدة B..F فقط للحفاظ على معادلات G..I
+      accountsSheet.getRange(targetRow, 2, 1, 5).setValues([[
+        name,
+        type,
+        currency,
+        openingBalance,
+        paymentMethod
+      ]]);
+
+      // التأكد من وجود المعادلات في G و H و I لهذا الصف
+      if (!accountsSheet.getRange(targetRow, 7).getFormula()) {
+        accountsSheet.getRange(targetRow, 7).setFormula(
+          `=IF(B${targetRow}="", "", IFERROR(SUMIFS('سجل الإيداعات'!$F$8:$F$100, 'سجل الإيداعات'!$E$8:$E$100, B${targetRow}) + SUMIFS('التحويلات المالية'!$I$4:$I$100, 'التحويلات المالية'!$D$4:$D$100, B${targetRow}), 0))`
+        );
+      }
+      if (!accountsSheet.getRange(targetRow, 8).getFormula()) {
+        accountsSheet.getRange(targetRow, 8).setFormula(
+          `=IF(B${targetRow}="", "", IFERROR(SUMIFS('التحويلات المالية'!$E$4:$E$100, 'التحويلات المالية'!$C$4:$C$100, B${targetRow}) + SUMIFS('المصاريف اليومية'!$D$2:$D$998, 'المصاريف اليومية'!$E$2:$E$998, IF(F${targetRow}="", B${targetRow}, F${targetRow})), 0))`
+        );
+      }
+      if (!accountsSheet.getRange(targetRow, 9).getFormula()) {
+        accountsSheet.getRange(targetRow, 9).setFormula(
+          `=IF(B${targetRow}="", "", IFERROR(N(E${targetRow})+G${targetRow}-H${targetRow}, 0))`
+        );
+      }
+    }
+
+    else if (action === 'deleteAccount') {
       const accountsSheet = ss.getSheetByName(SHEET_NAMES.ACCOUNTS);
       if (accountsSheet) {
-        const item = payload.income || {};
-        const lastRow = accountsSheet.getLastRow();
-        let targetRow = Math.max(10, lastRow + 1);
-        const existing = accountsSheet.getRange('B10:B' + Math.max(10, lastRow + 1)).getValues();
-        for (let i = 0; i < existing.length; i++) {
-          if (!existing[i][0]) {
-            targetRow = i + 10;
-            break;
+        let r = Number(payload.rowIndex);
+        if ((!r || r < 5) && payload.name) {
+          const lastRow = Math.max(5, accountsSheet.getLastRow());
+          const names = accountsSheet.getRange('B5:B' + lastRow).getValues();
+          for (let i = 0; i < names.length; i++) {
+            if (String(names[i][0] || '').trim() === String(payload.name).trim()) {
+              r = i + 5;
+              break;
+            }
           }
         }
-
-        accountsSheet.getRange(targetRow, 2, 1, 7).setValues([[
-          item.date || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
-          item.statement || '',
-          item.incomeType || 'راتب شهري',
-          item.toAccount || 'حساب CCP',
-          Number(item.amount) || 0,
-          item.currency || 'دج',
-          item.note || ''
-        ]]);
+        if (r >= 5) {
+          // مسح الأعمدة B..F فقط مع إبقاء معادلات G..I سليمة
+          accountsSheet.getRange(r, 2, 1, 5).clearContent();
+        }
       }
     }
 

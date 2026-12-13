@@ -300,90 +300,33 @@
                 <i id="accountsCollapseChevron"
                   class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200 rotate-180"></i>
               </div>
-              <p class="text-[11px] text-slate-400 leading-snug mt-0.5">الحسابات الأربعة من صفحة "إدارة الحسابات" (انقر للطي أو الفتح)</p>
+              <p class="text-[11px] text-slate-400 leading-snug mt-0.5">من صفحة "إدارة الحسابات" (انقر للطي أو الفتح)</p>
             </div>
           </div>
-          <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto shrink-0">
+          <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto shrink-0">
+            <button onclick="event.stopPropagation(); openAddAccountModal()"
+              class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-2xs transition"
+              title="إضافة حساب مالي جديد إلى صفحة إدارة الحسابات">
+              <i class="fa-solid fa-wallet text-[11px] text-blue-100"></i>
+              <span>حساب جديد</span>
+            </button>
             <button onclick="event.stopPropagation(); openAccountInflowsListModal()"
-              class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1.5 shadow-2xs transition"
-              title="عرض سجل المداخيل والإيداعات في صفحة إدارة الحسابات وتسجيل دخل جديد">
+              class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-2xs transition"
+              title="عرض سجل الإيداعات والمداخيل وتسجيل إيداع جديد">
               <i class="fa-solid fa-circle-plus text-[11px] text-emerald-100"></i>
-              <span>دخل / إيداع</span>
+              <span>إيداع</span>
             </button>
             <button onclick="event.stopPropagation(); openTransfersListModal()"
-              class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-xs font-bold px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1.5 shadow-2xs transition"
+              class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-2xs transition"
               title="عرض قائمة كافة التحويلات بين الحسابات وتسجيل تحويل جديد">
               <i class="fa-solid fa-arrow-right-arrow-left text-[11px] text-emerald-400"></i>
-              <span>سجل التحويلات</span>
+              <span>التحويلات</span>
             </button>
           </div>
         </div>
 
         <div id="accountsGridWrap" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-3">
-          <!-- 1. حساب CCP -->
-          <div
-            class="bg-gradient-to-br from-blue-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-blue-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
-              <span class="font-bold flex items-center gap-1"><i
-                  class="fa-solid fa-building-columns text-blue-600 shrink-0"></i> حساب CCP</span>
-              <span class="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.5 rounded font-bold shrink-0">دج</span>
-            </div>
-            <div id="accBalance-ccp" class="text-sm sm:text-lg font-extrabold text-blue-900">54,138 دج</div>
-            <div
-              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-blue-100/60">
-              <span>وارد: <b id="accIn-ccp" class="text-emerald-600 font-bold">104,200</b></span>
-              <span>صرف: <b id="accOut-ccp" class="text-rose-600 font-bold">50,062</b></span>
-            </div>
-          </div>
-
-          <!-- 2. كاش -->
-          <div
-            class="bg-gradient-to-br from-emerald-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-emerald-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
-              <span class="font-bold flex items-center gap-1"><i
-                  class="fa-solid fa-money-bill-wave text-emerald-600 shrink-0"></i> كاش</span>
-              <span class="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.5 rounded font-bold shrink-0">دج</span>
-            </div>
-            <div id="accBalance-cash" class="text-sm sm:text-lg font-extrabold text-emerald-900">50,000 دج
-            </div>
-            <div
-              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-emerald-100/60">
-              <span>وارد: <b id="accIn-cash" class="text-emerald-600 font-bold">50,000</b></span>
-              <span>صرف: <b id="accOut-cash" class="text-rose-600 font-bold">0</b></span>
-            </div>
-          </div>
-
-          <!-- 3. حساب أورو -->
-          <div
-            class="bg-gradient-to-br from-amber-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-amber-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
-              <span class="font-bold flex items-center gap-1"><i
-                  class="fa-solid fa-euro-sign text-amber-600 shrink-0"></i> حساب أورو</span>
-              <span class="text-[9px] bg-amber-100 text-amber-800 px-1 py-0.5 rounded font-bold shrink-0">EURO</span>
-            </div>
-            <div id="accBalance-euro" class="text-sm sm:text-lg font-extrabold text-amber-900">0.00 €</div>
-            <div
-              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-amber-100/60">
-              <span>وارد: <b id="accIn-euro" class="text-emerald-600 font-bold">0.00 €</b></span>
-              <span>صرف: <b id="accOut-euro" class="text-rose-600 font-bold">0.00 €</b></span>
-            </div>
-          </div>
-
-          <!-- 4. حساب USDT -->
-          <div
-            class="bg-gradient-to-br from-purple-50/60 to-white p-2.5 sm:p-3 rounded-xl border border-purple-200/70 space-y-1 min-w-0">
-            <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
-              <span class="font-bold flex items-center gap-1"><i
-                  class="fa-solid fa-coins text-purple-600 shrink-0"></i> حساب USDT</span>
-              <span class="text-[9px] bg-purple-100 text-purple-800 px-1 py-0.5 rounded font-bold shrink-0">USDT</span>
-            </div>
-            <div id="accBalance-usdt" class="text-sm sm:text-lg font-extrabold text-purple-900">0.00 $</div>
-            <div
-              class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t border-purple-100/60">
-              <span>وارد: <b id="accIn-usdt" class="text-emerald-600 font-bold">0.00 $</b></span>
-              <span>صرف: <b id="accOut-usdt" class="text-rose-600 font-bold">0.00 $</b></span>
-            </div>
-          </div>
+          <!-- يتم تعبئتها ديناميكياً بواسطة renderAccountCards() -->
         </div>
       </section>
     </div>
@@ -1818,7 +1761,86 @@
     </div>
   </div>
 
-  <!-- ==================== 4أ. نافذة سجل المداخيل والإيداعات (إدارة الحسابات) ==================== -->
+  <!-- ==================== 4ج. نافذة إضافة حساب مالي جديد ==================== -->
+  <div id="addAccountModal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div
+      class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-4 max-h-[92vh] max-h-[92dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-wallet text-blue-600"></i>
+          <span>إضافة حساب مالي جديد</span>
+        </h3>
+        <button onclick="closeAddAccountModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="addAccountForm" onsubmit="handleSaveNewAccount(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">اسم الحساب *</label>
+          <input type="text" id="newAccName" required placeholder="مثال: حساب بنكي BADR أو محفظة Paysera"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">نوع الحساب *</label>
+            <select id="newAccType" required
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 bg-white focus:outline-none focus:border-blue-500">
+              <option value="حساب بريدي">حساب بريدي</option>
+              <option value="محفظة نقدية">محفظة نقدية</option>
+              <option value="حساب بنكي">حساب بنكي</option>
+              <option value="عملة أجنبية">عملة أجنبية</option>
+              <option value="عملة رقمية">عملة رقمية</option>
+              <option value="محفظة إلكترونية">محفظة إلكترونية</option>
+              <option value="حساب ادخار">حساب ادخار</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">العملة *</label>
+            <select id="newAccCurrency" required
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 bg-white focus:outline-none focus:border-blue-500">
+              <option value="دج">دج (دينار جزائري)</option>
+              <option value="€">€ (أورو)</option>
+              <option value="$">$ (دولار / USDT)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">الرصيد الافتتاحي</label>
+            <input type="number" step="any" id="newAccOpeningBalance" value="0" placeholder="0"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-base font-extrabold text-slate-800 focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">طريقة الدفع المرتبطة</label>
+            <input type="text" id="newAccPaymentMethod" placeholder="اتركه فارغاً لاستخدام اسم الحساب"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 bg-blue-50/70 border border-blue-200/70 rounded-xl p-2.5 leading-relaxed">
+          <i class="fa-solid fa-circle-info text-blue-500 ml-1"></i>
+          سيُضاف الحساب مباشرة إلى ورقة <b>«إدارة الحسابات»</b> مع تفعيل معادلات الوارد والمنصرف والرصيد الحالي تلقائياً.
+        </p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeAddAccountModal()"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">
+            إلغاء
+          </button>
+          <button type="submit"
+            class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition">
+            حفظ الحساب في الشيت
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 4أ. نافذة سجل الإيداعات والمداخيل (سجل الإيداعات) ==================== -->
   <div id="accountInflowsListModal"
     class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
     <div
@@ -1826,7 +1848,7 @@
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
         <h3 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-sack-dollar text-emerald-600"></i>
-          <span>سجل المداخيل والإيداعات (إدارة الحسابات)</span>
+          <span>سجل الإيداعات والمداخيل</span>
         </h3>
         <button onclick="closeAccountInflowsListModal()" class="text-slate-400 hover:text-slate-600 text-lg">
           <i class="fa-solid fa-xmark"></i>
@@ -2102,7 +2124,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=101"></script>
+  <script src="app.js?v=102"></script>
 </body>
 
 </html>

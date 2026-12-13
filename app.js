@@ -271,6 +271,12 @@ function getInitialSheetSnapshot() {
       euro: { key: 'euro', name: 'حساب أورو', fullName: 'حساب يورو (EURO)', balance: 0, totalIn: 0, totalOut: 0, currency: '€' },
       usdt: { key: 'usdt', name: 'حساب USDT', fullName: 'حساب دولار رقمي (USDT)', balance: 0, totalIn: 0, totalOut: 0, currency: '$' }
     },
+    accountsList: [
+      { rowIndex: 5, key: 'ccp', name: 'حساب CCP', fullName: 'حساب CCP (حساب بريدي)', type: 'حساب بريدي', currency: 'دج', openingBalance: 0, paymentMethod: 'بريدي موب', totalIn: 104200, totalOut: 50062, balance: 54138, icon: 'fa-building-columns' },
+      { rowIndex: 6, key: 'cash', name: 'كاش', fullName: 'كاش (محفظة نقدية)', type: 'محفظة نقدية', currency: 'دج', openingBalance: 0, paymentMethod: 'كاش', totalIn: 50000, totalOut: 0, balance: 50000, icon: 'fa-money-bill-wave' },
+      { rowIndex: 7, key: 'euro', name: 'حساب أورو', fullName: 'حساب أورو (عملة أجنبية)', type: 'عملة أجنبية', currency: '€', openingBalance: 0, paymentMethod: 'حساب أورو', totalIn: 0, totalOut: 0, balance: 0, icon: 'fa-euro-sign' },
+      { rowIndex: 8, key: 'usdt', name: 'حساب USDT', fullName: 'حساب USDT (عملة رقمية)', type: 'عملة رقمية', currency: '$', openingBalance: 0, paymentMethod: 'حساب USDT', totalIn: 0, totalOut: 0, balance: 0, icon: 'fa-coins' }
+    ],
     transfers: [
       {
         rowIndex: 4,
@@ -288,7 +294,7 @@ function getInitialSheetSnapshot() {
     ],
     accountInflows: [
       {
-        rowIndex: 10,
+        rowIndex: 8,
         date: '2026-11-01',
         statement: 'الراتب الشهري (نوفمبر)',
         incomeType: 'راتب شهري',
@@ -1200,6 +1206,7 @@ function updateDemoButtonUI() {
 function renderAll() {
   updateDemoButtonUI();
   populateEnvelopeSelects();
+  populateAccountAndPaymentSelects();
   renderAccountCards();
   renderRecurringBillsSection();
   renderRecurringExpensesPage();
@@ -1215,53 +1222,176 @@ function renderAll() {
   updateFloatingLoanFilterBtnUI(state.loanStatusFilter || 'ALL', false);
 }
 
-// عرض أرصدة الحسابات الأربعة ومحافظ السيولة (CCP، كاش، أورو، USDT)
+// الحصول على قائمة الحسابات الديناميكية (مع توافق كامل مع النسخة المخزنة محلياً)
+function getAccountsList() {
+  if (state.data && Array.isArray(state.data.accountsList) && state.data.accountsList.length > 0) {
+    return state.data.accountsList;
+  }
+  const accMap = (state.data && state.data.accounts) || {};
+  const fallback = [];
+  if (accMap.ccp) fallback.push({ rowIndex: 5, key: 'ccp', name: accMap.ccp.name || 'حساب CCP', type: 'حساب بريدي', currency: accMap.ccp.currency || 'دج', openingBalance: 0, paymentMethod: 'بريدي موب', totalIn: accMap.ccp.totalIn || 0, totalOut: accMap.ccp.totalOut || 0, balance: accMap.ccp.balance || 0, icon: 'fa-building-columns' });
+  if (accMap.cash) fallback.push({ rowIndex: 6, key: 'cash', name: accMap.cash.name || 'كاش', type: 'محفظة نقدية', currency: accMap.cash.currency || 'دج', openingBalance: 0, paymentMethod: 'كاش', totalIn: accMap.cash.totalIn || 0, totalOut: accMap.cash.totalOut || 0, balance: accMap.cash.balance || 0, icon: 'fa-money-bill-wave' });
+  if (accMap.euro) fallback.push({ rowIndex: 7, key: 'euro', name: accMap.euro.name || 'حساب أورو', type: 'عملة أجنبية', currency: accMap.euro.currency || '€', openingBalance: 0, paymentMethod: 'حساب أورو', totalIn: accMap.euro.totalIn || 0, totalOut: accMap.euro.totalOut || 0, balance: accMap.euro.balance || 0, icon: 'fa-euro-sign' });
+  if (accMap.usdt) fallback.push({ rowIndex: 8, key: 'usdt', name: accMap.usdt.name || 'حساب USDT', type: 'عملة رقمية', currency: accMap.usdt.currency || '$', openingBalance: 0, paymentMethod: 'حساب USDT', totalIn: accMap.usdt.totalIn || 0, totalOut: accMap.usdt.totalOut || 0, balance: accMap.usdt.balance || 0, icon: 'fa-coins' });
+  if (fallback.length > 0) return fallback;
+  return [
+    { rowIndex: 5, key: 'ccp', name: 'حساب CCP', type: 'حساب بريدي', currency: 'دج', openingBalance: 0, paymentMethod: 'بريدي موب', totalIn: 0, totalOut: 0, balance: 0, icon: 'fa-building-columns' },
+    { rowIndex: 6, key: 'cash', name: 'كاش', type: 'محفظة نقدية', currency: 'دج', openingBalance: 0, paymentMethod: 'كاش', totalIn: 0, totalOut: 0, balance: 0, icon: 'fa-money-bill-wave' }
+  ];
+}
+
+function formatAccountAmount(val, cur) {
+  const num = Number(val || 0);
+  if (cur === '€') return `${num.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  if (cur === '$' || cur === 'USDT') return `${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+  return `${num.toLocaleString('fr-FR')} ${cur || 'دج'}`;
+}
+
+function getAccountCardTheme(acc, idx) {
+  const key = String(acc.key || '');
+  const cur = String(acc.currency || '');
+  const name = String(acc.name || '');
+  const palettes = [
+    { card: 'from-blue-50/60 to-white border-blue-200/70', icon: 'text-blue-600', badge: 'bg-blue-100 text-blue-800', bal: 'text-blue-900', divider: 'border-blue-100/60' },
+    { card: 'from-emerald-50/60 to-white border-emerald-200/70', icon: 'text-emerald-600', badge: 'bg-emerald-100 text-emerald-800', bal: 'text-emerald-900', divider: 'border-emerald-100/60' },
+    { card: 'from-amber-50/60 to-white border-amber-200/70', icon: 'text-amber-600', badge: 'bg-amber-100 text-amber-800', bal: 'text-amber-900', divider: 'border-amber-100/60' },
+    { card: 'from-purple-50/60 to-white border-purple-200/70', icon: 'text-purple-600', badge: 'bg-purple-100 text-purple-800', bal: 'text-purple-900', divider: 'border-purple-100/60' },
+    { card: 'from-cyan-50/60 to-white border-cyan-200/70', icon: 'text-cyan-600', badge: 'bg-cyan-100 text-cyan-800', bal: 'text-cyan-900', divider: 'border-cyan-100/60' },
+    { card: 'from-rose-50/60 to-white border-rose-200/70', icon: 'text-rose-600', badge: 'bg-rose-100 text-rose-800', bal: 'text-rose-900', divider: 'border-rose-100/60' }
+  ];
+  if (key === 'ccp' || name.includes('CCP')) return palettes[0];
+  if (key === 'cash' || name.includes('كاش')) return palettes[1];
+  if (key === 'euro' || cur === '€') return palettes[2];
+  if (key === 'usdt' || cur === '$') return palettes[3];
+  return palettes[idx % palettes.length];
+}
+
+// تحديث القوائم المنسدلة للحسابات وطرق الدفع ديناميكياً من ورقة "إدارة الحسابات"
+function populateAccountAndPaymentSelects() {
+  const list = getAccountsList();
+
+  // 1. قوائم الحسابات (الإيداعات والتحويلات)
+  const accSelectIds = ['incToAccount', 'trFromAccount', 'trToAccount'];
+  accSelectIds.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = list.map(a => `<option value="${escapeHtml(a.name)}">${escapeHtml(a.name)} (${escapeHtml(a.currency || 'دج')})</option>`).join('');
+    if (prev && list.some(a => a.name === prev)) {
+      sel.value = prev;
+    } else if (id === 'trToAccount' && list.length > 1) {
+      sel.value = list[1].name;
+    }
+  });
+
+  // 2. قوائم طرق الدفع المرتبطة بالحسابات
+  const paymentMethods = [];
+  const seen = new Set();
+  list.forEach(a => {
+    const pm = String(a.paymentMethod || a.name || '').trim();
+    if (pm && !seen.has(pm)) {
+      seen.add(pm);
+      paymentMethods.push({ value: pm, label: pm === a.name ? `${a.name} (${a.currency || 'دج'})` : `${pm} — ${a.name}` });
+    }
+  });
+
+  ['expPaymentMethod', 'recPaymentMethod', 'billPaymentMethod'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = paymentMethods.map(p => `<option value="${escapeHtml(p.value)}">${escapeHtml(p.label)}</option>`).join('');
+    if (prev && paymentMethods.some(p => p.value === prev)) {
+      sel.value = prev;
+    }
+  });
+
+  const filterPm = document.getElementById('filterPaymentSelect');
+  if (filterPm) {
+    const prev = filterPm.value || 'ALL';
+    filterPm.innerHTML = `<option value="ALL">كل طرق الدفع</option>` +
+      paymentMethods.map(p => `<option value="${escapeHtml(p.value)}">${escapeHtml(p.value)}</option>`).join('');
+    if (prev === 'ALL' || paymentMethods.some(p => p.value === prev)) {
+      filterPm.value = prev;
+    }
+  }
+}
+
+// تحديث محلي فوري لرصيد حساب (سواء في accountsList أو accounts)
+function adjustLocalAccountBalance(accountNameOrPm, deltaIn = 0, deltaOut = 0) {
+  const target = String(accountNameOrPm || '').trim();
+  if (!target) return;
+
+  if (state.data && Array.isArray(state.data.accountsList)) {
+    const acc = state.data.accountsList.find(a => a.name === target || a.paymentMethod === target);
+    if (acc) {
+      acc.totalIn = (Number(acc.totalIn) || 0) + Number(deltaIn || 0);
+      acc.totalOut = (Number(acc.totalOut) || 0) + Number(deltaOut || 0);
+      acc.balance = (Number(acc.balance) || 0) + Number(deltaIn || 0) - Number(deltaOut || 0);
+    }
+  }
+
+  if (state.data && state.data.accounts) {
+    const entry = Object.values(state.data.accounts).find(a => a && (a.name === target || a.paymentMethod === target));
+    if (entry) {
+      entry.totalIn = (Number(entry.totalIn) || 0) + Number(deltaIn || 0);
+      entry.totalOut = (Number(entry.totalOut) || 0) + Number(deltaOut || 0);
+      entry.balance = (Number(entry.balance) || 0) + Number(deltaIn || 0) - Number(deltaOut || 0);
+    }
+  }
+}
+
+// عرض بطاقات الحسابات ومحافظ السيولة بشكل ديناميكي كامل
 function renderAccountCards() {
-  const accounts = (state.data && state.data.accounts) || {
-    ccp: { balance: 54138, totalIn: 104200, totalOut: 50062, currency: 'دج' },
-    cash: { balance: 50000, totalIn: 50000, totalOut: 0, currency: 'دج' },
-    euro: { balance: 0, totalIn: 0, totalOut: 0, currency: '€' },
-    usdt: { balance: 0, totalIn: 0, totalOut: 0, currency: '$' }
-  };
+  const grid = document.getElementById('accountsGridWrap');
+  if (!grid) return;
+  const list = getAccountsList();
 
-  const fmt = (val, cur) => {
-    if (cur === '€') return `${Number(val || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-    if (cur === '$') return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
-    return `${Number(val || 0).toLocaleString('fr-FR')} دج`;
-  };
+  if (list.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 text-xs font-bold">
+        لا توجد حسابات مسجلة حالياً — اضغط على «حساب جديد» لإضافة أول حساب.
+      </div>
+    `;
+    return;
+  }
 
-  const ccp = accounts.ccp || {};
-  const cash = accounts.cash || {};
-  const euro = accounts.euro || {};
-  const usdt = accounts.usdt || {};
+  grid.innerHTML = list.map((acc, idx) => {
+    const theme = getAccountCardTheme(acc, idx);
+    const cur = acc.currency || 'دج';
+    const curBadge = cur === '€' ? 'EURO' : cur === '$' ? 'USDT' : cur;
+    const icon = acc.icon || 'fa-wallet';
+    const safeNameAttr = escapeHtml(acc.name).replace(/'/g, '&#39;');
+    const pmNote = (acc.paymentMethod && acc.paymentMethod !== acc.name)
+      ? `<span class="text-[9px] text-slate-400 font-semibold">(${escapeHtml(acc.paymentMethod)})</span>`
+      : '';
 
-  const elBalCcp = document.getElementById('accBalance-ccp');
-  const elInCcp = document.getElementById('accIn-ccp');
-  const elOutCcp = document.getElementById('accOut-ccp');
-  if (elBalCcp) elBalCcp.textContent = fmt(ccp.balance, 'دج');
-  if (elInCcp) elInCcp.textContent = fmt(ccp.totalIn, 'دج');
-  if (elOutCcp) elOutCcp.textContent = fmt(ccp.totalOut, 'دج');
-
-  const elBalCash = document.getElementById('accBalance-cash');
-  const elInCash = document.getElementById('accIn-cash');
-  const elOutCash = document.getElementById('accOut-cash');
-  if (elBalCash) elBalCash.textContent = fmt(cash.balance, 'دج');
-  if (elInCash) elInCash.textContent = fmt(cash.totalIn, 'دج');
-  if (elOutCash) elOutCash.textContent = fmt(cash.totalOut, 'دج');
-
-  const elBalEuro = document.getElementById('accBalance-euro');
-  const elInEuro = document.getElementById('accIn-euro');
-  const elOutEuro = document.getElementById('accOut-euro');
-  if (elBalEuro) elBalEuro.textContent = fmt(euro.balance, '€');
-  if (elInEuro) elInEuro.textContent = fmt(euro.totalIn, '€');
-  if (elOutEuro) elOutEuro.textContent = fmt(euro.totalOut, '€');
-
-  const elBalUsdt = document.getElementById('accBalance-usdt');
-  const elInUsdt = document.getElementById('accIn-usdt');
-  const elOutUsdt = document.getElementById('accOut-usdt');
-  if (elBalUsdt) elBalUsdt.textContent = fmt(usdt.balance, '$');
-  if (elInUsdt) elInUsdt.textContent = fmt(usdt.totalIn, '$');
-  if (elOutUsdt) elOutUsdt.textContent = fmt(usdt.totalOut, '$');
+    return `
+      <div class="bg-gradient-to-br ${theme.card} p-2.5 sm:p-3 rounded-xl border space-y-1 min-w-0 relative group">
+        <div class="flex items-center justify-between text-slate-500 text-[11px] gap-1">
+          <span class="font-bold flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid ${escapeHtml(icon)} ${theme.icon} shrink-0"></i>
+            <span class="truncate text-slate-700">${escapeHtml(acc.name)}</span>
+            ${pmNote}
+          </span>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-[9px] ${theme.badge} px-1.5 py-0.5 rounded font-bold">${escapeHtml(curBadge)}</span>
+            <button type="button" onclick="event.stopPropagation(); handleDeleteAccount(${Number(acc.rowIndex) || 0}, '${safeNameAttr}')"
+              class="text-slate-300 hover:text-rose-500 active:scale-90 p-0.5 transition"
+              title="حذف الحساب من إدارة الحسابات">
+              <i class="fa-solid fa-trash-can text-[10px]"></i>
+            </button>
+          </div>
+        </div>
+        <div class="text-sm sm:text-lg font-extrabold ${theme.bal}" dir="ltr" style="text-align:right;">
+          ${formatAccountAmount(acc.balance, cur)}
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-1 border-t ${theme.divider}">
+          <span>وارد: <b class="text-emerald-600 font-bold">${formatAccountAmount(acc.totalIn, cur)}</b></span>
+          <span>صرف: <b class="text-rose-600 font-bold">${formatAccountAmount(acc.totalOut, cur)}</b></span>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName = null, loanTypeMode = 'سلفة مؤقتة') {
@@ -3274,16 +3404,12 @@ async function handleSaveExpense(event) {
     return;
   }
 
-  // تحديث فوري محلي لأرصدة الحسابات (كاش / CCP) قبل اكتمال المزامنة
+  // تحديث فوري محلي لأرصدة الحسابات قبل اكتمال المزامنة
   const adjustAccountForExpense = (expItem, direction) => {
-    if (!expItem || !state.data.accounts) return;
+    if (!expItem) return;
     const amt = (Number(expItem.amount) || 0) * direction;
     const pm = String(expItem.paymentMethod || 'كاش');
-    const key = pm === 'كاش' ? 'cash' : (pm.includes('أورو') ? 'euro' : (pm.includes('USDT') ? 'usdt' : 'ccp'));
-    if (state.data.accounts[key]) {
-      state.data.accounts[key].totalOut = Math.max(0, (Number(state.data.accounts[key].totalOut) || 0) + amt);
-      state.data.accounts[key].balance = (Number(state.data.accounts[key].balance) || 0) - amt;
-    }
+    adjustLocalAccountBalance(pm, 0, amt);
   };
 
   if (loansToCreate.length > 0) {
@@ -3332,14 +3458,8 @@ async function handleSaveExpense(event) {
 async function handleDeleteExpense(rowIndex) {
   if (!confirm('هل أنت متأكد من حذف هذا المصروف من سجل المصاريف اليومية؟')) return;
   const targetExp = state.data.expenses.find(e => Number(e.rowIndex) === Number(rowIndex));
-  if (targetExp && state.data.accounts) {
-    const amt = Number(targetExp.amount) || 0;
-    const pm = String(targetExp.paymentMethod || 'كاش');
-    const key = pm === 'كاش' ? 'cash' : (pm.includes('أورو') ? 'euro' : (pm.includes('USDT') ? 'usdt' : 'ccp'));
-    if (state.data.accounts[key]) {
-      state.data.accounts[key].totalOut = Math.max(0, (Number(state.data.accounts[key].totalOut) || 0) - amt);
-      state.data.accounts[key].balance = (Number(state.data.accounts[key].balance) || 0) + amt;
-    }
+  if (targetExp) {
+    adjustLocalAccountBalance(targetExp.paymentMethod || 'كاش', 0, -(Number(targetExp.amount) || 0));
   }
   state.data.expenses = state.data.expenses.filter(e => Number(e.rowIndex) !== Number(rowIndex));
   saveToLocal();
@@ -4150,7 +4270,117 @@ async function handleDeleteLoan(rowIndex) {
   }
 }
 
-// ==================== نافذة سجل وتسجيل المداخيل والإيداعات (إدارة الحسابات) ====================
+// ==================== نافذة إضافة وحذف حساب مالي (إدارة الحسابات) ====================
+function openAddAccountModal() {
+  const modal = document.getElementById('addAccountModal');
+  if (!modal) return;
+  const nameEl = document.getElementById('newAccName');
+  const typeEl = document.getElementById('newAccType');
+  const curEl = document.getElementById('newAccCurrency');
+  const openEl = document.getElementById('newAccOpeningBalance');
+  const pmEl = document.getElementById('newAccPaymentMethod');
+
+  if (nameEl) nameEl.value = '';
+  if (typeEl) typeEl.value = 'حساب بنكي';
+  if (curEl) curEl.value = 'دج';
+  if (openEl) openEl.value = '0';
+  if (pmEl) pmEl.value = '';
+
+  modal.classList.remove('hidden');
+  if (nameEl) setTimeout(() => nameEl.focus(), 60);
+}
+
+function closeAddAccountModal() {
+  const modal = document.getElementById('addAccountModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function handleSaveNewAccount(event) {
+  event.preventDefault();
+  const name = (document.getElementById('newAccName')?.value || '').trim();
+  const type = (document.getElementById('newAccType')?.value || 'حساب مالي').trim();
+  const currency = (document.getElementById('newAccCurrency')?.value || 'دج').trim();
+  const openingBalance = Number(document.getElementById('newAccOpeningBalance')?.value) || 0;
+  const paymentMethod = (document.getElementById('newAccPaymentMethod')?.value || '').trim() || name;
+
+  if (!name) {
+    showToast('يرجى إدخال اسم الحساب', true);
+    return;
+  }
+
+  const currentList = getAccountsList();
+  if (currentList.some(a => String(a.name || '').trim() === name)) {
+    showToast(`الحساب "${name}" موجود بالفعل`, true);
+    return;
+  }
+
+  const nextRow = currentList.reduce((m, a) => Math.max(m, Number(a.rowIndex) || 4), 4) + 1;
+  const newAccObj = {
+    rowIndex: nextRow,
+    key: 'acc_' + nextRow,
+    name,
+    fullName: `${name} (${type})`,
+    type,
+    currency,
+    openingBalance,
+    paymentMethod,
+    totalIn: 0,
+    totalOut: 0,
+    balance: openingBalance,
+    icon: type.includes('بنك') ? 'fa-landmark' : type.includes('نقد') ? 'fa-money-bill-wave' : currency === '€' ? 'fa-euro-sign' : currency === '$' ? 'fa-coins' : 'fa-wallet'
+  };
+
+  if (!state.data.accountsList || !Array.isArray(state.data.accountsList)) {
+    state.data.accountsList = [...currentList];
+  }
+  state.data.accountsList.push(newAccObj);
+  if (!state.data.accounts) state.data.accounts = {};
+  state.data.accounts[newAccObj.key] = newAccObj;
+
+  saveToLocal();
+  closeAddAccountModal();
+  renderAll();
+  showToast(`✅ تم إضافة الحساب "${name}" بنجاح`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'addAccount',
+      account: { name, type, currency, openingBalance, paymentMethod }
+    });
+  }
+}
+
+async function handleDeleteAccount(rowIndex, accName) {
+  const displayName = accName || 'هذا الحساب';
+  if (!confirm(`هل أنت متأكد من حذف "${displayName}" من ورقة إدارة الحسابات؟\n(ستبقى جميع معادلات الشيت سليمة)`)) {
+    return;
+  }
+
+  const currentList = getAccountsList();
+  state.data.accountsList = currentList.filter(a => !(Number(a.rowIndex) === Number(rowIndex) || (accName && a.name === accName)));
+  if (state.data.accounts) {
+    Object.keys(state.data.accounts).forEach(k => {
+      const a = state.data.accounts[k];
+      if (a && (Number(a.rowIndex) === Number(rowIndex) || (accName && a.name === accName))) {
+        delete state.data.accounts[k];
+      }
+    });
+  }
+
+  saveToLocal();
+  renderAll();
+  showToast(`🗑️ تم حذف الحساب "${displayName}"`);
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'deleteAccount',
+      rowIndex,
+      name: accName
+    });
+  }
+}
+
+// ==================== نافذة سجل وتسجيل الإيداعات والمداخيل (سجل الإيداعات) ====================
 function openAccountInflowsListModal() {
   renderAccountInflowsList();
   const modal = document.getElementById('accountInflowsListModal');
@@ -4175,7 +4405,7 @@ function renderAccountInflowsList() {
       <div class="text-center py-10 bg-slate-50 rounded-xl border border-slate-100 text-slate-400 space-y-2">
         <i class="fa-solid fa-sack-dollar text-3xl text-slate-300"></i>
         <p class="text-xs font-bold">لا توجد مداخيل أو إيداعات مسجلة بعد</p>
-        <p class="text-[11px]">اضغط على "تسجيل دخل / إيداع جديد" لتغذية أحد الحسابات الأربعة.</p>
+        <p class="text-[11px]">اضغط على "تسجيل دخل / إيداع جديد" لتغذية أحد حساباتك.</p>
       </div>
     `;
     return;
@@ -4183,31 +4413,31 @@ function renderAccountInflowsList() {
 
   inflows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
-  const fmt = (val, cur) => {
-    if (cur === '€') return `${Number(val || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-    if (cur === '$') return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
-    return `${Number(val || 0).toLocaleString('fr-FR')} دج`;
-  };
-
   container.innerHTML = inflows.map(item => {
     const acc = item.toAccount || 'حساب CCP';
-    const cur = item.currency || (acc.includes('أورو') ? '€' : acc.includes('USDT') ? '$' : 'دج');
+    const cur = item.currency || getAccountCurrencyByName(acc);
     const accBadge = acc === 'كاش'
       ? 'bg-emerald-100 text-emerald-800'
-      : acc.includes('أورو')
+      : cur === '€'
         ? 'bg-amber-100 text-amber-800'
-        : acc.includes('USDT')
+        : cur === '$'
           ? 'bg-purple-100 text-purple-800'
           : 'bg-blue-100 text-blue-800';
 
     return `
       <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80 hover:border-emerald-300 transition space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
             <span class="px-2 py-0.5 rounded text-[11px] font-bold shrink-0 ${accBadge}">${escapeHtml(acc)}</span>
             <span class="px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[10px] font-bold shrink-0">${escapeHtml(item.incomeType || 'دخل')}</span>
           </div>
-          <span class="text-sm sm:text-base font-extrabold text-emerald-700 shrink-0" dir="ltr">+ ${fmt(item.amount, cur)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-sm sm:text-base font-extrabold text-emerald-700" dir="ltr">+ ${formatAccountAmount(item.amount, cur)}</span>
+            <button type="button" onclick="handleDeleteAccountIncome(${Number(item.rowIndex) || 0})"
+              class="text-slate-300 hover:text-rose-500 active:scale-90 p-1 transition" title="حذف الإيداع">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          </div>
         </div>
 
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -4221,10 +4451,37 @@ function renderAccountInflowsList() {
   }).join('');
 }
 
+async function handleDeleteAccountIncome(rowIndex) {
+  if (!rowIndex || rowIndex < 8) return;
+  if (!confirm('هل تريد حذف عملية الإيداع هذه من سجل الإيداعات؟')) return;
+
+  const list = state.data && Array.isArray(state.data.accountInflows) ? state.data.accountInflows : [];
+  const target = list.find(i => Number(i.rowIndex) === Number(rowIndex));
+  if (target) {
+    adjustLocalAccountBalance(target.toAccount, -(Number(target.amount) || 0), 0);
+  }
+  state.data.accountInflows = list.filter(i => Number(i.rowIndex) !== Number(rowIndex));
+
+  saveToLocal();
+  renderAll();
+  renderAccountInflowsList();
+  showToast('🗑️ تم حذف الإيداع وتحديث الرصيد');
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'deleteAccountIncome',
+      rowIndex
+    });
+  }
+}
+
 function getAccountCurrencyByName(accName) {
-  const s = String(accName || '');
-  if (s.includes('USDT') || s.includes('$')) return '$';
-  if (s.includes('أورو') || s.includes('يورو') || s.includes('€')) return '€';
+  const target = String(accName || '').trim();
+  const list = getAccountsList();
+  const found = list.find(a => a.name === target || a.paymentMethod === target);
+  if (found && found.currency) return found.currency;
+  if (target.includes('USDT') || target.includes('$')) return '$';
+  if (target.includes('أورو') || target.includes('يورو') || target.includes('€')) return '€';
   return 'دج';
 }
 
@@ -4237,6 +4494,7 @@ function onAccountIncomeAccountChange() {
 function openAccountIncomeModal() {
   const modal = document.getElementById('accountIncomeModal');
   if (!modal) return;
+  populateAccountAndPaymentSelects();
   const toAcc = document.getElementById('incToAccount');
   const typeEl = document.getElementById('incType');
   const amtEl = document.getElementById('incAmount');
@@ -4244,7 +4502,10 @@ function openAccountIncomeModal() {
   const stmtEl = document.getElementById('incStatement');
   const noteEl = document.getElementById('incNote');
 
-  if (toAcc) toAcc.value = 'حساب CCP';
+  const accountsList = getAccountsList();
+  if (toAcc && accountsList.length > 0) {
+    toAcc.value = accountsList[0].name;
+  }
   if (typeEl) typeEl.value = 'راتب شهري';
   if (amtEl) amtEl.value = '';
   if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
@@ -4290,25 +4551,19 @@ async function handleSaveAccountIncome(event) {
   };
 
   if (!state.data.accountInflows) state.data.accountInflows = [];
+  const nextRow = state.data.accountInflows.reduce((m, i) => Math.max(m, Number(i.rowIndex) || 7), 7) + 1;
   state.data.accountInflows.unshift({
-    rowIndex: state.data.accountInflows.length + 10,
+    rowIndex: nextRow,
     ...incomeObj
   });
 
   // تحديث فوري محلي لرصيد الحساب المستلم قبل اكتمال المزامنة
-  const accKey = toAccount === 'كاش' ? 'cash'
-    : toAccount.includes('أورو') ? 'euro'
-      : toAccount.includes('USDT') ? 'usdt'
-        : 'ccp';
-  if (state.data.accounts && state.data.accounts[accKey]) {
-    state.data.accounts[accKey].totalIn = (Number(state.data.accounts[accKey].totalIn) || 0) + amount;
-    state.data.accounts[accKey].balance = (Number(state.data.accounts[accKey].balance) || 0) + amount;
-  }
+  adjustLocalAccountBalance(toAccount, amount, 0);
 
   saveToLocal();
   closeAccountIncomeModal();
   renderAll();
-  showToast(`✅ تم تسجيل الدخل في ${toAccount} بنجاح`);
+  showToast(`✅ تم تسجيل الإيداع في ${toAccount} بنجاح`);
 
   if (state.scriptUrl) {
     await postToGoogleSheet({
@@ -4410,6 +4665,7 @@ function renderTransfersList() {
 function openTransferModal() {
   const modal = document.getElementById('transferModal');
   if (!modal) return;
+  populateAccountAndPaymentSelects();
   const fromSel = document.getElementById('trFromAccount');
   const toSel = document.getElementById('trToAccount');
   const amtInput = document.getElementById('trAmount');
@@ -4418,8 +4674,9 @@ function openTransferModal() {
   const dateInput = document.getElementById('trDate');
   const noteInput = document.getElementById('trNote');
 
-  if (fromSel) fromSel.value = 'حساب CCP';
-  if (toSel) toSel.value = 'كاش';
+  const accountsList = getAccountsList();
+  if (fromSel && accountsList.length > 0) fromSel.value = accountsList[0].name;
+  if (toSel && accountsList.length > 1) toSel.value = accountsList[1].name;
   if (amtInput) amtInput.value = '';
   if (feeInput) feeInput.value = '0';
   if (rateInput) rateInput.value = '1';
@@ -4453,20 +4710,14 @@ async function handleSaveTransfer(event) {
     return;
   }
 
-  const getCurrency = (acc) => {
-    if (acc.includes('USDT') || acc.includes('$')) return '$';
-    if (acc.includes('أورو') || acc.includes('يورو') || acc.includes('€')) return '€';
-    return 'دج';
-  };
-
   const netAfterFee = Math.max(0, (amount - fee) * rate);
 
   const transfer = {
     date,
     fromAccount: fromAcc,
-    fromCurrency: getCurrency(fromAcc),
+    fromCurrency: getAccountCurrencyByName(fromAcc),
     toAccount: toAcc,
-    toCurrency: getCurrency(toAcc),
+    toCurrency: getAccountCurrencyByName(toAcc),
     amount,
     fee,
     exchangeRate: rate,
@@ -4481,26 +4732,8 @@ async function handleSaveTransfer(event) {
   });
 
   // تحديث فوري محلي لأرصدة الحسابات (مطابق لمعادلة الشيت: الصافي المستلم = (المبلغ - الرسوم) × سعر الصرف)
-  if (state.data.accounts) {
-    const accKey = (name) => {
-      if (name.includes('CCP') || name.includes('بريدي')) return 'ccp';
-      if (name.includes('كاش')) return 'cash';
-      if (name.includes('أورو') || name.includes('يورو') || name.includes('€')) return 'euro';
-      if (name.includes('USDT') || name.includes('$')) return 'usdt';
-      return null;
-    };
-    const fKey = accKey(fromAcc);
-    const tKey = accKey(toAcc);
-    if (fKey && state.data.accounts[fKey]) {
-      state.data.accounts[fKey].totalOut = (Number(state.data.accounts[fKey].totalOut) || 0) + amount;
-      state.data.accounts[fKey].balance = (Number(state.data.accounts[fKey].balance) || 0) - amount;
-    }
-    if (tKey && state.data.accounts[tKey]) {
-      const net = netAfterFee;
-      state.data.accounts[tKey].totalIn = (Number(state.data.accounts[tKey].totalIn) || 0) + net;
-      state.data.accounts[tKey].balance = (Number(state.data.accounts[tKey].balance) || 0) + net;
-    }
-  }
+  adjustLocalAccountBalance(fromAcc, 0, amount);
+  adjustLocalAccountBalance(toAcc, netAfterFee, 0);
 
   saveToLocal();
   closeTransferModal();
@@ -5641,6 +5874,7 @@ async function syncWithGoogleSheets(silent = false) {
         expenses: resData.expenses || state.data.expenses,
         loans: resData.loans || state.data.loans,
         accounts: resData.accounts || (state.data && state.data.accounts),
+        accountsList: Array.isArray(resData.accountsList) ? resData.accountsList : (state.data && state.data.accountsList),
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
         transfers: resData.transfers || (state.data && state.data.transfers),
         beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
@@ -5683,6 +5917,7 @@ async function postToGoogleSheet(payload) {
         expenses: resData.expenses || state.data.expenses,
         loans: resData.loans || state.data.loans,
         accounts: resData.accounts || (state.data && state.data.accounts),
+        accountsList: Array.isArray(resData.accountsList) ? resData.accountsList : (state.data && state.data.accountsList),
         accountInflows: resData.accountInflows || (state.data && state.data.accountInflows),
         transfers: resData.transfers || (state.data && state.data.transfers),
         beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
@@ -6059,14 +6294,7 @@ async function handlePayRecurringBill(rowIndex) {
 
   // تحديث فوري محلي للمصاريف والحسابات وحالة الفاتورة
   state.data.expenses.push(expenseObj);
-  if (state.data.accounts) {
-    const pm = String(expenseObj.paymentMethod || 'كاش');
-    const key = pm === 'كاش' ? 'cash' : (pm.includes('أورو') ? 'euro' : (pm.includes('USDT') ? 'usdt' : 'ccp'));
-    if (state.data.accounts[key]) {
-      state.data.accounts[key].totalOut = Math.max(0, (Number(state.data.accounts[key].totalOut) || 0) + amount);
-      state.data.accounts[key].balance = (Number(state.data.accounts[key].balance) || 0) - amount;
-    }
-  }
+  adjustLocalAccountBalance(expenseObj.paymentMethod || 'كاش', 0, amount);
   bill.status = 'مدفوع';
   bill.date = todayStr;
 
@@ -6127,15 +6355,7 @@ async function handleToggleRecurringBillStatus(rowIndex) {
 
     if (matchedExpense) {
       // استرجاع رصيد الحساب محلياً وحذف المصروف من القائمة
-      if (state.data.accounts) {
-        const amt = Number(matchedExpense.amount) || 0;
-        const pm = String(matchedExpense.paymentMethod || 'كاش');
-        const key = pm === 'كاش' ? 'cash' : (pm.includes('أورو') ? 'euro' : (pm.includes('USDT') ? 'usdt' : 'ccp'));
-        if (state.data.accounts[key]) {
-          state.data.accounts[key].totalOut = Math.max(0, (Number(state.data.accounts[key].totalOut) || 0) - amt);
-          state.data.accounts[key].balance = (Number(state.data.accounts[key].balance) || 0) + amt;
-        }
-      }
+      adjustLocalAccountBalance(matchedExpense.paymentMethod || 'كاش', 0, -(Number(matchedExpense.amount) || 0));
       state.data.expenses = state.data.expenses.filter(e => Number(e.rowIndex) !== Number(matchedExpense.rowIndex));
     }
   }
@@ -6416,6 +6636,11 @@ window.closeRecurringBillModal = closeRecurringBillModal;
 window.onBillEnvelopeChange = onBillEnvelopeChange;
 window.handleSaveRecurringBill = handleSaveRecurringBill;
 window.handleDeleteRecurringBill = handleDeleteRecurringBill;
+window.openAddAccountModal = openAddAccountModal;
+window.closeAddAccountModal = closeAddAccountModal;
+window.handleSaveNewAccount = handleSaveNewAccount;
+window.handleDeleteAccount = handleDeleteAccount;
+window.handleDeleteAccountIncome = handleDeleteAccountIncome;
 window.openAccountInflowsListModal = openAccountInflowsListModal;
 window.closeAccountInflowsListModal = closeAccountInflowsListModal;
 window.openAccountIncomeModal = openAccountIncomeModal;

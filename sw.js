@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v101-floating-next-page-cycler';
+const CACHE_NAME = 'budget-pwa-v102-dynamic-accounts-and-deposits-sheet';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
