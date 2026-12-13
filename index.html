@@ -1083,11 +1083,11 @@
 
   </main>
 
-  <!-- زر القائمة العائم باليمين السفلي على الهاتف للتنقل السريع بيد واحدة -->
-  <button type="button" id="floatingMobileMenuBtn" onclick="toggleMobileSidebar()"
+  <!-- زر الانتقال للصفحة الموالية باليمين السفلي على الهاتف -->
+  <button type="button" id="floatingNextPageBtn" onclick="cycleToNextTab()"
     class="md:hidden fixed right-4 bottom-6 z-30 bg-slate-900 hover:bg-slate-800 active:scale-95 text-emerald-400 rounded-full w-12 h-12 flex items-center justify-center shadow-xl border border-emerald-400/30 transition"
-    title="التنقل بين صفحات الموقع">
-    <i class="fa-solid fa-bars text-lg"></i>
+    title="الانتقال إلى الصفحة الموالية">
+    <i class="fa-solid fa-angles-left text-lg"></i>
   </button>
 
   <!-- الأزرار العائمة (تصفية الأظرفة / الاستلاف + زر الإضافة السريع) -->
@@ -2102,7 +2102,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=100"></script>
+  <script src="app.js?v=101"></script>
 </body>
 
 </html>

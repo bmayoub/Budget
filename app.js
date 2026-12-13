@@ -5527,6 +5527,26 @@ function toggleMobileSidebar() {
 
 // ==================== التنقل بين الصفحات ====================
 const ALL_APP_TABS = ['dashboard', 'envelopes', 'expenses', 'recurring', 'bills', 'stats', 'loans', 'feeding', 'plan'];
+const TAB_DISPLAY_NAMES = {
+  dashboard: 'الرئيسية (الحسابات)',
+  envelopes: 'الأظرفة المالية',
+  expenses: 'المصاريف اليومية',
+  recurring: 'المصاريف الدورية',
+  bills: 'الفواتير الدورية',
+  stats: 'الإحصائيات والرسوم',
+  loans: 'استلاف الأظرفة',
+  feeding: 'تغذية الأظرفة',
+  plan: 'الخطة المرجعية'
+};
+
+function cycleToNextTab() {
+  const current = state.currentTab || 'dashboard';
+  const idx = ALL_APP_TABS.indexOf(current);
+  const nextTab = ALL_APP_TABS[(idx + 1) % ALL_APP_TABS.length];
+  switchTab(nextTab);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`📄 ${TAB_DISPLAY_NAMES[nextTab] || nextTab}`);
+}
 
 function switchTab(tabName) {
   if (!ALL_APP_TABS.includes(tabName)) tabName = 'dashboard';
@@ -6372,6 +6392,7 @@ window.toggleExpenseRowActions = toggleExpenseRowActions;
 window.openMobileSidebar = openMobileSidebar;
 window.closeMobileSidebar = closeMobileSidebar;
 window.toggleMobileSidebar = toggleMobileSidebar;
+window.cycleToNextTab = cycleToNextTab;
 window.toggleRecurringBillsSection = toggleRecurringBillsSection;
 window.toggleRecurringBillDetails = toggleRecurringBillDetails;
 function togglePlanEnvDetails(cid) {

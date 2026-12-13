@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v100-floating-bottom-right-menu-btn';
+const CACHE_NAME = 'budget-pwa-v101-floating-next-page-cycler';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
