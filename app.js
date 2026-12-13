@@ -1208,6 +1208,7 @@ function renderAll() {
   populateEnvelopeSelects();
   populateAccountAndPaymentSelects();
   renderAccountCards();
+  renderSmartAlerts();
   renderRecurringBillsSection();
   renderRecurringExpensesPage();
   renderSummaryCards();
@@ -6014,6 +6015,314 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+function toggleSmartAlertsSection(event) {
+  if (event && event.target && event.target.closest('button, [data-alert-item]')) return;
+  const wrap = document.getElementById('smartAlertsBodyWrap');
+  const header = document.getElementById('smartAlertsHeaderBar');
+  const chevron = document.getElementById('smartAlertsChevron');
+  if (!wrap) return;
+
+  const isHidden = wrap.classList.toggle('hidden');
+  if (chevron) chevron.classList.toggle('rotate-180', !isHidden);
+  if (header) {
+    if (isHidden) {
+      header.classList.remove('border-b', 'border-slate-100', 'pb-3');
+    } else {
+      header.classList.add('border-b', 'border-slate-100', 'pb-3');
+    }
+  }
+}
+
+function handleSmartAlertClick(actionType) {
+  if (actionType === 'inflows') {
+    openAccountInflowsListModal();
+    return;
+  }
+  if (['bills', 'envelopes', 'loans', 'feeding', 'expenses', 'stats', 'plan'].includes(actionType)) {
+    switchTab(actionType);
+  }
+}
+
+function renderSmartAlerts() {
+  const bodyWrap = document.getElementById('smartAlertsBodyWrap');
+  const countBadge = document.getElementById('smartAlertsCountBadge');
+  const pillsWrap = document.getElementById('smartAlertsSeverityPills');
+  const iconWrap = document.getElementById('smartAlertsIconWrap');
+  if (!bodyWrap) return;
+
+  const { matchingCycles, envStats } = getPeriodEnvelopeStats();
+  const isAllPeriods = state.selectedPeriod === 'ALL';
+  const today = new Date();
+  const todayDay = today.getDate();
+  const todayIso = today.toISOString().slice(0, 10);
+
+  const alerts = []; // { level: 'danger'|'warning'|'info'|'success', priority, icon, title, detail, action, actionLabel }
+  const overBudgetNames = new Set();
+
+  // 1. 🔴 ظرف تجاوز مخصصه الشهري
+  if (!isAllPeriods) {
+    envStats.forEach(e => {
+      const alloc = Number(e.totalMonthlyAllocated) || 0;
+      const spent = Number(e.periodSpent) || 0;
+      if (alloc > 0 && spent > alloc) {
+        overBudgetNames.add(e.name);
+        const pct = Math.round((spent / alloc) * 100);
+        const excess = spent - alloc;
+        alerts.push({
+          level: 'danger',
+          priority: 1,
+          icon: 'fa-fire',
+          title: `تجاوز المخصص: ${e.name}`,
+          detail: `صُرف ${formatDZD(spent)} من أصل ${formatDZD(alloc)} (${pct}% — بزيادة ${formatDZD(excess)})`,
+          action: 'envelopes',
+          actionLabel: 'الأظرفة'
+        });
+      }
+    });
+  }
+
+  // 2 & 3 & 4. 🔴🟠 تنبيهات الفواتير الدورية (متأخرة / قادمة بدون تغطية / قادمة قريباً)
+  const bills = (state.data && Array.isArray(state.data.recurringBills)) ? state.data.recurringBills : [];
+  bills.forEach(b => {
+    const isPaid = String(b.status || '').trim() === 'مدفوع';
+    if (isPaid) return;
+    const amt = Number(b.amount) || 0;
+    const dueDay = Number(b.dueDay) || 1;
+    const envObj = envStats.find(e => e.name === b.envelope);
+    const envBal = envObj ? (Number(envObj.netBalance) || 0) : 0;
+
+    if (todayDay > dueDay) {
+      const lateDays = todayDay - dueDay;
+      alerts.push({
+        level: 'danger',
+        priority: 0,
+        icon: 'fa-file-invoice-dollar',
+        title: `فاتورة متأخرة: ${b.statement}`,
+        detail: `تأخرت ${lateDays === 1 ? 'بيوم واحد' : lateDays === 2 ? 'بيومين' : `${lateDays} أيام`} (يوم ${dueDay}) — المبلغ ${formatDZD(amt)}`,
+        action: 'bills',
+        actionLabel: 'الفواتير'
+      });
+    } else if (dueDay - todayDay <= 5) {
+      const diff = dueDay - todayDay;
+      const daysText = diff === 0 ? 'اليوم' : diff === 1 ? 'غداً' : diff === 2 ? 'بعد يومين' : `خلال ${diff} أيام`;
+      if (amt > 0 && envBal < amt) {
+        alerts.push({
+          level: 'danger',
+          priority: 1,
+          icon: 'fa-triangle-exclamation',
+          title: `عجز تغطية فاتورة: ${b.statement}`,
+          detail: `موعدها ${daysText} — المطلوب ${formatDZD(amt)} والمتوفر في «${b.envelope}» هو ${formatDZD(envBal)} فقط (ينقص ${formatDZD(amt - envBal)})`,
+          action: 'bills',
+          actionLabel: 'الفواتير'
+        });
+      } else {
+        alerts.push({
+          level: 'warning',
+          priority: 2,
+          icon: 'fa-clock',
+          title: `اقتراب فاتورة: ${b.statement}`,
+          detail: `تستحق ${daysText} (يوم ${dueDay}) — المبلغ ${formatDZD(amt)} (الظرف يغطيها ✅)`,
+          action: 'bills',
+          actionLabel: 'الفواتير'
+        });
+      }
+    }
+  });
+
+  // 5. 🟠 ظرف صرف دوري قارب على النفاد (<= 15% أو 0 دج)
+  envStats.forEach(e => {
+    if (e.group !== 'الصرف الدوري') return;
+    if (overBudgetNames.has(e.name)) return;
+    const base = (Number(e.periodFed) > 0 ? Number(e.periodFed) : Number(e.totalMonthlyAllocated)) || 0;
+    const netBal = Number(e.netBalance) || 0;
+    if (base <= 0) return;
+    if (netBal <= 0) {
+      alerts.push({
+        level: 'warning',
+        priority: 3,
+        icon: 'fa-battery-empty',
+        title: `نفاد رصيد الظرف: ${e.name}`,
+        detail: `المتاح حالياً ${formatDZD(netBal)} من أصل ${formatDZD(base)}`,
+        action: 'envelopes',
+        actionLabel: 'الأظرفة'
+      });
+    } else if ((netBal / base) <= 0.15) {
+      const remPct = Math.round((netBal / base) * 100);
+      alerts.push({
+        level: 'warning',
+        priority: 3,
+        icon: 'fa-battery-quarter',
+        title: `قرب نفاد الظرف: ${e.name}`,
+        detail: `المتبقي ${formatDZD(netBal)} فقط (${remPct}% من ${formatDZD(base)})`,
+        action: 'envelopes',
+        actionLabel: 'الأظرفة'
+      });
+    }
+  });
+
+  // 6. 🟠 سلف مؤقتة معلّقة أو متأخرة عن الإرجاع
+  const loans = (state.data && Array.isArray(state.data.loans)) ? state.data.loans : [];
+  const pendingLoans = loans.filter(l => l.type === 'سلفة مؤقتة' && (Number(l.remainingAmount) || 0) > 0);
+  if (pendingLoans.length > 0) {
+    const overdueLoans = pendingLoans.filter(l => l.dueDate && String(l.dueDate) < todayIso);
+    const totalPendingRem = pendingLoans.reduce((s, l) => s + (Number(l.remainingAmount) || 0), 0);
+    alerts.push({
+      level: overdueLoans.length > 0 ? 'danger' : 'warning',
+      priority: overdueLoans.length > 0 ? 1 : 3,
+      icon: 'fa-right-left',
+      title: overdueLoans.length > 0
+        ? `سلف مؤقتة متأخرة الإرجاع (${overdueLoans.length})`
+        : `سلف مؤقتة معلّقة (${pendingLoans.length})`,
+      detail: `إجمالي المبلغ المتبقي إرجاعه: ${formatDZD(totalPendingRem)}`,
+      action: 'loans',
+      actionLabel: 'الاستلاف'
+    });
+  }
+
+  // 7. 🔵 عدم تغذية الشهر المعروض بعد
+  if (!isAllPeriods) {
+    const totalReceivedInMonth = matchingCycles.reduce((s, c) => s + (Number(c.receivedAmount) || 0), 0);
+    if (matchingCycles.length === 0 || totalReceivedInMonth <= 0) {
+      alerts.push({
+        level: 'info',
+        priority: 4,
+        icon: 'fa-sack-dollar',
+        title: `تغذية الشهر غير مسجلة بعد`,
+        detail: `لم يتم تسجيل تغذية الراتب لفترة ${state.selectedPeriod} في ورقة «تغذية الأظرفة»`,
+        action: 'feeding',
+        actionLabel: 'التغذية'
+      });
+    }
+  }
+
+  // 8. 🟡 انخفاض السيولة في أحد الحسابات الرئيسية بالدينار (< 5,000 دج)
+  const accList = getAccountsList();
+  accList.forEach(acc => {
+    if (String(acc.currency || 'دج') !== 'دج') return;
+    const bal = Number(acc.balance) || 0;
+    if (bal < 5000) {
+      alerts.push({
+        level: bal <= 0 ? 'danger' : 'warning',
+        priority: bal <= 0 ? 2 : 4,
+        icon: 'fa-wallet',
+        title: `انخفاض السيولة: ${acc.name}`,
+        detail: `الرصيد الحالي ${formatAccountAmount(bal, acc.currency)} (أقل من 5,000 دج)`,
+        action: 'inflows',
+        actionLabel: 'إيداع'
+      });
+    }
+  });
+
+  // 9. 🟢 اكتمال هدف تراكمي (100%)
+  envStats.forEach(e => {
+    if (e.group !== 'الإدخار والتراكم') return;
+    const target = Number(e.targetAmount) || 0;
+    const netBal = Number(e.netBalance) || 0;
+    if (target > 0 && netBal >= target) {
+      alerts.push({
+        level: 'success',
+        priority: 5,
+        icon: 'fa-trophy',
+        title: `اكتمل هدف: ${e.name} 🎉`,
+        detail: `بلغ الرصيد ${formatDZD(netBal)} وحقق 100% من الهدف (${formatDZD(target)})`,
+        action: 'envelopes',
+        actionLabel: 'الأظرفة'
+      });
+    }
+  });
+
+  alerts.sort((a, b) => a.priority - b.priority);
+
+  const dangerCount = alerts.filter(a => a.level === 'danger').length;
+  const warningCount = alerts.filter(a => a.level === 'warning').length;
+
+  if (countBadge) {
+    countBadge.textContent = alerts.length;
+    countBadge.className = dangerCount > 0
+      ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700'
+      : warningCount > 0
+        ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800'
+        : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+  }
+
+  if (iconWrap) {
+    iconWrap.className = dangerCount > 0
+      ? 'w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold shrink-0'
+      : warningCount > 0
+        ? 'w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold shrink-0'
+        : 'w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-bold shrink-0';
+  }
+
+  if (pillsWrap) {
+    const pills = [];
+    if (dangerCount > 0) pills.push(`<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">🔴 ${dangerCount}</span>`);
+    if (warningCount > 0) pills.push(`<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">🟠 ${warningCount}</span>`);
+    pillsWrap.innerHTML = pills.join('');
+  }
+
+  if (alerts.length === 0) {
+    bodyWrap.innerHTML = `
+      <div class="flex items-center gap-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 text-emerald-800 text-xs font-bold">
+        <i class="fa-solid fa-circle-check text-emerald-600 text-base shrink-0"></i>
+        <span>وضعك المالي مستقر — لا توجد تنبيهات عاجلة حالياً.</span>
+      </div>
+    `;
+    return;
+  }
+
+  const levelStyles = {
+    danger: {
+      wrap: 'bg-rose-50/70 border-rose-200/80 hover:border-rose-300',
+      icon: 'bg-rose-100 text-rose-600',
+      title: 'text-rose-900',
+      detail: 'text-rose-700/90',
+      btn: 'bg-rose-100 text-rose-700'
+    },
+    warning: {
+      wrap: 'bg-amber-50/70 border-amber-200/80 hover:border-amber-300',
+      icon: 'bg-amber-100 text-amber-600',
+      title: 'text-amber-950',
+      detail: 'text-amber-800/90',
+      btn: 'bg-amber-100 text-amber-800'
+    },
+    info: {
+      wrap: 'bg-blue-50/70 border-blue-200/80 hover:border-blue-300',
+      icon: 'bg-blue-100 text-blue-600',
+      title: 'text-blue-950',
+      detail: 'text-blue-800/90',
+      btn: 'bg-blue-100 text-blue-800'
+    },
+    success: {
+      wrap: 'bg-emerald-50/70 border-emerald-200/80 hover:border-emerald-300',
+      icon: 'bg-emerald-100 text-emerald-600',
+      title: 'text-emerald-950',
+      detail: 'text-emerald-800/90',
+      btn: 'bg-emerald-100 text-emerald-800'
+    }
+  };
+
+  bodyWrap.innerHTML = alerts.map(a => {
+    const st = levelStyles[a.level] || levelStyles.info;
+    return `
+      <div data-alert-item="1" onclick="event.stopPropagation(); handleSmartAlertClick('${escapeHtml(a.action)}')"
+        class="flex items-start justify-between gap-2.5 p-2.5 sm:p-3 rounded-xl border ${st.wrap} transition cursor-pointer active:scale-[0.99]">
+        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+          <span class="w-7 h-7 rounded-lg ${st.icon} flex items-center justify-center text-xs shrink-0 mt-0.5">
+            <i class="fa-solid ${escapeHtml(a.icon)}"></i>
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-sm font-extrabold ${st.title} leading-snug break-words">${escapeHtml(a.title)}</div>
+            <div class="text-[11px] ${st.detail} mt-0.5 leading-snug break-words">${escapeHtml(a.detail)}</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-1 rounded-lg ${st.btn} shrink-0 self-center">
+          ${escapeHtml(a.actionLabel)} <i class="fa-solid fa-chevron-left text-[9px] mr-0.5"></i>
+        </span>
+      </div>
+    `;
+  }).join('');
+}
+
 function toggleAccountsSection(event) {
   if (event && event.target && event.target.closest('button')) return;
   const wrap = document.getElementById('accountsGridWrap');
@@ -6681,6 +6990,8 @@ window.closeRecurringBillModal = closeRecurringBillModal;
 window.onBillEnvelopeChange = onBillEnvelopeChange;
 window.handleSaveRecurringBill = handleSaveRecurringBill;
 window.handleDeleteRecurringBill = handleDeleteRecurringBill;
+window.toggleSmartAlertsSection = toggleSmartAlertsSection;
+window.handleSmartAlertClick = handleSmartAlertClick;
 window.setBeneficiaryStatsFilter = setBeneficiaryStatsFilter;
 window.openAddAccountModal = openAddAccountModal;
 window.closeAddAccountModal = closeAddAccountModal;

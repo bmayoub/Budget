@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v103-beneficiary-stats-filters';
+const CACHE_NAME = 'budget-pwa-v104-home-smart-alerts-center';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
