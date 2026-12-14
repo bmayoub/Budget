@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v107-loan-envelope-net-balance-card';
+const CACHE_NAME = 'budget-pwa-v108-loans-all-envelopes-debt-summary';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

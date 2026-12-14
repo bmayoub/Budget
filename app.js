@@ -3519,6 +3519,140 @@ async function handleDeleteExpense(rowIndex) {
 }
 
 // ==================== عرض وإدارة "استلاف الأظرفة" ====================
+function toggleLoansDebtSummary(event) {
+  if (event && event.target && event.target.closest('button, [data-debt-env]')) return;
+  const body = document.getElementById('loansDebtSummaryBody');
+  const header = document.getElementById('loansDebtSummaryHeader');
+  const chevron = document.getElementById('loansDebtSummaryChevron');
+  if (!body) return;
+  const isHidden = body.classList.toggle('hidden');
+  if (chevron) chevron.classList.toggle('rotate-180', !isHidden);
+  if (header) {
+    if (isHidden) {
+      header.classList.remove('border-b', 'border-slate-100', 'pb-2.5');
+    } else {
+      header.classList.add('border-b', 'border-slate-100', 'pb-2.5');
+    }
+  }
+}
+
+function selectLoanEnvelopeFilter(envName) {
+  const envSelect = document.getElementById('filterLoanEnvelopeSelect');
+  if (!envSelect) return;
+  envSelect.value = (envSelect.value === envName) ? 'ALL' : envName;
+  renderLoansList();
+}
+
+function renderLoansDebtSummary(activeEnvFilter = 'ALL') {
+  const body = document.getElementById('loansDebtSummaryBody');
+  const badges = document.getElementById('loansDebtSummaryBadges');
+  if (!body) return;
+
+  const allLoans = (state.data && Array.isArray(state.data.loans)) ? state.data.loans : [];
+  const map = {};
+  const ensure = (name) => {
+    if (!map[name]) map[name] = { name, lent: 0, borrowed: 0 };
+    return map[name];
+  };
+
+  allLoans.forEach(l => {
+    if (l.type !== 'سلفة مؤقتة') return;
+    const rem = Math.max(0, Number(l.remainingAmount) || 0);
+    if (rem <= 0) return;
+    if (l.fromEnvelope) ensure(l.fromEnvelope).lent += rem;
+    if (l.toEnvelope) ensure(l.toEnvelope).borrowed += rem;
+  });
+
+  const creditors = [];
+  const debtors = [];
+  Object.values(map).forEach(entry => {
+    const net = entry.lent - entry.borrowed;
+    if (net > 0) creditors.push({ ...entry, net });
+    else if (net < 0) debtors.push({ ...entry, net, absNet: Math.abs(net) });
+  });
+
+  creditors.sort((a, b) => b.net - a.net);
+  debtors.sort((a, b) => b.absNet - a.absNet);
+
+  if (badges) {
+    if (creditors.length === 0 && debtors.length === 0) {
+      badges.innerHTML = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✅ خالصة</span>`;
+    } else {
+      const parts = [];
+      if (creditors.length > 0) {
+        parts.push(`<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 ${creditors.length} دائن</span>`);
+      }
+      if (debtors.length > 0) {
+        parts.push(`<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">🔴 ${debtors.length} مدين</span>`);
+      }
+      badges.innerHTML = parts.join('');
+    }
+  }
+
+  if (creditors.length === 0 && debtors.length === 0) {
+    body.innerHTML = `
+      <div class="flex items-center gap-2 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5 text-emerald-800 text-xs font-bold">
+        <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
+        <span>جميع الأظرفة متوازنة — لا توجد ذمم معلّقة حالياً.</span>
+      </div>
+    `;
+    return;
+  }
+
+  const totalCred = creditors.reduce((s, c) => s + c.net, 0);
+  const totalDebt = debtors.reduce((s, d) => s + d.absNet, 0);
+
+  const renderRow = (item, isCreditor) => {
+    const isSelected = activeEnvFilter === item.name;
+    const safeNameAttr = escapeHtml(item.name).replace(/'/g, '&#39;');
+    const rowStyle = isCreditor
+      ? (isSelected ? 'bg-emerald-100/90 border-emerald-400 ring-1 ring-emerald-400' : 'bg-white hover:bg-emerald-50/70 border-emerald-200/70')
+      : (isSelected ? 'bg-rose-100/90 border-rose-400 ring-1 ring-rose-400' : 'bg-white hover:bg-rose-50/70 border-rose-200/70');
+    const amountCls = isCreditor ? 'text-emerald-700' : 'text-rose-700';
+    const amountStr = isCreditor ? `+ ${formatDZD(item.net)}` : `- ${formatDZD(item.absNet)}`;
+    const hasBoth = item.lent > 0 && item.borrowed > 0;
+
+    return `
+      <div data-debt-env="1" onclick="event.stopPropagation(); selectLoanEnvelopeFilter('${safeNameAttr}')"
+        class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${rowStyle} cursor-pointer transition active:scale-[0.99]">
+        <div class="min-w-0 flex-1">
+          <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+          ${hasBoth ? `<div class="text-[10px] text-slate-400 truncate">له: ${formatDZD(item.lent)} • عليه: ${formatDZD(item.borrowed)}</div>` : ''}
+        </div>
+        <span class="text-xs sm:text-sm font-extrabold ${amountCls} shrink-0" dir="ltr">${amountStr}</span>
+      </div>
+    `;
+  };
+
+  body.innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="bg-emerald-50/50 border border-emerald-200/70 rounded-xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-800 px-1">
+          <span>🟢 أظرفة دائنة — لها (${creditors.length})</span>
+          <span dir="ltr">+ ${formatDZD(totalCred)}</span>
+        </div>
+        <div class="space-y-1.5">
+          ${creditors.length > 0
+            ? creditors.map(c => renderRow(c, true)).join('')
+            : '<div class="text-[11px] text-slate-400 text-center py-2">لا توجد أظرفة دائنة</div>'}
+        </div>
+      </div>
+
+      <div class="bg-rose-50/50 border border-rose-200/70 rounded-xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-extrabold text-rose-800 px-1">
+          <span>🔴 أظرفة مدينة / مستدينة — عليها (${debtors.length})</span>
+          <span dir="ltr">- ${formatDZD(totalDebt)}</span>
+        </div>
+        <div class="space-y-1.5">
+          ${debtors.length > 0
+            ? debtors.map(d => renderRow(d, false)).join('')
+            : '<div class="text-[11px] text-slate-400 text-center py-2">لا توجد أظرفة مدينة</div>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderLoansList() {
   const container = document.getElementById('loansListContainer');
   const statsContainer = document.getElementById('loansFilteredStats');
@@ -3531,6 +3665,7 @@ function renderLoansList() {
 
   const query = (document.getElementById('searchLoanInput')?.value || '').trim().toLowerCase();
   const envFilter = document.getElementById('filterLoanEnvelopeSelect')?.value || 'ALL';
+  renderLoansDebtSummary(envFilter);
   const statusSelect = document.getElementById('filterLoanStatusSelect');
   const statusFilter = (statusSelect ? statusSelect.value : null) || state.loanStatusFilter || 'ALL';
   state.loanStatusFilter = statusFilter;
@@ -7138,6 +7273,8 @@ window.closeRecurringBillModal = closeRecurringBillModal;
 window.onBillEnvelopeChange = onBillEnvelopeChange;
 window.handleSaveRecurringBill = handleSaveRecurringBill;
 window.handleDeleteRecurringBill = handleDeleteRecurringBill;
+window.toggleLoansDebtSummary = toggleLoansDebtSummary;
+window.selectLoanEnvelopeFilter = selectLoanEnvelopeFilter;
 window.toggleSmartAlertsSection = toggleSmartAlertsSection;
 window.handleSmartAlertClick = handleSmartAlertClick;
 window.dismissSmartAlert = dismissSmartAlert;

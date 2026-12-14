@@ -900,6 +900,31 @@
         </div>
       </div>
 
+      <!-- ملخص ذمم الأظرفة (دائن / مدين) - قابل للطي -->
+      <section id="loansDebtSummarySection" onclick="toggleLoansDebtSummary(event)"
+        class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/70 hover:border-slate-300 transition cursor-pointer select-none min-w-0 w-full overflow-hidden">
+        <div id="loansDebtSummaryHeader"
+          class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold shrink-0">
+              <i class="fa-solid fa-scale-balanced"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h3 class="text-xs sm:text-sm font-extrabold text-slate-800 leading-snug">ملخص ذمم الأظرفة (دائن / مدين)</h3>
+                <i id="loansDebtSummaryChevron"
+                  class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200 rotate-180"></i>
+              </div>
+              <p class="text-[10px] sm:text-[11px] text-slate-400 leading-snug mt-0.5">انقر على أي ظرف لتصفية سلفه فوراً</p>
+            </div>
+          </div>
+          <div id="loansDebtSummaryBadges" class="flex items-center gap-1 shrink-0 flex-wrap justify-end"></div>
+        </div>
+        <div id="loansDebtSummaryBody" class="pt-3">
+          <!-- يتم تعبئتها ديناميكياً بواسطة renderLoansDebtSummary() -->
+        </div>
+      </section>
+
       <!-- إحصائيات الاستلافات المفلترة -->
       <div id="loansFilteredStats"></div>
 
@@ -2175,7 +2200,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=107"></script>
+  <script src="app.js?v=108"></script>
 </body>
 
 </html>
