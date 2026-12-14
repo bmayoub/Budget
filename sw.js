@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v106-dismissable-smart-alerts';
+const CACHE_NAME = 'budget-pwa-v107-loan-envelope-net-balance-card';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

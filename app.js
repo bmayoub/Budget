@@ -3581,6 +3581,20 @@ function renderLoansList() {
       const pendingCount = tempLoans.filter(l => (Number(l.remainingAmount) || 0) > 0).length;
       const repayPct = totalTempAmount > 0 ? Math.min(100, Math.round((totalRepaid / totalTempAmount) * 100)) : 0;
 
+      let secondCard = `
+          <!-- 2. السلف المعلقة (المتبقي غير المسدد) -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-amber-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-amber-700">⏳ سلف معلقة (${opWord(pendingCount)})</div>
+              <div class="text-base sm:text-lg font-extrabold text-amber-600 mt-0.5 truncate">${formatDZD(totalRemaining)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5 truncate">تم إرجاع: ${formatDZD(totalRepaid)} (${repayPct}%)</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
+              <i class="fa-solid fa-hourglass-half text-sm"></i>
+            </div>
+          </div>
+      `;
+
       let thirdAndFourthCards = '';
       if (envFilter !== 'ALL') {
         const incoming = loans.filter(l => l.toEnvelope === envFilter);
@@ -3591,6 +3605,59 @@ function renderLoansList() {
 
         const outOrig = outgoing.reduce((s, l) => s + (Number(l.amount) || 0), 0);
         const outNet = outgoing.reduce((s, l) => s + (l.type === 'تحويل للادخار' ? (Number(l.amount) || 0) : (Number(l.remainingAmount) || 0)), 0);
+
+        // الحصيلة النهائية للسلف المؤقتة للظرف المختار (دائن / مدين)
+        const lentRemaining = outgoing
+          .filter(l => l.type === 'سلفة مؤقتة')
+          .reduce((s, l) => s + Math.max(0, Number(l.remainingAmount) || 0), 0);
+        const borrowedRemaining = incoming
+          .filter(l => l.type === 'سلفة مؤقتة')
+          .reduce((s, l) => s + Math.max(0, Number(l.remainingAmount) || 0), 0);
+        const netDebt = lentRemaining - borrowedRemaining; // >0 دائن (له)، <0 مدين/مستدين (عليه)
+
+        const statusMeta = netDebt > 0
+          ? {
+            border: 'border-emerald-300/90 bg-emerald-50/40',
+            titleColor: 'text-emerald-800',
+            valColor: 'text-emerald-700',
+            iconWrap: 'bg-emerald-100 text-emerald-700',
+            icon: 'fa-scale-balanced',
+            label: 'دائن (له عند غيره)',
+            amountText: `+ ${formatDZD(netDebt)}`
+          }
+          : netDebt < 0
+            ? {
+              border: 'border-rose-300/90 bg-rose-50/40',
+              titleColor: 'text-rose-800',
+              valColor: 'text-rose-700',
+              iconWrap: 'bg-rose-100 text-rose-700',
+              icon: 'fa-scale-unbalanced',
+              label: 'مدين / مستدين (عليه)',
+              amountText: `- ${formatDZD(Math.abs(netDebt))}`
+            }
+            : {
+              border: 'border-slate-200/90 bg-slate-50/60',
+              titleColor: 'text-slate-700',
+              valColor: 'text-slate-800',
+              iconWrap: 'bg-slate-200/80 text-slate-600',
+              icon: 'fa-check-double',
+              label: 'متوازن (خالص)',
+              amountText: formatDZD(0)
+            };
+
+        secondCard = `
+          <!-- 2. الحصيلة النهائية للظرف المختار (دائن أم مدين) -->
+          <div class="rounded-2xl p-3.5 shadow-sm border ${statusMeta.border} flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold ${statusMeta.titleColor}">⚖️ الحصيلة: ${statusMeta.label}</div>
+              <div class="text-base sm:text-lg font-extrabold ${statusMeta.valColor} mt-0.5 truncate" dir="ltr" style="text-align:right;">${statusMeta.amountText}</div>
+              <div class="text-[10px] text-slate-600 mt-0.5 truncate">له معلق: ${formatDZD(lentRemaining)} | عليه معلق: ${formatDZD(borrowedRemaining)}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl ${statusMeta.iconWrap} flex items-center justify-center shrink-0">
+              <i class="fa-solid ${statusMeta.icon} text-sm"></i>
+            </div>
+          </div>
+        `;
 
         thirdAndFourthCards = `
           <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200/80 flex items-center justify-between gap-3">
@@ -3682,17 +3749,7 @@ function renderLoansList() {
             </div>
           </div>
 
-          <!-- 2. السلف المعلقة (المتبقي غير المسدد) -->
-          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-amber-200/80 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-[11px] font-bold text-amber-700">⏳ سلف معلقة (${opWord(pendingCount)})</div>
-              <div class="text-base sm:text-lg font-extrabold text-amber-600 mt-0.5 truncate">${formatDZD(totalRemaining)}</div>
-              <div class="text-[10px] text-slate-500 mt-0.5 truncate">تم إرجاع: ${formatDZD(totalRepaid)} (${repayPct}%)</div>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
-              <i class="fa-solid fa-hourglass-half text-sm"></i>
-            </div>
-          </div>
+          ${secondCard}
 
           ${thirdAndFourthCards}
         </div>
