@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-pwa-v109-financial-goals-page';
+const CACHE_NAME = 'budget-pwa-v110-compact-goals-list';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

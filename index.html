@@ -1110,54 +1110,28 @@
     </div>
 
     <!-- ==================== 10. صفحة الأهداف المالية ==================== -->
-    <div id="view-goals" class="hidden space-y-4 w-full min-w-0">
-      <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-bullseye text-lg"></i>
+    <div id="view-goals" class="hidden space-y-3 w-full min-w-0">
+      <section class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-bullseye text-base"></i>
             </div>
             <div class="min-w-0">
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">الأهداف المالية للعائلة</h2>
-              <p class="text-[11px] sm:text-xs text-slate-500">تتبّع رصيد الظرف المخصص لكل هدف، نسبة الإنجاز، والمدة المتبقية للوصول إليه</p>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-800 leading-tight">الأهداف المالية</h2>
+              <p id="goalsKpiCountSub" class="text-[11px] text-slate-400">انقر على أي هدف لعرض التفاصيل والمدة المتبقية</p>
             </div>
           </div>
 
           <button type="button" onclick="openGoalModal()"
-            class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs transition shrink-0">
-            <i class="fa-solid fa-plus text-xs"></i>
+            class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-2xs transition shrink-0">
+            <i class="fa-solid fa-plus text-[11px]"></i>
             <span>هدف جديد</span>
           </button>
         </div>
 
-        <!-- ملخص مؤشرات الأهداف -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3">
-            <div class="text-[10px] sm:text-xs text-slate-500 font-semibold">عدد الأهداف</div>
-            <div id="goalsKpiCount" class="text-base sm:text-lg font-extrabold text-slate-800 mt-0.5">0</div>
-            <div id="goalsKpiCountSub" class="text-[10px] text-slate-400 mt-0.5">0 قيد الجمع • 0 منجز</div>
-          </div>
-          <div class="bg-indigo-50/70 border border-indigo-200/60 rounded-xl p-3">
-            <div class="text-[10px] sm:text-xs text-indigo-700 font-semibold">إجمالي قيمة الأهداف</div>
-            <div id="goalsKpiTotalTarget" class="text-base sm:text-lg font-extrabold text-indigo-900 mt-0.5">0 دج</div>
-            <div id="goalsKpiRemaining" class="text-[10px] text-indigo-600 mt-0.5">متبقي: 0 دج</div>
-          </div>
-          <div class="bg-emerald-50/70 border border-emerald-200/60 rounded-xl p-3">
-            <div class="text-[10px] sm:text-xs text-emerald-700 font-semibold">المتوفر في أظرف الأهداف</div>
-            <div id="goalsKpiAvailable" class="text-base sm:text-lg font-extrabold text-emerald-900 mt-0.5">0 دج</div>
-            <div class="text-[10px] text-emerald-600 mt-0.5">من رصيد الأظرفة المرتبطة</div>
-          </div>
-          <div class="bg-amber-50/70 border border-amber-200/60 rounded-xl p-3">
-            <div class="text-[10px] sm:text-xs text-amber-700 font-semibold">متوسط التقدم</div>
-            <div id="goalsKpiProgress" class="text-base sm:text-lg font-extrabold text-amber-900 mt-0.5">0%</div>
-            <div class="w-full bg-amber-200/60 rounded-full h-1.5 mt-1.5 overflow-hidden">
-              <div id="goalsKpiProgressBar" class="bg-amber-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-          </div>
-        </div>
-
         <!-- أزرار التصفية حسب حالة الهدف -->
-        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="setGoalStatusFilter('ALL')" id="goalFilter-ALL"
             class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white transition">الكل</button>
           <button type="button" onclick="setGoalStatusFilter('لم يتم الشراء')" id="goalFilter-PENDING"
@@ -1167,8 +1141,8 @@
         </div>
       </section>
 
-      <!-- قائمة بطاقات الأهداف -->
-      <div id="goalsListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      <!-- قائمة الأهداف الموحدة البسيطة -->
+      <div id="goalsListContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200/70 divide-y divide-slate-100 overflow-hidden"></div>
     </div>
 
   </main>
@@ -2345,7 +2319,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=109"></script>
+  <script src="app.js?v=110"></script>
 </body>
 
 </html>

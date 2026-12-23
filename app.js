@@ -7515,12 +7515,7 @@ function renderGoalsPage() {
   const kpiProgressBar = document.getElementById('goalsKpiProgressBar');
 
   if (kpiCount) kpiCount.textContent = totalCount;
-  if (kpiCountSub) kpiCountSub.textContent = `${pendingCount} قيد الجمع • ${doneCount} منجز`;
-  if (kpiTotalTarget) kpiTotalTarget.textContent = formatDZD(totalTargetVal);
-  if (kpiRemaining) kpiRemaining.textContent = `متبقي: ${formatDZD(totalPendingRemaining)}`;
-  if (kpiAvailable) kpiAvailable.textContent = formatDZD(totalAvailableInGoalEnvs);
-  if (kpiProgress) kpiProgress.textContent = `${avgProgress}%`;
-  if (kpiProgressBar) kpiProgressBar.style.width = `${Math.min(100, avgProgress)}%`;
+  if (kpiCountSub) kpiCountSub.textContent = `${totalCount} هدف (${pendingCount} قيد الجمع • ${doneCount} منجز) — انقر لعرض التفاصيل`;
 
   // تطبيق الفلتر حسب الحالة
   const activeFilter = state.goalStatusFilter || 'ALL';
@@ -7530,12 +7525,12 @@ function renderGoalsPage() {
 
   if (filtered.length === 0) {
     container.innerHTML = `
-      <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200/70 shadow-sm space-y-2.5">
+      <div class="p-8 text-center space-y-2.5">
         <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto text-xl">
           <i class="fa-solid fa-bullseye"></i>
         </div>
         <h3 class="text-sm font-extrabold text-slate-700">لا توجد أهداف مطابقة حالياً</h3>
-        <p class="text-xs text-slate-500">أضف هدفاً مالياً جديداً واربطه بالظرف المخصص له لمتابعة نسبة التقدم والمدة المتبقية.</p>
+        <p class="text-xs text-slate-500">أضف هدفاً مالياً جديداً واربطه بالظرف المخصص له.</p>
         <button type="button" onclick="openGoalModal()"
           class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-2xs transition">
           <i class="fa-solid fa-plus"></i>
@@ -7552,49 +7547,46 @@ function renderGoalsPage() {
     return b.rawPct - a.rawPct;
   });
 
-  container.innerHTML = sorted.map(g => {
-    const statusBadge = g.isDone
-      ? '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">✅ تم الشراء</span>'
-      : g.isReady
-        ? '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200 shrink-0">🎉 جاهز للشراء</span>'
-        : '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0">⏳ قيد الجمع</span>';
+  if (!state.expandedGoals) state.expandedGoals = new Set();
 
+  container.innerHTML = sorted.map(g => {
+    const isExpanded = state.expandedGoals.has(Number(g.rowIndex));
     const barColor = g.isDone
       ? 'bg-emerald-500'
       : g.isReady
         ? 'bg-teal-500'
         : g.rawPct >= 60
-          ? 'bg-gradient-to-l from-emerald-500 to-teal-500'
+          ? 'bg-emerald-500'
           : g.rawPct >= 25
             ? 'bg-gradient-to-l from-indigo-500 to-blue-500'
             : 'bg-gradient-to-l from-amber-500 to-orange-500';
 
-    const cardBorder = g.isDone
-      ? 'border-emerald-200/80 bg-emerald-50/20'
+    const priceBadgeClass = g.isDone
+      ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
       : g.isReady
-        ? 'border-teal-300/80 bg-teal-50/20'
-        : 'border-slate-200/80 bg-white';
+        ? 'text-teal-700 bg-teal-50 border-teal-200'
+        : 'text-indigo-950 bg-indigo-50 border-indigo-200';
 
     let etaHtml = '';
     if (g.isDone) {
       etaHtml = `
         <div class="bg-emerald-50 border border-emerald-200/70 rounded-xl px-3 py-2 flex items-center gap-2 text-xs text-emerald-800 font-bold">
-          <i class="fa-solid fa-circle-check text-emerald-600 text-sm shrink-0"></i>
+          <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
           <span>تم تحقيق وشراء هذا الهدف بنجاح 🎉</span>
         </div>
       `;
     } else if (g.isReady) {
       etaHtml = `
         <div class="bg-teal-50 border border-teal-200/70 rounded-xl px-3 py-2 flex items-center gap-2 text-xs text-teal-800 font-bold">
-          <i class="fa-solid fa-champagne-glasses text-teal-600 text-sm shrink-0"></i>
-          <span>رصيد الظرف يغطي قيمة الهدف بالكامل — يمكنك الشراء الآن!</span>
+          <i class="fa-solid fa-champagne-glasses text-teal-600 shrink-0"></i>
+          <span>رصيد الظرف يغطي قيمة الهدف بالكامل — جاهز للشراء الآن!</span>
         </div>
       `;
     } else if (g.monthlyRate > 0) {
       const durationStr = formatGoalDurationMonths(g.monthsRemaining);
       const estDateStr = getGoalEstimatedCompletionDate(g.monthsRemaining);
       etaHtml = `
-        <div class="bg-indigo-50/75 border border-indigo-200/70 rounded-xl px-3 py-2.5 space-y-1">
+        <div class="bg-indigo-50/75 border border-indigo-200/70 rounded-xl px-3 py-2 space-y-1">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
               <i class="fa-solid fa-hourglass-half text-indigo-600"></i>
@@ -7614,69 +7606,44 @@ function renderGoalsPage() {
       etaHtml = `
         <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-slate-600 font-semibold">
           <i class="fa-solid fa-circle-info text-slate-400 shrink-0"></i>
-          <span>لا يوجد مخصص شهري مسجل لظرف "${escapeHtml(g.envelope || 'غير محدد')}" لحساب مدة الجمع تلقائياً</span>
+          <span>لا يوجد مخصص شهري مسجل لظرف "${escapeHtml(g.envelope || 'غير محدد')}" لحساب مدة الجمع</span>
         </div>
       `;
     }
 
     const benBadges = parseBeneficiaries(g.beneficiaries).map(b =>
-      `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/70"><i class="fa-solid fa-user text-[9px] ml-1"></i>${escapeHtml(b)}</span>`
+      `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/70"><i class="fa-solid fa-user text-[9px] ml-1"></i>${escapeHtml(b)}</span>`
     ).join('');
 
-    return `
-      <div class="rounded-2xl p-4 shadow-sm border ${cardBorder} space-y-3 flex flex-col justify-between transition hover:shadow-md">
-        <div class="space-y-3">
-          <!-- العنوان والحالة -->
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 space-y-1.5">
-              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">
-                🎯 ${escapeHtml(g.name)}
-              </h3>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80">
-                  <i class="fa-solid fa-envelope-open text-emerald-600 text-[10px] ml-1"></i>${escapeHtml(g.envelope || 'غير محدد')}
-                </span>
-                ${benBadges}
-              </div>
-            </div>
-            ${statusBadge}
-          </div>
-
-          <!-- شريط التقدم والنسبة المئوية -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs font-bold">
-              <span class="text-slate-600">نسبة المال الموجود إلى قيمة الهدف</span>
-              <span class="${g.isDone || g.isReady ? 'text-emerald-700' : 'text-indigo-700'} font-extrabold text-sm">${g.pctLabel}</span>
-            </div>
-            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200/60">
-              <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${Math.max(g.rawPct > 0 ? 2 : 0, Math.min(100, g.rawPct))}%"></div>
-            </div>
-          </div>
-
-          <!-- الأرقام الثلاثة: المتوفر بالظرف / السعر المستهدف / المتبقي -->
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="bg-emerald-50/70 border border-emerald-200/60 rounded-xl p-2">
-              <div class="text-[10px] text-emerald-700 font-semibold">في الظرف حالياً</div>
-              <div class="text-xs sm:text-sm font-extrabold text-emerald-900 mt-0.5">${formatDZD(g.envBalance)}</div>
-            </div>
-            <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2">
-              <div class="text-[10px] text-slate-500 font-semibold">سعر الهدف</div>
-              <div class="text-xs sm:text-sm font-extrabold text-slate-800 mt-0.5">${formatDZD(g.targetPrice)}</div>
-            </div>
-            <div class="bg-rose-50/70 border border-rose-200/60 rounded-xl p-2">
-              <div class="text-[10px] text-rose-700 font-semibold">المتبقي</div>
-              <div class="text-xs sm:text-sm font-extrabold text-rose-900 mt-0.5">${formatDZD(g.remaining)}</div>
-            </div>
-          </div>
-
-          <!-- مدة جمع المال المتبقية -->
-          ${etaHtml}
-
-          ${g.note ? `<p class="text-[11px] text-slate-500 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100"><i class="fa-regular fa-note-sticky ml-1 text-slate-400"></i>${escapeHtml(g.note)}</p>` : ''}
+    const expandedHtml = isExpanded ? `
+      <div class="pt-2.5 mt-2 border-t border-slate-100 space-y-2.5" onclick="event.stopPropagation()">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80">
+            <i class="fa-solid fa-envelope-open text-emerald-600 text-[9px] ml-1"></i>الظرف: ${escapeHtml(g.envelope || 'غير محدد')}
+          </span>
+          ${benBadges}
         </div>
 
-        <!-- أزرار التحكم -->
-        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+        <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] bg-slate-50 rounded-xl p-2 border border-slate-100">
+          <div>
+            <span class="text-slate-400 block text-[10px]">في الظرف حالياً</span>
+            <b class="text-emerald-700">${formatDZD(g.envBalance)}</b>
+          </div>
+          <div>
+            <span class="text-slate-400 block text-[10px]">سعر الهدف</span>
+            <b class="text-slate-800">${formatDZD(g.targetPrice)}</b>
+          </div>
+          <div>
+            <span class="text-slate-400 block text-[10px]">المتبقي</span>
+            <b class="text-rose-600">${formatDZD(g.remaining)}</b>
+          </div>
+        </div>
+
+        ${etaHtml}
+
+        ${g.note ? `<p class="text-[11px] text-slate-500 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100"><i class="fa-regular fa-note-sticky ml-1 text-slate-400"></i>${escapeHtml(g.note)}</p>` : ''}
+
+        <div class="flex items-center justify-between gap-2 pt-1">
           <button type="button" onclick="handleToggleGoalStatus(${g.rowIndex})"
             class="flex-1 ${g.isDone ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95">
             <i class="fa-solid ${g.isDone ? 'fa-rotate-left' : 'fa-check'}"></i>
@@ -7694,8 +7661,47 @@ function renderGoalsPage() {
           </button>
         </div>
       </div>
+    ` : '';
+
+    return `
+      <div onclick="toggleGoalExpand(${g.rowIndex}, event)"
+        class="p-3 sm:px-4 sm:py-3 hover:bg-slate-50/70 cursor-pointer transition select-none space-y-2 ${g.isDone ? 'bg-emerald-50/25' : ''}">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2 min-w-0 flex-1">
+            <span class="text-sm shrink-0 leading-snug">${g.isDone ? '✅' : '🎯'}</span>
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug break-words">${escapeHtml(g.name)}</h3>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs sm:text-sm font-extrabold ${priceBadgeClass} px-2.5 py-0.5 rounded-lg border whitespace-nowrap">
+              ${formatDZD(g.targetPrice)}
+            </span>
+            <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] transition-transform duration-200 ${isExpanded ? 'rotate-180 text-emerald-600' : ''}"></i>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${Math.max(g.rawPct > 0 ? 2 : 0, Math.min(100, g.rawPct))}%"></div>
+          </div>
+          <span class="text-[11px] font-bold ${g.isDone || g.isReady ? 'text-emerald-700' : 'text-slate-600'} shrink-0 min-w-[32px] text-left">${g.pctLabel}</span>
+        </div>
+
+        ${expandedHtml}
+      </div>
     `;
   }).join('');
+}
+
+function toggleGoalExpand(rowIndex, event) {
+  if (event) event.stopPropagation();
+  if (!state.expandedGoals) state.expandedGoals = new Set();
+  const key = Number(rowIndex);
+  if (state.expandedGoals.has(key)) {
+    state.expandedGoals.delete(key);
+  } else {
+    state.expandedGoals.add(key);
+  }
+  renderGoalsPage();
 }
 
 function openGoalModal(rowIndex = null) {
@@ -7831,6 +7837,7 @@ async function handleDeleteGoal(rowIndex) {
 }
 
 window.renderGoalsPage = renderGoalsPage;
+window.toggleGoalExpand = toggleGoalExpand;
 window.setGoalStatusFilter = setGoalStatusFilter;
 window.openGoalModal = openGoalModal;
 window.closeGoalModal = closeGoalModal;
