@@ -1613,7 +1613,7 @@ function doPost(e) {
     else if (action === 'addGoal') {
       const goalsSheet = getGoalsSheet(ss);
       if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
-      const g = data.goal || {};
+      const g = payload.goal || {};
       const name = String(g.name || '').trim();
       const envelope = String(g.envelope || '').trim();
       const targetPrice = Number(g.targetPrice) || 0;
@@ -1647,9 +1647,9 @@ function doPost(e) {
     else if (action === 'editGoal') {
       const goalsSheet = getGoalsSheet(ss);
       if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
-      const rowIndex = Number(data.rowIndex) || 0;
+      const rowIndex = Number(payload.rowIndex) || 0;
       if (rowIndex < 8) throw new Error('رقم صف الهدف غير صالح');
-      const g = data.goal || {};
+      const g = payload.goal || {};
       const name = String(g.name || '').trim();
       const envelope = String(g.envelope || '').trim();
       const targetPrice = Number(g.targetPrice) || 0;
@@ -1671,16 +1671,16 @@ function doPost(e) {
     else if (action === 'toggleGoalStatus') {
       const goalsSheet = getGoalsSheet(ss);
       if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
-      const rowIndex = Number(data.rowIndex) || 0;
+      const rowIndex = Number(payload.rowIndex) || 0;
       if (rowIndex < 8) throw new Error('رقم صف الهدف غير صالح');
-      const status = String(data.status || '').trim() === 'تم الشراء' ? 'تم الشراء' : 'لم يتم الشراء';
+      const status = String(payload.status || '').trim() === 'تم الشراء' ? 'تم الشراء' : 'لم يتم الشراء';
       goalsSheet.getRange(rowIndex, 6).setValue(status);
     }
 
     else if (action === 'deleteGoal') {
       const goalsSheet = getGoalsSheet(ss);
       if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
-      const rowIndex = Number(data.rowIndex) || 0;
+      const rowIndex = Number(payload.rowIndex) || 0;
       if (rowIndex < 8) throw new Error('رقم صف الهدف غير صالح');
       // مسح محتوى الأعمدة B..G فقط دون حذف الصف لحماية معادلات B8:G50
       goalsSheet.getRange(rowIndex, 2, 1, 6).clearContent();
