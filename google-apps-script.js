@@ -21,8 +21,16 @@ const SHEET_NAMES = {
   BENEFICIARIES: 'تقرير المستفيدين',
   BENEFICIARIES_FALLBACK: 'المستفيدين',
   RECURRING_EXPENSES: 'المصاريف الدورية',
-  RECURRING_BILLS: 'الفواتير الدورية'
+  RECURRING_BILLS: 'الفواتير الدورية',
+  GOALS: 'الأهداف'
 };
+
+// البحث المرن عن ورقة الأهداف المالية
+function getGoalsSheet(ss) {
+  return ss.getSheetByName(SHEET_NAMES.GOALS)
+    || ss.getSheets().find(s => String(s.getName() || '').includes('أهداف') || String(s.getName() || '').includes('الأهداف'))
+    || null;
+}
 
 // البحث المرن عن ورقة سجل الإيداعات
 function getDepositsSheet(ss) {
@@ -617,6 +625,34 @@ function readAllBudgetData() {
     }
   }
 
+  // 7. قراءة ورقة "الأهداف" (تبدأ البيانات من الصف 8، الأعمدة B..G)
+  const goals = [];
+  const goalsSheet = getGoalsSheet(ss);
+  if (goalsSheet) {
+    const gVals = goalsSheet.getDataRange().getValues();
+    for (let r = 7; r < gVals.length; r++) {
+      const row = gVals[r];
+      const name = String(row[1] || '').trim();
+      const envelope = String(row[2] || '').trim();
+      const targetPrice = parseNum(row[3]);
+      if (!name && !envelope && !targetPrice) continue;
+      if (name === 'اسم الهدف' || name.includes('المجموع')) continue;
+
+      const rawStatus = String(row[5] || '').trim();
+      const status = (rawStatus === 'تم الشراء' || rawStatus.includes('تم الشراء')) ? 'تم الشراء' : 'لم يتم الشراء';
+
+      goals.push({
+        rowIndex: r + 1,
+        name: name,
+        envelope: envelope,
+        targetPrice: targetPrice,
+        beneficiaries: String(row[4] || '').trim(),
+        status: status,
+        note: String(row[6] || '').trim()
+      });
+    }
+  }
+
   return {
     status: 'success',
     overview,
@@ -631,7 +667,8 @@ function readAllBudgetData() {
     transfers,
     beneficiaries,
     recurringExpenses,
-    recurringBills
+    recurringBills,
+    goals
   };
 }
 
@@ -1570,6 +1607,83 @@ function doPost(e) {
           ]]);
         }
       }
+    }
+
+    // ==================== إدارة الأهداف المالية (ورقة الأهداف) ====================
+    else if (action === 'addGoal') {
+      const goalsSheet = getGoalsSheet(ss);
+      if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
+      const g = data.goal || {};
+      const name = String(g.name || '').trim();
+      const envelope = String(g.envelope || '').trim();
+      const targetPrice = Number(g.targetPrice) || 0;
+      const beneficiaries = normalizeBeneficiariesText(g.beneficiaries || '');
+      const status = String(g.status || '').trim() === 'تم الشراء' ? 'تم الشراء' : 'لم يتم الشراء';
+      const note = String(g.note || '').trim();
+      if (!name) throw new Error('يرجى إدخال اسم الهدف');
+
+      // البحث عن أول صف فارغ ابتداءً من الصف 8 للحفاظ على معادلات الصف 5 (B8:G50)
+      const maxCheckRows = Math.max(goalsSheet.getLastRow(), 50);
+      const colBVals = goalsSheet.getRange(8, 2, maxCheckRows - 7, 1).getValues();
+      let targetRow = -1;
+      for (let i = 0; i < colBVals.length; i++) {
+        if (!String(colBVals[i][0] || '').trim()) {
+          targetRow = 8 + i;
+          break;
+        }
+      }
+      if (targetRow < 8) targetRow = maxCheckRows + 1;
+
+      goalsSheet.getRange(targetRow, 2, 1, 6).setValues([[
+        name,
+        envelope,
+        targetPrice,
+        beneficiaries,
+        status,
+        note
+      ]]);
+    }
+
+    else if (action === 'editGoal') {
+      const goalsSheet = getGoalsSheet(ss);
+      if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
+      const rowIndex = Number(data.rowIndex) || 0;
+      if (rowIndex < 8) throw new Error('رقم صف الهدف غير صالح');
+      const g = data.goal || {};
+      const name = String(g.name || '').trim();
+      const envelope = String(g.envelope || '').trim();
+      const targetPrice = Number(g.targetPrice) || 0;
+      const beneficiaries = normalizeBeneficiariesText(g.beneficiaries || '');
+      const status = String(g.status || '').trim() === 'تم الشراء' ? 'تم الشراء' : 'لم يتم الشراء';
+      const note = String(g.note || '').trim();
+      if (!name) throw new Error('يرجى إدخال اسم الهدف');
+
+      goalsSheet.getRange(rowIndex, 2, 1, 6).setValues([[
+        name,
+        envelope,
+        targetPrice,
+        beneficiaries,
+        status,
+        note
+      ]]);
+    }
+
+    else if (action === 'toggleGoalStatus') {
+      const goalsSheet = getGoalsSheet(ss);
+      if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
+      const rowIndex = Number(data.rowIndex) || 0;
+      if (rowIndex < 8) throw new Error('رقم صف الهدف غير صالح');
+      const status = String(data.status || '').trim() === 'تم الشراء' ? 'تم الشراء' : 'لم يتم الشراء';
+      goalsSheet.getRange(rowIndex, 6).setValue(status);
+    }
+
+    else if (action === 'deleteGoal') {
+      const goalsSheet = getGoalsSheet(ss);
+      if (!goalsSheet) throw new Error('لم يتم العثور على ورقة "الأهداف" في ملف Google Sheet');
+      const rowIndex = Number(data.rowIndex) || 0;
+      if (rowIndex < 8) throw new Error('رقم صف الهدف غير صالح');
+      // مسح محتوى الأعمدة B..G فقط دون حذف الصف لحماية معادلات B8:G50
+      goalsSheet.getRange(rowIndex, 2, 1, 6).clearContent();
     }
 
     SpreadsheetApp.flush();

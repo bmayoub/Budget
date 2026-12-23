@@ -331,7 +331,18 @@ function getInitialSheetSnapshot() {
     loans: [],
     beneficiaries: ['أيوب', 'أسماء', 'أنس', 'أكرم', 'أمجد', 'العائلة', 'الأقارب', 'الأبوين', 'الأبناء'],
     recurringExpenses: [],
-    recurringBills: []
+    recurringBills: [],
+    goals: [
+      {
+        rowIndex: 8,
+        name: 'جهاز تلفزيون 75 إنش',
+        envelope: 'إلكترونيات',
+        targetPrice: 110000,
+        beneficiaries: 'العائلة',
+        status: 'لم يتم الشراء',
+        note: ''
+      }
+    ]
   };
 
   recalculateSheetFormulasLocally(snapshot);
@@ -1047,6 +1058,8 @@ function handleFloatingAddClick() {
     openRecurringExpenseModal();
   } else if (currentTab === 'bills') {
     openRecurringBillModal();
+  } else if (currentTab === 'goals') {
+    openGoalModal();
   } else {
     openExpenseModal();
   }
@@ -1211,6 +1224,7 @@ function renderAll() {
   renderSmartAlerts();
   renderRecurringBillsSection();
   renderRecurringExpensesPage();
+  renderGoalsPage();
   renderSummaryCards();
   renderDashboardEnvelopesGrid();
   renderCharts();
@@ -1430,6 +1444,7 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
   const expEnv = document.getElementById('expEnvelope');
   const recEnv = document.getElementById('recEnvelope');
   const billEnv = document.getElementById('billEnvelope');
+  const goalEnv = document.getElementById('goalEnvelope');
   const loanFrom = document.getElementById('loanFromEnvelope');
   const loanTo = document.getElementById('loanToEnvelope');
   const filterEnv = document.getElementById('filterEnvelopeSelect');
@@ -1447,6 +1462,13 @@ function populateEnvelopeSelects(expenseKeepEnvName = null, loanFromKeepEnvName 
     billEnv.innerHTML = buildOptionsHtml(false, false, null, null, null);
     if (prevBillEnv && Array.from(billEnv.options).some(o => o.value === prevBillEnv)) {
       billEnv.value = prevBillEnv;
+    }
+  }
+  if (goalEnv) {
+    const prevGoalEnv = goalEnv.value;
+    goalEnv.innerHTML = buildOptionsHtml(false, false, null, null, null);
+    if (prevGoalEnv && Array.from(goalEnv.options).some(o => o.value === prevGoalEnv)) {
+      goalEnv.value = prevGoalEnv;
     }
   }
 
@@ -5997,7 +6019,7 @@ function toggleMobileSidebar() {
 }
 
 // ==================== التنقل بين الصفحات ====================
-const ALL_APP_TABS = ['dashboard', 'envelopes', 'expenses', 'recurring', 'bills', 'stats', 'loans', 'feeding', 'plan'];
+const ALL_APP_TABS = ['dashboard', 'envelopes', 'expenses', 'recurring', 'bills', 'stats', 'loans', 'feeding', 'plan', 'goals'];
 const TAB_DISPLAY_NAMES = {
   dashboard: 'الرئيسية (الحسابات)',
   envelopes: 'الأظرفة المالية',
@@ -6007,7 +6029,8 @@ const TAB_DISPLAY_NAMES = {
   stats: 'الإحصائيات والرسوم',
   loans: 'استلاف الأظرفة',
   feeding: 'تغذية الأظرفة',
-  plan: 'الخطة المرجعية'
+  plan: 'الخطة المرجعية',
+  goals: 'الأهداف المالية'
 };
 
 function cycleToNextTab() {
@@ -6061,6 +6084,8 @@ function switchTab(tabName) {
     renderLoansList();
   } else if (tabName === 'feeding' || tabName === 'plan') {
     renderFeedingView();
+  } else if (tabName === 'goals') {
+    renderGoalsPage();
   } else if (tabName === 'dashboard') {
     renderAccountCards();
   }
@@ -6117,7 +6142,8 @@ async function syncWithGoogleSheets(silent = false) {
         transfers: resData.transfers || (state.data && state.data.transfers),
         beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
         recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || []),
-        recurringBills: Array.isArray(resData.recurringBills) ? resData.recurringBills : ((state.data && state.data.recurringBills) || [])
+        recurringBills: Array.isArray(resData.recurringBills) ? resData.recurringBills : ((state.data && state.data.recurringBills) || []),
+        goals: Array.isArray(resData.goals) ? resData.goals : ((state.data && state.data.goals) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -6160,7 +6186,8 @@ async function postToGoogleSheet(payload) {
         transfers: resData.transfers || (state.data && state.data.transfers),
         beneficiaries: Array.isArray(resData.beneficiaries) ? resData.beneficiaries : ((state.data && state.data.beneficiaries) || []),
         recurringExpenses: Array.isArray(resData.recurringExpenses) ? resData.recurringExpenses : ((state.data && state.data.recurringExpenses) || []),
-        recurringBills: Array.isArray(resData.recurringBills) ? resData.recurringBills : ((state.data && state.data.recurringBills) || [])
+        recurringBills: Array.isArray(resData.recurringBills) ? resData.recurringBills : ((state.data && state.data.recurringBills) || []),
+        goals: Array.isArray(resData.goals) ? resData.goals : ((state.data && state.data.goals) || [])
       };
       saveToLocal();
       populateMonthSelector();
@@ -7335,3 +7362,478 @@ window.onLoanStatusFilterChange = onLoanStatusFilterChange;
 window.resetLoansFilters = resetLoansFilters;
 window.handleFloatingAddClick = handleFloatingAddClick;
 window.updateFloatingButtonsVisibility = updateFloatingButtonsVisibility;
+
+// ==================== صفحة وإدارة الأهداف المالية (ورقة الأهداف) ====================
+const ARABIC_MONTH_NAMES_GOAL = [
+  'جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان',
+  'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+];
+
+function formatGoalDurationMonths(totalMonths) {
+  const m = Math.max(0, Math.ceil(Number(totalMonths) || 0));
+  if (m === 0) return 'الآن';
+  const years = Math.floor(m / 12);
+  const remMonths = m % 12;
+
+  const formatYears = (y) => {
+    if (y === 1) return 'سنة واحدة';
+    if (y === 2) return 'سنتان';
+    if (y >= 3 && y <= 10) return `${y} سنوات`;
+    return `${y} سنة`;
+  };
+
+  const formatMonths = (mo) => {
+    if (mo === 1) return 'شهر واحد';
+    if (mo === 2) return 'شهران';
+    if (mo >= 3 && mo <= 10) return `${mo} أشهر`;
+    return `${mo} شهراً`;
+  };
+
+  if (years > 0 && remMonths > 0) {
+    return `${formatYears(years)} و ${formatMonths(remMonths)}`;
+  }
+  if (years > 0) {
+    return formatYears(years);
+  }
+  return formatMonths(remMonths);
+}
+
+function getGoalEstimatedCompletionDate(monthsToAdd) {
+  const m = Math.max(0, Math.ceil(Number(monthsToAdd) || 0));
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth() + m, 1);
+  return `${ARABIC_MONTH_NAMES_GOAL[target.getMonth()]} ${target.getFullYear()}`;
+}
+
+function setGoalStatusFilter(filterKey) {
+  state.goalStatusFilter = filterKey || 'ALL';
+  const btnMap = {
+    'ALL': { id: 'goalFilter-ALL', active: 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white transition', inactive: 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition' },
+    'لم يتم الشراء': { id: 'goalFilter-PENDING', active: 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition', inactive: 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition' },
+    'تم الشراء': { id: 'goalFilter-DONE', active: 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition', inactive: 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition' }
+  };
+  Object.keys(btnMap).forEach(k => {
+    const el = document.getElementById(btnMap[k].id);
+    if (el) el.className = (state.goalStatusFilter === k) ? btnMap[k].active : btnMap[k].inactive;
+  });
+  renderGoalsPage();
+}
+
+function renderGoalBeneficiaryCheckboxes(selectedList = []) {
+  const container = document.getElementById('goalBeneficiariesContainer');
+  if (!container) return;
+  const selectedSet = new Set(parseBeneficiaries(selectedList));
+  const allBens = getAllBeneficiariesList();
+  container.innerHTML = allBens.map(name => {
+    const checked = selectedSet.has(name) ? 'checked' : '';
+    return `
+      <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none transition">
+        <input type="checkbox" name="goalBeneficiaryCheck" value="${escapeHtml(name)}" ${checked}
+          class="rounded text-emerald-600 focus:ring-emerald-500" />
+        <span>${escapeHtml(name)}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function renderGoalsPage() {
+  const container = document.getElementById('goalsListContainer');
+  if (!container) return;
+
+  const goals = (state.data && Array.isArray(state.data.goals)) ? state.data.goals : [];
+  const envelopes = (state.data && Array.isArray(state.data.envelopes)) ? state.data.envelopes : [];
+  const envMap = {};
+  envelopes.forEach(e => {
+    envMap[String(e.name || '').trim()] = e;
+  });
+
+  // حساب مؤشرات KPI العامة لجميع الأهداف
+  const totalCount = goals.length;
+  const doneCount = goals.filter(g => g.status === 'تم الشراء').length;
+  const pendingCount = totalCount - doneCount;
+  const totalTargetVal = goals.reduce((s, g) => s + (Number(g.targetPrice) || 0), 0);
+
+  let totalPendingRemaining = 0;
+  let totalProgressSum = 0;
+  const uniqueGoalEnvs = new Set();
+
+  const enrichedGoals = goals.map(g => {
+    const envName = String(g.envelope || '').trim();
+    const env = envMap[envName] || null;
+    const envBalance = env ? (Number(env.netBalance) || 0) : 0;
+    const usableBalance = Math.max(0, envBalance);
+    const monthlyRate = env
+      ? (Number(env.totalMonthlyAllocated) || ((Number(env.salaryRef) || 0) + (Number(env.bonusMonthlyRef) || 0)))
+      : 0;
+    const targetPrice = Math.max(0, Number(g.targetPrice) || 0);
+    const isDone = g.status === 'تم الشراء';
+    const remaining = isDone ? 0 : Math.max(0, targetPrice - usableBalance);
+    const rawPct = isDone
+      ? 100
+      : (targetPrice > 0 ? Math.min(100, (usableBalance / targetPrice) * 100) : 0);
+    const pctLabel = rawPct > 0 && rawPct < 1 ? `${rawPct.toFixed(1)}%` : `${Math.round(rawPct)}%`;
+    const isReady = !isDone && targetPrice > 0 && usableBalance >= targetPrice;
+    const monthsRemaining = (!isDone && remaining > 0 && monthlyRate > 0)
+      ? Math.ceil(remaining / monthlyRate)
+      : 0;
+
+    if (!isDone) totalPendingRemaining += remaining;
+    totalProgressSum += rawPct;
+    if (envName) uniqueGoalEnvs.add(envName);
+
+    return {
+      ...g,
+      env,
+      envBalance,
+      usableBalance,
+      monthlyRate,
+      targetPrice,
+      isDone,
+      isReady,
+      remaining,
+      rawPct,
+      pctLabel,
+      monthsRemaining
+    };
+  });
+
+  // مجموع المتوفر في الأظرفة المرتبطة بالأهداف (بدون تكرار نفس الظرف)
+  let totalAvailableInGoalEnvs = 0;
+  uniqueGoalEnvs.forEach(name => {
+    const e = envMap[name];
+    if (e) totalAvailableInGoalEnvs += Math.max(0, Number(e.netBalance) || 0);
+  });
+
+  const avgProgress = totalCount > 0 ? Math.round(totalProgressSum / totalCount) : 0;
+
+  const kpiCount = document.getElementById('goalsKpiCount');
+  const kpiCountSub = document.getElementById('goalsKpiCountSub');
+  const kpiTotalTarget = document.getElementById('goalsKpiTotalTarget');
+  const kpiRemaining = document.getElementById('goalsKpiRemaining');
+  const kpiAvailable = document.getElementById('goalsKpiAvailable');
+  const kpiProgress = document.getElementById('goalsKpiProgress');
+  const kpiProgressBar = document.getElementById('goalsKpiProgressBar');
+
+  if (kpiCount) kpiCount.textContent = totalCount;
+  if (kpiCountSub) kpiCountSub.textContent = `${pendingCount} قيد الجمع • ${doneCount} منجز`;
+  if (kpiTotalTarget) kpiTotalTarget.textContent = formatDZD(totalTargetVal);
+  if (kpiRemaining) kpiRemaining.textContent = `متبقي: ${formatDZD(totalPendingRemaining)}`;
+  if (kpiAvailable) kpiAvailable.textContent = formatDZD(totalAvailableInGoalEnvs);
+  if (kpiProgress) kpiProgress.textContent = `${avgProgress}%`;
+  if (kpiProgressBar) kpiProgressBar.style.width = `${Math.min(100, avgProgress)}%`;
+
+  // تطبيق الفلتر حسب الحالة
+  const activeFilter = state.goalStatusFilter || 'ALL';
+  const filtered = activeFilter === 'ALL'
+    ? enrichedGoals
+    : enrichedGoals.filter(g => g.status === activeFilter);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200/70 shadow-sm space-y-2.5">
+        <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-bullseye"></i>
+        </div>
+        <h3 class="text-sm font-extrabold text-slate-700">لا توجد أهداف مطابقة حالياً</h3>
+        <p class="text-xs text-slate-500">أضف هدفاً مالياً جديداً واربطه بالظرف المخصص له لمتابعة نسبة التقدم والمدة المتبقية.</p>
+        <button type="button" onclick="openGoalModal()"
+          class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-2xs transition">
+          <i class="fa-solid fa-plus"></i>
+          <span>إضافة هدف جديد</span>
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // ترتيب: الأهداف قيد الجمع أولاً (الأقرب للإنجاز أولاً)، ثم الأهداف المنجزة
+  const sorted = [...filtered].sort((a, b) => {
+    if (a.isDone !== b.isDone) return a.isDone ? 1 : -1;
+    return b.rawPct - a.rawPct;
+  });
+
+  container.innerHTML = sorted.map(g => {
+    const statusBadge = g.isDone
+      ? '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">✅ تم الشراء</span>'
+      : g.isReady
+        ? '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200 shrink-0">🎉 جاهز للشراء</span>'
+        : '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0">⏳ قيد الجمع</span>';
+
+    const barColor = g.isDone
+      ? 'bg-emerald-500'
+      : g.isReady
+        ? 'bg-teal-500'
+        : g.rawPct >= 60
+          ? 'bg-gradient-to-l from-emerald-500 to-teal-500'
+          : g.rawPct >= 25
+            ? 'bg-gradient-to-l from-indigo-500 to-blue-500'
+            : 'bg-gradient-to-l from-amber-500 to-orange-500';
+
+    const cardBorder = g.isDone
+      ? 'border-emerald-200/80 bg-emerald-50/20'
+      : g.isReady
+        ? 'border-teal-300/80 bg-teal-50/20'
+        : 'border-slate-200/80 bg-white';
+
+    let etaHtml = '';
+    if (g.isDone) {
+      etaHtml = `
+        <div class="bg-emerald-50 border border-emerald-200/70 rounded-xl px-3 py-2 flex items-center gap-2 text-xs text-emerald-800 font-bold">
+          <i class="fa-solid fa-circle-check text-emerald-600 text-sm shrink-0"></i>
+          <span>تم تحقيق وشراء هذا الهدف بنجاح 🎉</span>
+        </div>
+      `;
+    } else if (g.isReady) {
+      etaHtml = `
+        <div class="bg-teal-50 border border-teal-200/70 rounded-xl px-3 py-2 flex items-center gap-2 text-xs text-teal-800 font-bold">
+          <i class="fa-solid fa-champagne-glasses text-teal-600 text-sm shrink-0"></i>
+          <span>رصيد الظرف يغطي قيمة الهدف بالكامل — يمكنك الشراء الآن!</span>
+        </div>
+      `;
+    } else if (g.monthlyRate > 0) {
+      const durationStr = formatGoalDurationMonths(g.monthsRemaining);
+      const estDateStr = getGoalEstimatedCompletionDate(g.monthsRemaining);
+      etaHtml = `
+        <div class="bg-indigo-50/75 border border-indigo-200/70 rounded-xl px-3 py-2.5 space-y-1">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-hourglass-half text-indigo-600"></i>
+              <span>المدة المتبقية: ${durationStr}</span>
+            </span>
+            <span class="text-[10px] font-bold bg-white/90 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-lg">
+              ${g.monthsRemaining} ${g.monthsRemaining === 1 ? 'شهر' : (g.monthsRemaining === 2 ? 'شهران' : (g.monthsRemaining <= 10 ? 'أشهر' : 'شهراً'))}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] text-indigo-700/90 font-semibold">
+            <span>التوفير الشهري للظرف: <b>${formatDZD(g.monthlyRate)}/شهر</b></span>
+            <span>المتوقع: <b>${estDateStr}</b></span>
+          </div>
+        </div>
+      `;
+    } else {
+      etaHtml = `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-slate-600 font-semibold">
+          <i class="fa-solid fa-circle-info text-slate-400 shrink-0"></i>
+          <span>لا يوجد مخصص شهري مسجل لظرف "${escapeHtml(g.envelope || 'غير محدد')}" لحساب مدة الجمع تلقائياً</span>
+        </div>
+      `;
+    }
+
+    const benBadges = parseBeneficiaries(g.beneficiaries).map(b =>
+      `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/70"><i class="fa-solid fa-user text-[9px] ml-1"></i>${escapeHtml(b)}</span>`
+    ).join('');
+
+    return `
+      <div class="rounded-2xl p-4 shadow-sm border ${cardBorder} space-y-3 flex flex-col justify-between transition hover:shadow-md">
+        <div class="space-y-3">
+          <!-- العنوان والحالة -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 space-y-1.5">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug break-words">
+                🎯 ${escapeHtml(g.name)}
+              </h3>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80">
+                  <i class="fa-solid fa-envelope-open text-emerald-600 text-[10px] ml-1"></i>${escapeHtml(g.envelope || 'غير محدد')}
+                </span>
+                ${benBadges}
+              </div>
+            </div>
+            ${statusBadge}
+          </div>
+
+          <!-- شريط التقدم والنسبة المئوية -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-600">نسبة المال الموجود إلى قيمة الهدف</span>
+              <span class="${g.isDone || g.isReady ? 'text-emerald-700' : 'text-indigo-700'} font-extrabold text-sm">${g.pctLabel}</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200/60">
+              <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${Math.max(g.rawPct > 0 ? 2 : 0, Math.min(100, g.rawPct))}%"></div>
+            </div>
+          </div>
+
+          <!-- الأرقام الثلاثة: المتوفر بالظرف / السعر المستهدف / المتبقي -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-emerald-50/70 border border-emerald-200/60 rounded-xl p-2">
+              <div class="text-[10px] text-emerald-700 font-semibold">في الظرف حالياً</div>
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-900 mt-0.5">${formatDZD(g.envBalance)}</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2">
+              <div class="text-[10px] text-slate-500 font-semibold">سعر الهدف</div>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-800 mt-0.5">${formatDZD(g.targetPrice)}</div>
+            </div>
+            <div class="bg-rose-50/70 border border-rose-200/60 rounded-xl p-2">
+              <div class="text-[10px] text-rose-700 font-semibold">المتبقي</div>
+              <div class="text-xs sm:text-sm font-extrabold text-rose-900 mt-0.5">${formatDZD(g.remaining)}</div>
+            </div>
+          </div>
+
+          <!-- مدة جمع المال المتبقية -->
+          ${etaHtml}
+
+          ${g.note ? `<p class="text-[11px] text-slate-500 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100"><i class="fa-regular fa-note-sticky ml-1 text-slate-400"></i>${escapeHtml(g.note)}</p>` : ''}
+        </div>
+
+        <!-- أزرار التحكم -->
+        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+          <button type="button" onclick="handleToggleGoalStatus(${g.rowIndex})"
+            class="flex-1 ${g.isDone ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95">
+            <i class="fa-solid ${g.isDone ? 'fa-rotate-left' : 'fa-check'}"></i>
+            <span>${g.isDone ? 'إرجاع لقيد الجمع' : 'تحديد كـ تم الشراء'}</span>
+          </button>
+          <button type="button" onclick="openGoalModal(${g.rowIndex})"
+            class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition"
+            title="تعديل الهدف">
+            <i class="fa-solid fa-pen text-xs"></i>
+          </button>
+          <button type="button" onclick="handleDeleteGoal(${g.rowIndex})"
+            class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition"
+            title="حذف الهدف">
+            <i class="fa-solid fa-trash text-xs"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openGoalModal(rowIndex = null) {
+  const modal = document.getElementById('goalModal');
+  if (!modal) return;
+  populateEnvelopeSelects();
+
+  const titleEl = document.getElementById('goalModalTitle');
+  const rowEl = document.getElementById('goalRowIndex');
+  const nameEl = document.getElementById('goalName');
+  const envEl = document.getElementById('goalEnvelope');
+  const priceEl = document.getElementById('goalTargetPrice');
+  const statusEl = document.getElementById('goalStatus');
+  const noteEl = document.getElementById('goalNote');
+
+  const goals = (state.data && Array.isArray(state.data.goals)) ? state.data.goals : [];
+  const existing = rowIndex ? goals.find(g => Number(g.rowIndex) === Number(rowIndex)) : null;
+
+  if (existing) {
+    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square text-blue-500"></i><span>تعديل الهدف المالي</span>';
+    if (rowEl) rowEl.value = existing.rowIndex;
+    if (nameEl) nameEl.value = existing.name || '';
+    if (envEl && existing.envelope) envEl.value = existing.envelope;
+    if (priceEl) priceEl.value = existing.targetPrice || '';
+    if (statusEl) statusEl.value = existing.status === 'تم الشراء' ? 'تم الشراء' : 'لم يتم الشراء';
+    if (noteEl) noteEl.value = existing.note || '';
+    renderGoalBeneficiaryCheckboxes(existing.beneficiaries || '');
+  } else {
+    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-bullseye text-rose-500"></i><span>إضافة هدف مالي جديد</span>';
+    if (rowEl) rowEl.value = '';
+    if (nameEl) nameEl.value = '';
+    if (priceEl) priceEl.value = '';
+    if (statusEl) statusEl.value = 'لم يتم الشراء';
+    if (noteEl) noteEl.value = '';
+    renderGoalBeneficiaryCheckboxes(['العائلة']);
+  }
+
+  modal.classList.remove('hidden');
+}
+
+function closeGoalModal() {
+  const modal = document.getElementById('goalModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function handleSaveGoal(event) {
+  event.preventDefault();
+  const rowIndexVal = document.getElementById('goalRowIndex')?.value;
+  const rowIndex = rowIndexVal ? Number(rowIndexVal) : null;
+  const name = (document.getElementById('goalName')?.value || '').trim();
+  const envelope = (document.getElementById('goalEnvelope')?.value || '').trim();
+  const targetPrice = Number(document.getElementById('goalTargetPrice')?.value) || 0;
+  const status = document.getElementById('goalStatus')?.value === 'تم الشراء' ? 'تم الشراء' : 'لم يتم الشراء';
+  const note = (document.getElementById('goalNote')?.value || '').trim();
+
+  const checkedBens = Array.from(document.querySelectorAll('input[name="goalBeneficiaryCheck"]:checked'))
+    .map(cb => cb.value)
+    .filter(Boolean);
+  const beneficiaries = checkedBens.join(', ');
+
+  if (!name) {
+    showToast('يرجى إدخال اسم الهدف', true);
+    return;
+  }
+  if (targetPrice <= 0) {
+    showToast('يرجى إدخال سعر مستهدف صحيح', true);
+    return;
+  }
+
+  const goalObj = { name, envelope, targetPrice, beneficiaries, status, note };
+  if (!state.data.goals) state.data.goals = [];
+
+  if (rowIndex) {
+    const idx = state.data.goals.findIndex(g => Number(g.rowIndex) === rowIndex);
+    if (idx !== -1) {
+      state.data.goals[idx] = { rowIndex, ...goalObj };
+    }
+  } else {
+    const nextRow = state.data.goals.reduce((m, g) => Math.max(m, Number(g.rowIndex) || 7), 7) + 1;
+    state.data.goals.push({ rowIndex: nextRow, ...goalObj });
+  }
+
+  saveToLocal();
+  closeGoalModal();
+  renderGoalsPage();
+  showToast(rowIndex ? '✅ تم تعديل الهدف بنجاح' : '🎯 تمت إضافة الهدف الجديد بنجاح');
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet(rowIndex
+      ? { action: 'editGoal', rowIndex, goal: goalObj }
+      : { action: 'addGoal', goal: goalObj }
+    );
+  }
+}
+
+async function handleToggleGoalStatus(rowIndex) {
+  const goals = (state.data && Array.isArray(state.data.goals)) ? state.data.goals : [];
+  const target = goals.find(g => Number(g.rowIndex) === Number(rowIndex));
+  if (!target) return;
+
+  const newStatus = target.status === 'تم الشراء' ? 'لم يتم الشراء' : 'تم الشراء';
+  target.status = newStatus;
+  saveToLocal();
+  renderGoalsPage();
+  showToast(newStatus === 'تم الشراء' ? '🎉 مبارك! تم تحديث الهدف إلى "تم الشراء"' : '⏳ تم إرجاع الهدف إلى "قيد الجمع"');
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'toggleGoalStatus',
+      rowIndex: Number(rowIndex),
+      status: newStatus
+    });
+  }
+}
+
+async function handleDeleteGoal(rowIndex) {
+  const goals = (state.data && Array.isArray(state.data.goals)) ? state.data.goals : [];
+  const target = goals.find(g => Number(g.rowIndex) === Number(rowIndex));
+  if (!target) return;
+  if (!confirm(`هل تريد حذف الهدف "${target.name}"؟`)) return;
+
+  state.data.goals = goals.filter(g => Number(g.rowIndex) !== Number(rowIndex));
+  saveToLocal();
+  renderGoalsPage();
+  showToast('🗑️ تم حذف الهدف');
+
+  if (state.scriptUrl) {
+    await postToGoogleSheet({
+      action: 'deleteGoal',
+      rowIndex: Number(rowIndex)
+    });
+  }
+}
+
+window.renderGoalsPage = renderGoalsPage;
+window.setGoalStatusFilter = setGoalStatusFilter;
+window.openGoalModal = openGoalModal;
+window.closeGoalModal = closeGoalModal;
+window.handleSaveGoal = handleSaveGoal;
+window.handleToggleGoalStatus = handleToggleGoalStatus;
+window.handleDeleteGoal = handleDeleteGoal;
