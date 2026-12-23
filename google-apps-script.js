@@ -639,7 +639,7 @@ function readAllBudgetData() {
       if (name === 'اسم الهدف' || name.includes('المجموع')) continue;
 
       const rawStatus = String(row[5] || '').trim();
-      const status = (rawStatus === 'تم الشراء' || rawStatus.includes('تم الشراء')) ? 'تم الشراء' : 'لم يتم الشراء';
+      const status = (rawStatus === 'تم الشراء' || (rawStatus.includes('تم الشراء') && !rawStatus.includes('لم'))) ? 'تم الشراء' : 'لم يتم الشراء';
 
       goals.push({
         rowIndex: r + 1,
