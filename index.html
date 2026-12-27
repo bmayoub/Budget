@@ -1147,12 +1147,19 @@
 
   </main>
 
-  <!-- زر الانتقال للصفحة الموالية باليمين السفلي على الهاتف -->
-  <button type="button" id="floatingNextPageBtn" onclick="cycleToNextTab()"
-    class="md:hidden fixed right-4 bottom-6 z-30 bg-slate-900 hover:bg-slate-800 active:scale-95 text-emerald-400 rounded-full w-12 h-12 flex items-center justify-center shadow-xl border border-emerald-400/30 transition"
-    title="الانتقال إلى الصفحة الموالية">
-    <i class="fa-solid fa-angles-left text-lg"></i>
-  </button>
+  <!-- زرا التنقل بين الصفحات (السابقة / الموالية) باليمين السفلي على الهاتف -->
+  <div id="floatingPageNavContainer" class="md:hidden fixed right-4 bottom-6 z-30 flex items-center gap-2">
+    <button type="button" id="floatingPrevPageBtn" onclick="cycleToPrevTab()"
+      class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-slate-300 hover:text-emerald-400 rounded-full w-12 h-12 flex items-center justify-center shadow-xl border border-slate-600/50 transition"
+      title="الرجوع إلى الصفحة السابقة">
+      <i class="fa-solid fa-angles-right text-lg"></i>
+    </button>
+    <button type="button" id="floatingNextPageBtn" onclick="cycleToNextTab()"
+      class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-emerald-400 rounded-full w-12 h-12 flex items-center justify-center shadow-xl border border-emerald-400/30 transition"
+      title="الانتقال إلى الصفحة الموالية">
+      <i class="fa-solid fa-angles-left text-lg"></i>
+    </button>
+  </div>
 
   <!-- الأزرار العائمة (تصفية الأظرفة / الاستلاف + زر الإضافة السريع) -->
   <div id="floatingActionsContainer" class="fixed left-4 bottom-6 md:bottom-8 z-30 flex flex-col gap-2.5 items-center">
@@ -2319,7 +2326,7 @@
     <span id="toastMsg">تم الحفظ بنجاح</span>
   </div>
 
-  <script src="app.js?v=111"></script>
+  <script src="app.js?v=112"></script>
 </body>
 
 </html>

@@ -6040,6 +6040,16 @@ const TAB_DISPLAY_NAMES = {
   goals: 'الأهداف المالية'
 };
 
+function cycleToPrevTab() {
+  const current = state.currentTab || 'dashboard';
+  const idx = ALL_APP_TABS.indexOf(current);
+  const prevIdx = idx <= 0 ? ALL_APP_TABS.length - 1 : idx - 1;
+  const prevTab = ALL_APP_TABS[prevIdx];
+  switchTab(prevTab);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`📄 ${TAB_DISPLAY_NAMES[prevTab] || prevTab}`);
+}
+
 function cycleToNextTab() {
   const current = state.currentTab || 'dashboard';
   const idx = ALL_APP_TABS.indexOf(current);
@@ -7283,6 +7293,7 @@ window.toggleExpenseRowActions = toggleExpenseRowActions;
 window.openMobileSidebar = openMobileSidebar;
 window.closeMobileSidebar = closeMobileSidebar;
 window.toggleMobileSidebar = toggleMobileSidebar;
+window.cycleToPrevTab = cycleToPrevTab;
 window.cycleToNextTab = cycleToNextTab;
 window.toggleRecurringBillsSection = toggleRecurringBillsSection;
 window.toggleRecurringBillDetails = toggleRecurringBillDetails;
